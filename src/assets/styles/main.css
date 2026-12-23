@@ -13,9 +13,113 @@
   --color-err: #fb7185;
   --color-warn: #fbbf24;
   --color-srv: #c4b5fd;
+  --color-console: #060f18;
   --font-sans: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-display: "Bahnschrift", "DIN Alternate", "Roboto Condensed", "Arial Narrow", "Segoe UI", sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+/*
+ * Tema luminoso. Las utilidades de Tailwind leen las variables --color-*,
+ * así que se redefinen aquí (y se invierte la rampa slate usada para texto y bordes).
+ */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-bg: #eef3f9;
+  --color-bg2: #e2ebf4;
+  --color-panel: #ffffff;
+  --color-panel2: #e6eef6;
+  --color-line: #c3d3e3;
+  --color-line2: #9fb8cd;
+  --color-accent: #0b7a6d;
+  --color-accent2: #0369a1;
+  --color-ok: #15803d;
+  --color-err: #be123c;
+  --color-warn: #b45309;
+  --color-srv: #6d28d9;
+  --color-console: #f6f9fc;
+  --color-slate-50: #0b1a26;
+  --color-slate-100: #122736;
+  --color-slate-200: #1d3446;
+  --color-slate-300: #2c4659;
+  --color-slate-400: #51687b;
+  --color-slate-500: #6b8194;
+  --color-slate-600: #93a8ba;
+  --color-slate-700: #c7d6e3;
+  --color-slate-800: #dbe6f0;
+  --color-slate-900: #eaf1f7;
+  --color-slate-950: #ffffff;
+  --color-green-200: #166534;
+  --color-green-300: #15803d;
+  --color-emerald-300: #0f766e;
+  --color-red-100: #7f1d1d;
+  --color-red-200: #991b1b;
+  --color-red-300: #b91c1c;
+  --color-amber-100: #78350f;
+  --color-amber-200: #92400e;
+  --color-amber-300: #a16207;
+  --color-sky-100: #075985;
+}
+
+:root {
+  /* Colores de la topología (se usan con style="fill: var(...)" en el SVG). */
+  --topo-pc-fill: #11304a;
+  --topo-pc-stroke: #6aa9d4;
+  --topo-sw-fill: #0c2a3a;
+  --topo-sw-stroke: #34d9c3;
+  --topo-rt-fill: #102a4a;
+  --topo-rt-stroke: #7dd3fc;
+  --topo-sv-fill: #231d47;
+  --topo-sv-stroke: #b9a6f7;
+  --topo-icon: #e8f2fc;
+  --topo-label: #d6e6f5;
+  --topo-label-halo: #0a1b2b;
+  --topo-link: #3e7196;
+  --topo-link-down: #fb7185;
+  --topo-led-ring: #07131f;
+  --overlay: rgba(0, 0, 0, 0.7);
+  --app-bg-image:
+    radial-gradient(700px 380px at 12% -8%, rgba(52, 217, 195, 0.16), transparent 62%),
+    radial-gradient(600px 320px at 105% 6%, rgba(125, 211, 252, 0.1), transparent 60%),
+    linear-gradient(180deg, #081724 0%, #07131f 55%, #06101a 100%);
+  --grid-line: rgba(47, 90, 124, 0.22);
+  --surface-bg: linear-gradient(180deg, rgba(21, 50, 74, 0.55), rgba(14, 33, 50, 0.94));
+  --surface-border: rgba(47, 90, 124, 0.5);
+  --surface2-bg: rgba(21, 50, 74, 0.6);
+  --surface2-border: rgba(47, 90, 124, 0.4);
+  --ghost-bg: rgba(14, 33, 50, 0.78);
+}
+
+:root[data-theme="light"] {
+  --topo-pc-fill: #dbeafe;
+  --topo-pc-stroke: #2f6f9f;
+  --topo-sw-fill: #d5f3ef;
+  --topo-sw-stroke: #0b7a6d;
+  --topo-rt-fill: #dbeafe;
+  --topo-rt-stroke: #1d6fa5;
+  --topo-sv-fill: #ede9fe;
+  --topo-sv-stroke: #6d28d9;
+  --topo-icon: #12324a;
+  --topo-label: #0b1a26;
+  --topo-label-halo: #f4f8fc;
+  --topo-link: #5a86a8;
+  --topo-link-down: #be123c;
+  --topo-led-ring: #ffffff;
+  --overlay: rgba(15, 35, 52, 0.42);
+  --app-bg-image:
+    radial-gradient(700px 380px at 12% -8%, rgba(11, 122, 109, 0.1), transparent 62%),
+    radial-gradient(600px 320px at 105% 6%, rgba(3, 105, 161, 0.08), transparent 60%),
+    linear-gradient(180deg, #f5f9fc 0%, #eef3f9 55%, #e6eef6 100%);
+  --grid-line: rgba(80, 120, 160, 0.16);
+  --surface-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(240, 246, 252, 0.96));
+  --surface-border: rgba(150, 175, 200, 0.6);
+  --surface2-bg: rgba(230, 239, 247, 0.9);
+  --surface2-border: rgba(150, 175, 200, 0.55);
+  --ghost-bg: rgba(255, 255, 255, 0.88);
 }
 
 @layer base {
@@ -27,7 +131,7 @@
 
   body {
     background-color: var(--color-bg);
-    color: #e2e8f0;
+    color: var(--color-slate-200);
     font-family: var(--font-sans);
   }
 
@@ -40,6 +144,11 @@
     touch-action: manipulation;
   }
 
+  select {
+    background-color: var(--color-panel2);
+    color: var(--color-slate-100);
+  }
+
   :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
@@ -50,32 +159,37 @@
   /* Fondo de sala de operaciones: tinta azul con dos focos de señal. */
   .app-bg {
     background-color: var(--color-bg);
-    background-image:
-      radial-gradient(700px 380px at 12% -8%, rgba(52, 217, 195, 0.16), transparent 62%),
-      radial-gradient(600px 320px at 105% 6%, rgba(125, 211, 252, 0.1), transparent 60%),
-      linear-gradient(180deg, #081724 0%, #07131f 55%, #06101a 100%);
+    background-image: var(--app-bg-image);
     background-attachment: fixed;
   }
 
   /* Rejilla de plano técnico para la topología. */
   .grid-paper {
     background-image:
-      linear-gradient(rgba(47, 90, 124, 0.22) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(47, 90, 124, 0.22) 1px, transparent 1px);
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
     background-size: 18px 18px;
   }
 
   .surface {
-    border: 1px solid rgba(47, 90, 124, 0.5);
+    border: 1px solid var(--surface-border);
     border-radius: 1rem;
-    background: linear-gradient(180deg, rgba(21, 50, 74, 0.55), rgba(14, 33, 50, 0.94));
+    background: var(--surface-bg);
     box-shadow: inset 0 1px 0 rgba(148, 197, 255, 0.06);
   }
 
   .surface-2 {
-    border: 1px solid rgba(47, 90, 124, 0.4);
+    border: 1px solid var(--surface2-border);
     border-radius: 0.8rem;
-    background: rgba(21, 50, 74, 0.6);
+    background: var(--surface2-bg);
+  }
+
+  .console-bg {
+    background-color: var(--color-console);
+  }
+
+  .overlay {
+    background-color: var(--overlay);
   }
 
   .btn {
@@ -86,7 +200,7 @@
     min-height: 2.75rem;
     border-radius: 0.85rem;
     padding: 0.55rem 1rem;
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     font-weight: 600;
     line-height: 1.2;
     text-align: center;
@@ -113,17 +227,17 @@
 
   .btn-ghost {
     border: 1px solid var(--color-line);
-    background: rgba(14, 33, 50, 0.78);
-    color: #e2e8f0;
+    background: var(--ghost-bg);
+    color: var(--color-slate-200);
   }
 
   .btn-quiet {
-    color: #94a3b8;
+    color: var(--color-slate-400);
   }
 
   .btn-danger {
     background: var(--color-err);
-    color: #2a0a11;
+    color: #fff;
   }
 
   .chip {
@@ -147,10 +261,10 @@
     justify-content: center;
     gap: 0.05rem;
     border-radius: 0.8rem;
-    border: 1px solid rgba(52, 217, 195, 0.28);
+    border: 1px solid color-mix(in srgb, var(--color-accent) 28%, transparent);
     background:
-      linear-gradient(180deg, rgba(52, 217, 195, 0.16), rgba(52, 217, 195, 0.04)),
-      rgba(10, 27, 43, 0.6);
+      linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 16%, transparent), color-mix(in srgb, var(--color-accent) 4%, transparent)),
+      var(--color-bg2);
   }
 }
 
@@ -178,6 +292,7 @@
   -webkit-user-select: text;
 }
 
+/* Solo el inset del notch: el relleno normal va con utilidades pt-[...]. */
 .safe-top {
   padding-top: env(safe-area-inset-top);
 }

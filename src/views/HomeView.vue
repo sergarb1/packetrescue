@@ -11,7 +11,7 @@ const showGuide = ref(false)
 const confirmReset = ref(false)
 const importMessage = ref<string | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
-const version = '0.2.0'
+const version = '0.3.0'
 
 const totalMissions = missionOrder.length
 const allCompleted = computed(() => totalMissions > 0 && store.completedCount >= totalMissions)
@@ -70,7 +70,7 @@ const settingRows: { key: 'sound' | 'haptics' | 'animations'; label: string; des
 </script>
 
 <template>
-  <div class="app-bg safe-top mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pb-6 pt-7">
+  <div class="app-bg mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pb-6 pt-[calc(1.75rem+env(safe-area-inset-top))]">
     <header class="mb-5">
       <div class="flex items-center gap-3">
         <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-accent/35 bg-panel/80 shadow-[0_0_34px_-10px_rgba(52,217,195,0.7)]">
@@ -78,16 +78,16 @@ const settingRows: { key: 'sound' | 'haptics' | 'animations'; label: string; des
             <path
               d="M5 34h9l5-17 7 26 5-19h12"
               fill="none"
-              stroke="#34d9c3"
+              :style="{ stroke: 'var(--color-accent)' }"
               stroke-width="2.2"
               stroke-linecap="round"
               stroke-linejoin="round"
               opacity="0.9"
             />
-            <circle cx="5" cy="34" r="2.4" fill="#7dd3fc" />
-            <circle cx="19" cy="17" r="2.4" fill="#fbbf24" />
-            <circle cx="31" cy="42" r="2.2" fill="#c4b5fd" />
-            <circle cx="43" cy="24" r="2.6" fill="#4ade80" />
+            <circle cx="5" cy="34" r="2.4" :style="{ fill: 'var(--color-accent2)' }" />
+            <circle cx="19" cy="17" r="2.4" :style="{ fill: 'var(--color-warn)' }" />
+            <circle cx="31" cy="42" r="2.2" :style="{ fill: 'var(--color-srv)' }" />
+            <circle cx="43" cy="24" r="2.6" :style="{ fill: 'var(--color-ok)' }" />
           </svg>
         </div>
         <div class="min-w-0">
@@ -140,35 +140,74 @@ const settingRows: { key: 'sound' | 'haptics' | 'animations'; label: string; des
     </section>
 
     <nav class="space-y-2.5" aria-label="Menú principal">
-      <button type="button" class="btn btn-primary w-full py-3 text-base" @click="store.continueCampaign()">
+      <button type="button" class="btn btn-primary min-h-12 w-full py-3 text-base" @click="store.continueCampaign()">
         <UiIcon name="play" :size="18" />
         {{ continueLabel }}
       </button>
       <div class="grid grid-cols-2 gap-2.5">
-        <button type="button" class="btn btn-ghost" @click="store.goCampaign()">
+        <button type="button" class="btn btn-ghost min-h-12" @click="store.goCampaign()">
           <UiIcon name="grid" :size="17" />
           Elegir misión
         </button>
-        <button type="button" class="btn btn-ghost" @click="showGuide = true">
+        <button type="button" class="btn btn-ghost min-h-12" @click="showGuide = true">
           <UiIcon name="guide" :size="17" />
           Guía rápida
         </button>
       </div>
-      <button
-        type="button"
-        class="btn btn-quiet w-full"
-        :aria-expanded="showSettings"
-        aria-controls="home-settings"
-        @click="showSettings = !showSettings"
-      >
-        <UiIcon name="gear" :size="17" />
-        Ajustes
-      </button>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button
+          type="button"
+          class="btn btn-ghost min-h-12"
+          :aria-expanded="showSettings"
+          aria-controls="home-settings"
+          @click="showSettings = !showSettings"
+        >
+          <UiIcon name="gear" :size="17" />
+          Ajustes
+        </button>
+        <button
+          type="button"
+          class="btn btn-ghost min-h-12"
+          :aria-label="`Cambiar a tema ${store.save.settings.theme === 'dark' ? 'claro' : 'oscuro'}`"
+          @click="store.updateSetting('theme', store.save.settings.theme === 'dark' ? 'light' : 'dark')"
+        >
+          <UiIcon :name="store.save.settings.theme === 'dark' ? 'sun' : 'moon'" :size="17" />
+          {{ store.save.settings.theme === 'dark' ? 'Tema claro' : 'Tema oscuro' }}
+        </button>
+      </div>
     </nav>
 
     <Transition name="fade">
       <section v-if="showSettings" id="home-settings" class="surface mt-3 space-y-2 p-3" aria-label="Ajustes">
         <h2 class="px-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Ajustes</h2>
+        <div class="surface-2 flex min-h-14 items-center justify-between gap-3 px-3 py-2">
+          <span class="min-w-0">
+            <span class="block text-sm text-slate-100">Tema</span>
+            <span class="block text-[11px] text-slate-400">Oscuro para poca luz o claro para exteriores</span>
+          </span>
+          <span class="flex shrink-0 gap-1 rounded-xl border border-line/60 bg-panel p-1" role="radiogroup" aria-label="Tema de la interfaz">
+            <button
+              type="button"
+              role="radio"
+              :aria-checked="store.save.settings.theme === 'dark'"
+              class="flex min-h-11 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold transition-colors"
+              :class="store.save.settings.theme === 'dark' ? 'bg-accent text-slate-950' : 'text-slate-300'"
+              @click="store.updateSetting('theme', 'dark')"
+            >
+              <UiIcon name="moon" :size="14" /> Oscuro
+            </button>
+            <button
+              type="button"
+              role="radio"
+              :aria-checked="store.save.settings.theme === 'light'"
+              class="flex min-h-11 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold transition-colors"
+              :class="store.save.settings.theme === 'light' ? 'bg-accent text-slate-950' : 'text-slate-300'"
+              @click="store.updateSetting('theme', 'light')"
+            >
+              <UiIcon name="sun" :size="14" /> Claro
+            </button>
+          </span>
+        </div>
         <button
           v-for="row in settingRows"
           :key="row.key"
@@ -235,7 +274,7 @@ const settingRows: { key: 'sound' | 'haptics' | 'animations'; label: string; des
     <Transition name="fade">
       <div
         v-if="showGuide"
-        class="fixed inset-0 z-40 flex items-end justify-center bg-black/70 sm:items-center"
+        class="overlay fixed inset-0 z-40 flex items-end justify-center sm:items-center"
         role="dialog"
         aria-modal="true"
         aria-labelledby="guide-title"

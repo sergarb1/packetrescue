@@ -1,6 +1,6 @@
 # Handoff · Estado del proyecto
 
-Última actualización: 2026-12-23 · Versión 0.2.0
+Última actualización: 2026-12-23 · Versión 0.3.0
 
 ## Resumen
 
@@ -50,7 +50,16 @@ probadas en `tests/missions/missions.test.ts`.
   (Bahnschrift/DIN/Roboto Condensed), rejilla de plano en la topología, LEDs de estado por
   dispositivo, animación de paquetes, toasts y hojas táctiles.
 - Mobile-first (~360×800): objetivos táctiles ≥ 44 px, sin teclado obligatorio, sin desbordamiento.
-- **Inicio**: rango, estrellas, XP, racha, progreso, botones Continuar / Elegir misión / Guía rápida / Ajustes.
+- **Inicio**: rango, estrellas, XP, racha, progreso, botones Continuar / Elegir misión / Guía rápida /
+  Ajustes / cambio rápido de tema (claro u oscuro).
+- **Temas**: oscuro (por defecto) y luminoso, elegibles en Ajustes o con el botón de tema de Inicio.
+  Se guardan en `settings.theme` (`applyTheme` en `src/services/theme/theme.ts`). Los tokens viven
+  en `src/assets/styles/main.css` (`@theme` + `:root[data-theme="light"]`); los SVG usan variables
+  `--topo-*`.
+- **Usabilidad móvil**: áreas táctiles ≥ 44 px en todos los controles (incluidos Repetir, velocidad,
+  cerrar aviso, Ver guía, puertos y hojas de reparación), pestañas con icono sobre texto a 360 px,
+  selector de ping y botón a ancho completo, `select` a 16 px, y acción principal «Verificar y cerrar
+  ticket» fija en la parte inferior tras la primera intervención (zona del pulgar).
 - **Selector de misiones**: filtros Todas / Pendientes / Completadas / Básicas, progreso de campaña,
   tarjetas con estrellas, dificultad, duración, estado bloqueado y chip «Siguiente».
 - **Juego**: topología interactiva, inspector tipo terminal, pestañas Diagnóstico / Reparar / Ticket,
@@ -58,8 +67,11 @@ probadas en `tests/missions/missions.test.ts`.
   modal **Ayuda** con pestañas Pistas (3 niveles) y Trucos (método en 5 pasos + habilidades).
 - **Resultados**: estrellas, estadísticas, debrief, intervenciones, objetivos comprobados, enlace a apuntes.
 - **Guía rápida** accesible también desde Inicio (`TricksPanel.vue`).
-- La skill `frontend-design` se instaló para el rediseño; sus archivos están ignorados en git
-  (`.agents/`, `.claude/`, `skills-lock.json`). No es una dependencia del proyecto.
+- Skills de diseño instaladas con `npx skills add` para el rediseño y la revisión de usabilidad:
+  `frontend-design` (anthropics/skills), `ui-craft` (educlopez/ui-craft, de la lista de Kimi) y
+  `uxuiprinciples/agent-skills` (`interface-auditor`, `uxui-evaluator`, `vibe-coding-advisor`,
+  `ai-interface-reviewer`; también de la lista de Kimi). Están ignoradas en git (`.agents/`, `.claude/`,
+  `skills-lock.json`) y no son dependencia del proyecto.
 
 ### Desbloqueo de misiones
 
@@ -95,7 +107,15 @@ npm run test:e2e
 
 Las capturas quedan en `test-results/` (ignorado por git): `verificacion-inicio.png`,
 `verificacion-misiones.png`, `verificacion-juego-100.png`, `verificacion-pistas.png`,
-`verificacion-trucos.png`, `verificacion-103-juego.png`, `verificacion-103-resultados.png`.
+`verificacion-trucos.png`, `verificacion-103-juego.png`, `verificacion-103-resultados.png`,
+`verificacion-inicio-claro.png`, `verificacion-juego-100-claro.png`.
+
+## Tema claro: qué revisar
+
+Si añades un componente, comprueba que se lee en ambos temas: usa tokens (`bg-panel`, `text-slate-*`,
+`text-accent`, `surface`, `overlay`, `console-bg`) y variables CSS para SVG (`var(--topo-*)`,
+`var(--color-*)`). Evita hex fijos en componentes y clases de color que no tengan equivalente en
+`:root[data-theme="light"]`.
 
 ## Pendiente / próximos pasos
 

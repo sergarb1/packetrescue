@@ -93,7 +93,7 @@ function openMission(id: string): void {
 </script>
 
 <template>
-  <div class="app-bg safe-top mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pb-8 pt-3">
+  <div class="app-bg mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pb-8 pt-[calc(0.75rem+env(safe-area-inset-top))]">
     <header class="mb-4 flex items-center gap-2">
       <button
         type="button"
@@ -118,7 +118,7 @@ function openMission(id: string): void {
         v-for="item in filters"
         :key="item.id"
         type="button"
-        class="chip min-h-11 px-3.5 text-xs transition-colors"
+        class="chip min-h-11 px-4 text-sm transition-colors"
         :class="filter === item.id ? 'bg-accent text-slate-950' : 'surface-2 text-slate-300'"
         :aria-pressed="filter === item.id"
         @click="filter = item.id"
@@ -174,7 +174,7 @@ function openMission(id: string): void {
 
               <span class="min-w-0 flex-1">
                 <span class="flex items-start justify-between gap-2">
-                  <span class="min-w-0 text-[15px] font-semibold leading-snug" :class="card.unlocked ? 'text-slate-50' : 'text-slate-400'">
+                  <span class="min-w-0 text-base font-semibold leading-snug" :class="card.unlocked ? 'text-slate-50' : 'text-slate-400'">
                     {{ card.title }}
                   </span>
                   <span v-if="card.unlocked" class="mt-0.5 flex shrink-0 items-center gap-0.5" :aria-label="`${card.stars} de 3 estrellas`">
@@ -189,9 +189,9 @@ function openMission(id: string): void {
                   <UiIcon v-else name="lock" :size="15" class="mt-0.5 shrink-0 text-slate-500" />
                 </span>
 
-                <span class="mt-1 block text-[11px] leading-snug text-slate-400">{{ card.topics.slice(0, 3).join(' · ') }}</span>
+                <span class="mt-1 block text-xs leading-snug text-slate-400">{{ card.topics.slice(0, 3).join(' · ') }}</span>
 
-                <span class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-400">
+                <span class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400">
                   <span class="flex items-center gap-0.5" :aria-label="`Dificultad ${card.difficulty} de 5`">
                     <span
                       v-for="d in 5"

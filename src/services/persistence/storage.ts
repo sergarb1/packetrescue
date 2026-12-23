@@ -12,6 +12,8 @@ const settingsSchema = z.object({
   sound: z.boolean(),
   haptics: z.boolean(),
   animations: z.boolean(),
+  // Los guardados antiguos no tienen tema: se cargan en oscuro.
+  theme: z.enum(['dark', 'light']).default('dark'),
 })
 
 export const saveSchema = z.object({
@@ -33,7 +35,7 @@ export type MissionProgress = z.infer<typeof missionProgressSchema>
 const STORAGE_KEY = 'packet-rescue:save'
 
 export function defaultSettings(): Settings {
-  return { sound: true, haptics: true, animations: true }
+  return { sound: true, haptics: true, animations: true, theme: 'dark' }
 }
 
 export function defaultSave(): SaveData {

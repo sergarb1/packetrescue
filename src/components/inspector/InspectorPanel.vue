@@ -33,22 +33,22 @@ watch(
 </script>
 
 <template>
-  <section class="overflow-hidden rounded-2xl border border-line/60 bg-[#060f18]">
+  <section class="console-bg overflow-hidden rounded-2xl border border-line/60">
     <header class="flex items-center justify-between gap-2 border-b border-line/50 bg-panel/90 px-3 py-2">
       <div class="flex min-w-0 items-center gap-2">
         <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent">
           <UiIcon v-if="node" :name="`device-${node.kind}`" :size="16" />
         </span>
         <div class="min-w-0">
-          <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Inspector</p>
-          <p class="truncate text-xs font-semibold text-slate-100">{{ node?.name }}</p>
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Inspector</p>
+          <p class="truncate text-sm font-semibold text-slate-100">{{ node?.name }}</p>
         </div>
       </div>
       <span class="chip shrink-0 bg-panel2 text-slate-300">{{ kindLabel }}</span>
     </header>
     <div
       ref="scroller"
-      class="selectable h-40 overflow-y-auto px-3 py-2.5 font-mono text-[11px] leading-relaxed"
+      class="selectable h-44 overflow-y-auto px-3 py-2.5 font-mono text-xs leading-relaxed"
       aria-live="polite"
       aria-label="Salida de consola del dispositivo seleccionado"
       tabindex="0"

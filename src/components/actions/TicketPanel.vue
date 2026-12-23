@@ -15,9 +15,6 @@ const kindLabels: Record<string, string> = {
   undo: 'Deshacer',
 }
 
-function verify(): void {
-  store.verifyAndClose()
-}
 </script>
 
 <template>
@@ -72,9 +69,9 @@ function verify(): void {
       </ol>
     </section>
 
-    <button type="button" class="btn w-full bg-ok py-3 text-sm font-bold text-slate-950" @click="verify">
-      <UiIcon name="check" :size="17" />
-      Verificar y cerrar ticket
-    </button>
+    <p class="rounded-xl border border-line/50 bg-panel2/60 px-3 py-2.5 text-xs leading-snug text-slate-300">
+      Cuando creas que la red funciona, pulsa <span class="font-semibold text-slate-100">«Verificar y cerrar ticket»</span>, fijo
+      en la parte inferior de la pantalla.
+    </p>
   </div>
 </template>

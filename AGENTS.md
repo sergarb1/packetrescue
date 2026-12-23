@@ -39,8 +39,11 @@ npm run build
 
 - Si el cambio toca interfaz o misiones, ejecuta también `npm run test:e2e` (necesita `build` previo)
   y revisa las capturas de `test-results/`.
-- Si usas skills de diseño o agentes (por ejemplo `frontend-design`), instálalas aparte y no las
-  conviertas en dependencia del proyecto: `.agents/`, `.claude/` y `skills-lock.json` están en `.gitignore`.
+- Skills de diseño instaladas con `npx skills add` (fuera de git y fuera de las dependencias):
+  `frontend-design` (anthropics/skills), `ui-craft` (educlopez/ui-craft) y `uxuiprinciples/agent-skills`
+  (`interface-auditor`, `uxui-evaluator`, `vibe-coding-advisor`, `ai-interface-reviewer`).
+  Úsalas como guía de revisión (táctil ≥ 44 px, contraste, jerarquía, sin desbordamiento horizontal);
+  `.agents/`, `.claude/` y `skills-lock.json` están en `.gitignore` y no se commitean.
 - Actualiza la documentación cuando cambies arquitectura, interfaz, esquema de misión o estado del
   proyecto (`docs/HANDOFF.md` al cerrar una tanda de trabajo).
 - Informa de lo que se ha comprobado y de lo que no se ha podido comprobar. No afirmes que algo
@@ -67,14 +70,25 @@ npm run build
 
 ## 4. Interfaz
 
-- Mobile-first (≈ 360 × 800 CSS), interacción táctil sin teclado obligatorio, áreas táctiles ≥ 44 px.
-- Tema visual en `src/assets/styles/main.css` (`@theme`): colores `bg`, `bg2`, `panel`, `panel2`,
-  `line`, `line2`, `accent`, `accent2`, `ok`, `err`, `warn`, `srv`; fuentes `font-sans`,
-  `font-display` y `font-mono`; clases `.surface`, `.surface-2`, `.btn`, `.btn-primary`,
-  `.btn-ghost`, `.btn-quiet`, `.btn-danger`, `.chip`, `.stub`, `.app-bg`, `.grid-paper`.
-  Usa estas clases y tokens antes de inventar estilos nuevos.
-- Vistas: `HomeView` (inicio y guía rápida), `CampaignView` (selector de misiones con filtros),
-  `GameView` (topología, inspector, acciones, modal de pistas/trucos) y `ResultsView`.
+- Mobile-first (≈ 360 × 800 CSS), interacción táctil sin teclado obligatorio, áreas táctiles ≥ 44 px
+  (`min-h-11`/`min-h-12`/`min-h-14`), `select` a 16 px para evitar el zoom de iOS y acciones
+  principales en la zona del pulgar (botón fijo «Verificar y cerrar ticket» abajo en el juego).
+- Dos temas: **oscuro** (por defecto) y **luminoso**. Se elige en Ajustes y se guarda en
+  `save.settings.theme`; `applyTheme` (`src/services/theme/theme.ts`) pone `data-theme="dark|light"`
+  en `<html>` y actualiza `theme-color`. La paleta vive en `src/assets/styles/main.css`: `@theme`
+  (oscuro) y `:root[data-theme="light"]` (claro, incluida la rampa `slate` invertida para texto y
+  bordes). Los SVG y fondos usan variables (`--topo-*`, `--surface-*`, `--overlay`) con `style`,
+  nunca colores hex fijos en componentes. Clases: `.surface`, `.surface-2`, `.console-bg`, `.overlay`,
+  `.btn`, `.btn-primary`, `.btn-ghost`, `.btn-quiet`, `.btn-danger`, `.chip`, `.stub`, `.app-bg`,
+  `.grid-paper`. Usa estas clases y tokens antes de inventar estilos nuevos y comprueba ambos temas.
+- Tokens de color: `bg`, `bg2`, `panel`, `panel2`, `line`, `line2`, `accent`, `accent2`, `ok`, `err`,
+  `warn`, `srv`, `console`; fuentes `font-sans`, `font-display` y `font-mono`.
+- En móvil las pestañas Diagnóstico/Reparar/Ticket apilan icono sobre texto (fila en `sm:`), el
+  selector de ping y su botón se apilan a ancho completo, y la cabecera del juego cabe a 360 px.
+  No añadas botones decorativos ni áreas táctiles menores de 44 px.
+- Vistas: `HomeView` (inicio, guía rápida, ajustes y cambio rápido de tema), `CampaignView`
+  (selector de misiones con filtros), `GameView` (topología, inspector, acciones, modal de
+  pistas/trucos y botón fijo de cierre) y `ResultsView`.
 - Componentes compartidos: `TricksPanel.vue` (método en 5 pasos y habilidades) se usa en Inicio y
   en el modal de ayuda del juego; `tipForFailure` (`src/utils/tips.ts`) alimenta la tarjeta «Truco».
 - Iconos disponibles en `UiIcon.vue` (`IconName`): añade el icono ahí antes de usarlo.

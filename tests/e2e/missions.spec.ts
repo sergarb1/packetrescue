@@ -122,3 +122,27 @@ test('selector de misiones y capturas de verificación visual', async ({ page })
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   expect(overflow).toBeLessThanOrEqual(1)
 })
+
+test('tema claro y oscuro: se cambia desde Inicio y se recuerda', async ({ page }) => {
+  await page.goto('./')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+
+  await page.getByRole('button', { name: 'Cambiar a tema claro' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await page.screenshot({ path: 'test-results/verificacion-inicio-claro.png', fullPage: false })
+
+  // El selector de Ajustes refleja el tema activo y el tema sobrevive a una recarga
+  await page.getByRole('button', { name: 'Ajustes' }).click()
+  await expect(page.getByRole('radio', { name: /Claro/ })).toHaveAttribute('aria-checked', 'true')
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await page.getByRole('button', { name: 'Comenzar campaña' }).click()
+  await expect(page.getByText('Ticket #100')).toBeVisible()
+  await page.screenshot({ path: 'test-results/verificacion-juego-100-claro.png', fullPage: true })
+
+  // Volver al tema oscuro desde Inicio
+  await page.getByRole('button', { name: 'Volver a la campaña' }).click()
+  await page.getByRole('button', { name: 'Volver al inicio' }).click()
+  await page.getByRole('button', { name: 'Cambiar a tema oscuro' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+})

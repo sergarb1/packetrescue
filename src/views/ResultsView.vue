@@ -14,7 +14,7 @@ function formatTime(total: number): string {
 </script>
 
 <template>
-  <div v-if="result" class="app-bg safe-top mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pb-8 pt-5">
+  <div v-if="result" class="app-bg mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pb-8 pt-[calc(1.25rem+env(safe-area-inset-top))]">
     <header class="mb-4 text-center">
       <span class="chip border border-ok/30 bg-ok/10 text-green-300">
         <UiIcon name="check" :size="13" /> Ticket #{{ result.missionId }} resuelto
@@ -54,7 +54,7 @@ function formatTime(total: number): string {
       <span class="font-semibold text-slate-200">{{ store.rank.current.name }}</span>
     </p>
 
-    <section class="surface selectable space-y-3.5 p-4 text-sm leading-relaxed">
+    <section class="surface selectable space-y-3.5 p-4 text-[15px] leading-relaxed">
       <div>
         <h2 class="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-accent">
           <UiIcon name="activity" :size="14" /> ¿Qué estaba ocurriendo?
@@ -108,14 +108,14 @@ function formatTime(total: number): string {
     </a>
 
     <div class="mt-4 space-y-2.5">
-      <button v-if="result.nextMissionId" type="button" class="btn btn-primary w-full py-3 text-base" @click="store.nextMission()">
+      <button v-if="result.nextMissionId" type="button" class="btn btn-primary min-h-12 w-full py-3 text-base" @click="store.nextMission()">
         Siguiente misión
         <UiIcon name="chevron-right" :size="18" />
       </button>
-      <button type="button" class="btn btn-ghost w-full" @click="store.retryMission()">
+      <button type="button" class="btn btn-ghost min-h-12 w-full" @click="store.retryMission()">
         <UiIcon name="replay" :size="16" /> Repetir misión
       </button>
-      <button type="button" class="btn btn-quiet w-full" @click="store.goCampaign()">Volver a la campaña</button>
+      <button type="button" class="btn btn-quiet min-h-12 w-full" @click="store.goCampaign()">Volver a la campaña</button>
     </div>
   </div>
 

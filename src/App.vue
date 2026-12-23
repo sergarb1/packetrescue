@@ -14,7 +14,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="min-h-dvh bg-bg text-slate-100">
+  <div class="min-h-dvh bg-bg text-slate-100 transition-colors">
     <HomeView v-if="store.view === 'home'" />
     <CampaignView v-else-if="store.view === 'campaign'" />
     <GameView v-else-if="store.view === 'game'" />

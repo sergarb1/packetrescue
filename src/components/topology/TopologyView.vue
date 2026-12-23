@@ -64,17 +64,17 @@ function nodeHasDownInterface(node: MissionNode): boolean {
 }
 
 function nodeFill(node: MissionNode): string {
-  if (node.kind === 'server') return '#231d47'
-  if (node.kind === 'switch') return '#0c2a3a'
-  if (node.kind === 'router') return '#102a4a'
-  return '#11304a'
+  if (node.kind === 'server') return 'var(--topo-sv-fill)'
+  if (node.kind === 'switch') return 'var(--topo-sw-fill)'
+  if (node.kind === 'router') return 'var(--topo-rt-fill)'
+  return 'var(--topo-pc-fill)'
 }
 
 function nodeStroke(node: MissionNode): string {
-  if (node.kind === 'server') return '#b9a6f7'
-  if (node.kind === 'switch') return '#34d9c3'
-  if (node.kind === 'router') return '#7dd3fc'
-  return '#6aa9d4'
+  if (node.kind === 'server') return 'var(--topo-sv-stroke)'
+  if (node.kind === 'switch') return 'var(--topo-sw-stroke)'
+  if (node.kind === 'router') return 'var(--topo-rt-stroke)'
+  return 'var(--topo-pc-stroke)'
 }
 
 const description = computed(
@@ -148,11 +148,11 @@ const packet = computed(() => {
   const to = nodePos(hop.to)
   const x = from.x + (to.x - from.x) * anim.value.progress
   const y = from.y + (to.y - from.y) * anim.value.progress
-  let fill = '#34d9c3'
-  if (!hop.ok) fill = '#fb7185'
-  else if (hop.kind === 'arp-request' || hop.kind === 'arp-reply') fill = '#fbbf24'
-  else if (hop.kind === 'icmp-reply' || hop.kind === 'dns-response') fill = '#4ade80'
-  else if (hop.kind === 'dns-query') fill = '#c4b5fd'
+  let fill = 'var(--color-accent)'
+  if (!hop.ok) fill = 'var(--color-err)'
+  else if (hop.kind === 'arp-request' || hop.kind === 'arp-reply') fill = 'var(--color-warn)'
+  else if (hop.kind === 'icmp-reply' || hop.kind === 'dns-response') fill = 'var(--color-ok)'
+  else if (hop.kind === 'dns-query') fill = 'var(--color-srv)'
   return { x, y, fill }
 })
 
@@ -182,8 +182,8 @@ defineExpose({ replay: startAnimation })
 
       <defs>
         <radialGradient id="topo-glow" cx="50%" cy="0%" r="95%">
-          <stop offset="0%" stop-color="#34d9c3" stop-opacity="0.14" />
-          <stop offset="100%" stop-color="#34d9c3" stop-opacity="0" />
+          <stop offset="0%" :style="{ stopColor: 'var(--color-accent)' }" stop-opacity="0.14" />
+          <stop offset="100%" :style="{ stopColor: 'var(--color-accent)' }" stop-opacity="0" />
         </radialGradient>
       </defs>
 
@@ -197,7 +197,7 @@ defineExpose({ replay: startAnimation })
           :y1="nodePos(link.a.nodeId).y"
           :x2="nodePos(link.b.nodeId).x"
           :y2="nodePos(link.b.nodeId).y"
-          :stroke="linkUp(link) ? '#34d9c3' : 'transparent'"
+          :style="{ stroke: linkUp(link) ? 'var(--color-accent)' : 'transparent' }"
           stroke-width="9"
           stroke-opacity="0.07"
           stroke-linecap="round"
@@ -209,7 +209,7 @@ defineExpose({ replay: startAnimation })
           :y1="nodePos(link.a.nodeId).y"
           :x2="nodePos(link.b.nodeId).x"
           :y2="nodePos(link.b.nodeId).y"
-          :stroke="linkUp(link) ? '#3e7196' : '#fb7185'"
+          :style="{ stroke: linkUp(link) ? 'var(--topo-link)' : 'var(--topo-link-down)' }"
           :stroke-width="linkUp(link) ? 2.4 : 2"
           :stroke-dasharray="linkUp(link) ? undefined : '5 5'"
           stroke-linecap="round"
@@ -230,14 +230,14 @@ defineExpose({ replay: startAnimation })
         @keydown.space.prevent="selectNode(node.id)"
       >
         <circle cx="0" cy="0" r="28" fill="transparent" />
-        <circle v-if="activeNodes.has(node.id)" cx="0" cy="0" r="24" fill="#34d9c3" opacity="0.14" />
+        <circle v-if="activeNodes.has(node.id)" cx="0" cy="0" r="24" :style="{ fill: 'var(--topo-glow)' }" opacity="0.14" />
         <circle
           v-if="selectedId === node.id"
           cx="0"
           cy="0"
           r="25.5"
           fill="none"
-          stroke="#34d9c3"
+          :style="{ stroke: 'var(--topo-glow)' }"
           stroke-width="1.2"
           stroke-dasharray="3 4"
           opacity="0.65"
@@ -246,12 +246,11 @@ defineExpose({ replay: startAnimation })
           cx="0"
           cy="0"
           r="17"
-          :fill="nodeFill(node)"
-          :stroke="nodeStroke(node)"
+          :style="{ fill: nodeFill(node), stroke: nodeStroke(node) }"
           :stroke-width="selectedId === node.id ? 2.2 : 1.4"
           :stroke-opacity="selectedId === node.id ? 1 : 0.75"
         />
-        <g stroke="#e8f2fc" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" pointer-events="none">
+        <g :style="{ stroke: 'var(--topo-icon)' }" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" pointer-events="none">
           <template v-if="node.kind === 'pc'">
             <rect x="-7" y="-7" width="14" height="10" rx="1.5" />
             <path d="M-3 7h6M0 3v4" />
@@ -277,8 +276,8 @@ defineExpose({ replay: startAnimation })
           cx="12.5"
           cy="-12.5"
           r="3.4"
-          :fill="nodeHasDownInterface(node) ? '#fbbf24' : '#4ade80'"
-          stroke="#07131f"
+          :fill="nodeHasDownInterface(node) ? 'var(--color-warn)' : 'var(--color-ok)'"
+          :style="{ stroke: 'var(--topo-led-ring)' }"
           stroke-width="1.4"
           pointer-events="none"
         />
@@ -286,13 +285,11 @@ defineExpose({ replay: startAnimation })
           x="0"
           y="36"
           text-anchor="middle"
-          font-size="10"
+          font-size="10.5"
           font-weight="600"
-          fill="#d6e6f5"
-          stroke="#0a1b2b"
           stroke-width="3"
           paint-order="stroke"
-          style="pointer-events: none"
+          style="pointer-events: none; fill: var(--topo-label); stroke: var(--topo-label-halo)"
         >
           {{ node.name }}
         </text>
@@ -300,7 +297,7 @@ defineExpose({ replay: startAnimation })
 
       <g v-if="packet" :transform="`translate(${packet.x},${packet.y})`" pointer-events="none">
         <circle r="10" :fill="packet.fill" opacity="0.22" />
-        <circle r="4.6" :fill="packet.fill" />
+        <circle r="4.6" :fill="packet.fill" :stroke="'var(--topo-led-ring)'" stroke-width="1" />
         <circle r="1.7" fill="#ffffff" />
       </g>
     </svg>

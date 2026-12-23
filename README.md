@@ -4,8 +4,8 @@ Simulador educativo de resolución de incidencias en redes para Formación Profe
 El alumno recibe un ticket, inspecciona una topología real, ejecuta diagnósticos, modifica la
 configuración y cierra el ticket cuando la red funciona de verdad.
 
-**Estado actual: versión 0.2 jugable.** Incluye el motor de simulación de red, la interfaz
-mobile-first rediseñada, la PWA offline y **7 tickets** de la campaña 1: **100 (interfaz
+**Estado actual: versión 0.3 jugable.** Incluye el motor de simulación de red, la interfaz
+mobile-first rediseñada con tema oscuro y tema luminoso, la PWA offline y **7 tickets** de la campaña 1: **100 (interfaz
 desactivada)**, **101 (gateway incorrecto)**, **102 (máscara incorrecta)**, **103 (VLAN
 equivocada)**, **104 (servidor DNS incorrecto)**, **105 (dirección IP duplicada)** y
 **106 (puerto del switch desactivado)**. El resto de campañas y herramientas docentes están
@@ -28,6 +28,8 @@ para retomar el trabajo está en [docs/HANDOFF.md](docs/HANDOFF.md).
   rápida del técnico y enlace a ApuntesRedes.
 - Selector de misiones con filtros (todas, pendientes, completadas, básicas), progreso por campaña,
   estrellas y misión recomendada.
+- Tema oscuro y tema luminoso (se cambia en Ajustes o con el botón de tema de Inicio) pensados para
+  usar el móvil con poca luz o al aire libre; la acción de cerrar ticket queda fija en la zona del pulgar.
 - PWA instalable y offline tras la primera carga; preparada para GitHub Pages en subdirectorio.
 
 ## Puesta en marcha
@@ -118,8 +120,8 @@ Diseño previsto en [docs/TEACHER_MODE.md](docs/TEACHER_MODE.md). No implementad
 - `tests/missions`: validación de cada JSON, fallo inicial real, solución de referencia,
   reparaciones incorrectas que no deben ganar, reinicio y estructura de la misión.
 - `tests/e2e`: flujo completo de los tickets 100, 102 y 103 en viewport móvil, selector de
-  misiones, panel de pistas y trucos, reparación incorrecta que no cierra el ticket, persistencia
-  tras recarga y funcionamiento offline.
+  misiones, panel de pistas y trucos, cambio y persistencia de tema claro/oscuro, reparación
+  incorrecta que no cierra el ticket, persistencia tras recarga y funcionamiento offline.
 
 Detalle en [docs/TESTING.md](docs/TESTING.md).
 

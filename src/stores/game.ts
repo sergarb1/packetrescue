@@ -22,6 +22,7 @@ import {
 } from '@/services/persistence/storage'
 import { setSoundEnabled, sfx } from '@/services/audio/sound'
 import { setHapticsEnabled, vibrate } from '@/services/haptics/haptics'
+import { applyTheme } from '@/services/theme/theme'
 
 export type ViewName = 'home' | 'campaign' | 'game' | 'results'
 
@@ -139,6 +140,7 @@ export const useGameStore = defineStore('game', {
     applySettings(): void {
       setSoundEnabled(this.save.settings.sound)
       setHapticsEnabled(this.save.settings.haptics)
+      applyTheme(this.save.settings.theme)
     },
 
     persist(): void {

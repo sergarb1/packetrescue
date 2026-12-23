@@ -24,8 +24,8 @@ export default defineConfig({
         scope: './',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#101827',
-        theme_color: '#101827',
+        background_color: '#07131f',
+        theme_color: '#07131f',
         categories: ['education', 'games'],
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },

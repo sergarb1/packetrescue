@@ -95,7 +95,7 @@ const optionOff = 'border-line bg-panel2 text-slate-200'
   <Transition name="sheet">
     <div
       v-if="sheet"
-      class="fixed inset-0 z-40 flex items-end justify-center bg-black/70 sm:items-center"
+      class="overlay fixed inset-0 z-40 flex items-end justify-center sm:items-center"
       role="dialog"
       aria-modal="true"
       :aria-labelledby="titleId"
@@ -106,7 +106,7 @@ const optionOff = 'border-line bg-panel2 text-slate-200'
         <header class="flex shrink-0 items-start justify-between gap-3 border-b border-line/50 px-4 py-3">
           <div class="min-w-0">
             <h2 :id="titleId" class="font-display text-base font-semibold text-slate-50">{{ sheet.title }}</h2>
-            <p v-if="sheet.kind !== 'confirm' && sheet.subtitle" class="text-xs text-slate-400">{{ sheet.subtitle }}</p>
+            <p v-if="sheet.kind !== 'confirm' && sheet.subtitle" class="text-sm text-slate-400">{{ sheet.subtitle }}</p>
           </div>
           <button
             type="button"
@@ -124,7 +124,7 @@ const optionOff = 'border-line bg-panel2 text-slate-200'
           </template>
 
           <template v-else-if="sheet.kind === 'ip'">
-            <p class="mb-2 text-xs text-slate-400">Selecciona una dirección:</p>
+            <p class="mb-2 text-sm text-slate-400">Selecciona una dirección:</p>
             <div class="grid grid-cols-2 gap-2">
               <button
                 v-for="value in sheet.candidates"
@@ -145,7 +145,7 @@ const optionOff = 'border-line bg-panel2 text-slate-200'
           </template>
 
           <template v-else-if="sheet.kind === 'prefix'">
-            <p class="mb-2 text-xs text-slate-400">Selecciona la máscara (prefijo CIDR):</p>
+            <p class="mb-2 text-sm text-slate-400">Selecciona la máscara (prefijo CIDR):</p>
             <div class="grid grid-cols-4 gap-2">
               <button
                 v-for="value in sheet.candidates"
@@ -166,13 +166,13 @@ const optionOff = 'border-line bg-panel2 text-slate-200'
           </template>
 
           <template v-else-if="sheet.kind === 'vlan'">
-            <p class="mb-2 text-xs text-slate-400">Selecciona la VLAN:</p>
+            <p class="mb-2 text-sm text-slate-400">Selecciona la VLAN:</p>
             <div class="flex flex-col gap-2">
               <button
                 v-for="vlan in sheet.candidates"
                 :key="vlan.id"
                 type="button"
-                class="rounded-xl border px-3 py-2.5 text-left transition-colors active:border-accent"
+                class="min-h-12 rounded-xl border px-3 py-2.5 text-left transition-colors active:border-accent"
                 :class="isChoice(vlan.id) ? optionOn : optionOff"
                 :aria-pressed="isChoice(vlan.id)"
                 @click="choice = vlan.id"
@@ -189,7 +189,7 @@ const optionOff = 'border-line bg-panel2 text-slate-200'
           </template>
 
           <template v-else-if="sheet.kind === 'allowed'">
-            <p class="mb-2 text-xs text-slate-400">Marca las VLANs permitidas en el trunk:</p>
+            <p class="mb-2 text-sm text-slate-400">Marca las VLANs permitidas en el trunk:</p>
             <div class="flex flex-wrap gap-2">
               <button
                 v-for="vlan in sheet.candidates"
@@ -208,7 +208,7 @@ const optionOff = 'border-line bg-panel2 text-slate-200'
           </template>
 
           <template v-else-if="sheet.kind === 'route'">
-            <p class="mb-2 text-xs text-slate-400">Selecciona la ruta a añadir:</p>
+            <p class="mb-2 text-sm text-slate-400">Selecciona la ruta a añadir:</p>
             <div class="flex flex-col gap-2">
               <button
                 v-for="(candidate, index) in sheet.candidates"
@@ -229,14 +229,14 @@ const optionOff = 'border-line bg-panel2 text-slate-200'
         <footer class="flex shrink-0 gap-2 border-t border-line/50 px-4 py-3 pb-safe">
           <button
             type="button"
-            class="btn btn-ghost min-h-11 flex-1 px-4"
+            class="btn btn-ghost min-h-12 flex-1 px-4"
             @click="emit('close')"
           >
             Cancelar
           </button>
           <button
             type="button"
-            class="btn min-h-11 flex-1 px-4"
+            class="btn min-h-12 flex-1 px-4"
             :class="
               canConfirm
                 ? sheet.kind === 'confirm' && sheet.danger

@@ -22,6 +22,8 @@ export type IconName =
   | 'ticket'
   | 'chevron-right'
   | 'spark'
+  | 'sun'
+  | 'moon'
   | 'device-pc'
   | 'device-switch'
   | 'device-router'
@@ -117,6 +119,13 @@ withDefaults(defineProps<{ name: IconName; size?: number }>(), { size: 20 })
     <template v-else-if="name === 'spark'">
       <path d="M11 3l1.7 4.4L17 9l-4.3 1.6L11 15l-1.7-4.4L5 9l4.3-1.6z" />
       <path d="M18 14.5l.8 2.1 2.2.9-2.2.9-.8 2.1-.8-2.1-2.2-.9 2.2-.9z" />
+    </template>
+    <template v-else-if="name === 'sun'">
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8" />
+    </template>
+    <template v-else-if="name === 'moon'">
+      <path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z" />
     </template>
     <template v-else-if="name === 'device-pc'">
       <rect x="3" y="4" width="18" height="12" rx="1.5" />
