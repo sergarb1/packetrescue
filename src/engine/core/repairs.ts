@@ -1,0 +1,213 @@
+import { isSwitchNode } from '../../schemas/mission'
+import type { PcNode, Repair, RouterNode, ServerNode, SwitchNode } from '../../schemas/mission'
+import { getNode, resetRuntime } from './state'
+import type { NetworkState } from './types'
+
+export interface RepairOutcome {
+  ok: boolean
+  message: string
+}
+
+type Hostish = PcNode | ServerNode
+
+function isHostish(node: { kind: string }): node is Hostish {
+  return node.kind === 'pc' || node.kind === 'server'
+}
+
+/**
+ * Aplica una reparación de configuración al estado (mutación controlada).
+ * Las reparaciones no simulan conectividad: eso lo hace el motor al comprobar.
+ */
+export function applyRepair(state: NetworkState, repair: Repair): RepairOutcome {
+  const node = getNode(state, repair.nodeId)
+  if (!node) {
+    return { ok: false, message: `No existe el dispositivo "${repair.nodeId}".` }
+  }
+  const outcome = applyInner(state, node, repair)
+  if (outcome.ok) {
+    resetRuntime(state)
+  }
+  return outcome
+}
+
+function applyInner(
+  state: NetworkState,
+  node: NonNullable<ReturnType<typeof getNode>>,
+  repair: Repair,
+): RepairOutcome {
+  switch (repair.type) {
+    case 'setIp':
+    case 'setPrefix':
+    case 'setGateway':
+    case 'setDns': {
+      if (isHostish(node)) {
+        const iface = node.interfaces.find((i) => i.id === repair.interfaceId) ?? node.interfaces[0]
+        if (!iface) return { ok: false, message: 'El equipo no tiene interfaz.' }
+        if (repair.type === 'setIp') {
+          iface.ip = repair.ip
+          return { ok: true, message: `Dirección IP de ${node.name} (${iface.name}) cambiada a ${repair.ip}.` }
+        }
+        if (repair.type === 'setPrefix') {
+          iface.prefix = repair.prefix
+          return { ok: true, message: `Máscara de ${node.name} (${iface.name}) cambiada a /${repair.prefix}.` }
+        }
+        if (repair.type === 'setGateway') {
+          iface.gateway = repair.gateway
+          return { ok: true, message: `Puerta de enlace de ${node.name} (${iface.name}) cambiada a ${repair.gateway}.` }
+        }
+        iface.dns = repair.dns
+        return { ok: true, message: `Servidor DNS de ${node.name} (${iface.name}) cambiado a ${repair.dns}.` }
+      }
+      if (node.kind !== 'router') {
+        return { ok: false, message: `${node.name} no permite esta configuración.` }
+      }
+      const iface = node.interfaces.find((i) => i.id === repair.interfaceId)
+      if (!iface || iface.ip === null || iface.prefix === null) {
+        return { ok: false, message: `La interfaz ${repair.interfaceId} de ${node.name} no admite direccionamiento directo.` }
+      }
+      if (repair.type === 'setIp') {
+        iface.ip = repair.ip
+        return { ok: true, message: `Dirección IP de ${node.name} ${iface.name} cambiada a ${repair.ip}.` }
+      }
+      if (repair.type === 'setPrefix') {
+        iface.prefix = repair.prefix
+        return { ok: true, message: `Máscara de ${node.name} ${iface.name} cambiada a /${repair.prefix}.` }
+      }
+      return { ok: false, message: `${node.name} no admite ${repair.type === 'setGateway' ? 'puerta de enlace' : 'servidor DNS'} en ${iface.name}.` }
+    }
+
+    case 'setAdmin': {
+      if (isHostish(node)) {
+        const iface = node.interfaces.find((i) => i.id === repair.interfaceId) ?? node.interfaces[0]
+        if (!iface) return { ok: false, message: 'El equipo no tiene interfaz.' }
+        iface.adminUp = repair.up
+        return { ok: true, message: `Interfaz ${iface.name} de ${node.name} ${repair.up ? 'activada' : 'desactivada'}.` }
+      }
+      if (node.kind === 'switch') {
+        const port = node.ports.find((p) => p.id === repair.interfaceId)
+        if (!port) return { ok: false, message: `No existe el puerto ${repair.interfaceId} en ${node.name}.` }
+        port.adminUp = repair.up
+        return { ok: true, message: `Puerto ${port.name} de ${node.name} ${repair.up ? 'activado' : 'desactivado'}.` }
+      }
+      if (node.kind === 'router') {
+        for (const iface of node.interfaces) {
+          if (iface.id === repair.interfaceId) {
+            iface.adminUp = repair.up
+            return { ok: true, message: `Interfaz ${iface.name} de ${node.name} ${repair.up ? 'activada' : 'desactivada'}.` }
+          }
+          const sub = iface.subinterfaces.find((s) => s.id === repair.interfaceId)
+          if (sub) {
+            sub.adminUp = repair.up
+            return { ok: true, message: `Subinterfaz ${sub.name} de ${node.name} ${repair.up ? 'activada' : 'desactivada'}.` }
+          }
+        }
+        return { ok: false, message: `No existe la interfaz ${repair.interfaceId} en ${node.name}.` }
+      }
+      return { ok: false, message: 'Dispositivo no soportado.' }
+    }
+
+    case 'setAccessVlan': {
+      if (!isSwitchNode(node)) return { ok: false, message: 'Solo un switch puede asignar VLAN a un puerto.' }
+      const port = node.ports.find((p) => p.id === repair.interfaceId)
+      if (!port) return { ok: false, message: `No existe el puerto ${repair.interfaceId} en ${node.name}.` }
+      if (!node.vlans.some((v) => v.id === repair.vlan)) {
+        return { ok: false, message: `La VLAN ${repair.vlan} no existe en ${node.name}.` }
+      }
+      port.accessVlan = repair.vlan
+      port.mode = 'access'
+      return { ok: true, message: `Puerto ${port.name} de ${node.name} asignado a VLAN ${repair.vlan} en modo acceso.` }
+    }
+
+    case 'setPortMode': {
+      if (!isSwitchNode(node)) return { ok: false, message: 'Solo un switch puede cambiar el modo de un puerto.' }
+      const port = node.ports.find((p) => p.id === repair.interfaceId)
+      if (!port) return { ok: false, message: `No existe el puerto ${repair.interfaceId} en ${node.name}.` }
+      if (repair.mode === 'trunk') {
+        port.mode = 'trunk'
+        if (port.allowedVlans.length === 0) {
+          port.allowedVlans = node.vlans.map((v) => v.id).sort((a, b) => a - b)
+        }
+        port.accessVlan = null
+        return { ok: true, message: `Puerto ${port.name} de ${node.name} configurado como trunk.` }
+      }
+      port.mode = 'access'
+      const fallback = node.vlans[0]?.id ?? 1
+      if (port.accessVlan === null) port.accessVlan = fallback
+      return { ok: true, message: `Puerto ${port.name} de ${node.name} configurado como acceso (VLAN ${port.accessVlan}).` }
+    }
+
+    case 'setTrunkAllowed': {
+      if (!isSwitchNode(node)) return { ok: false, message: 'Solo un switch puede modificar un trunk.' }
+      const port = node.ports.find((p) => p.id === repair.interfaceId)
+      if (!port) return { ok: false, message: `No existe el puerto ${repair.interfaceId} en ${node.name}.` }
+      if (port.mode !== 'trunk') {
+        return { ok: false, message: `El puerto ${port.name} de ${node.name} no está en modo trunk.` }
+      }
+      const unique = [...new Set(repair.allowedVlans)].sort((a, b) => a - b)
+      port.allowedVlans = unique
+      return { ok: true, message: `VLANs permitidas en ${port.name} de ${node.name}: ${unique.join(', ') || 'ninguna'}.` }
+    }
+
+    case 'addStaticRoute': {
+      if (node.kind !== 'router') return { ok: false, message: 'Solo un router puede tener rutas estáticas.' }
+      const existing = node.staticRoutes.find(
+        (r) => r.network === repair.network && r.prefix === repair.prefix && r.nextHop === repair.nextHop,
+      )
+      if (existing) return { ok: false, message: 'Esa ruta estática ya existe.' }
+      const id = nextRouteId(node)
+      node.staticRoutes.push({ id, network: repair.network, prefix: repair.prefix, nextHop: repair.nextHop })
+      return { ok: true, message: `Ruta estática añadida en ${node.name}: ${repair.network}/${repair.prefix} vía ${repair.nextHop}.` }
+    }
+
+    case 'removeStaticRoute': {
+      if (node.kind !== 'router') return { ok: false, message: 'Solo un router puede tener rutas estáticas.' }
+      const idx = node.staticRoutes.findIndex((r) => r.id === repair.routeId)
+      if (idx < 0) return { ok: false, message: `No existe la ruta ${repair.routeId} en ${node.name}.` }
+      const [removed] = node.staticRoutes.splice(idx, 1)
+      return { ok: true, message: `Ruta ${removed.network}/${removed.prefix} eliminada de ${node.name}.` }
+    }
+  }
+  void state
+  return { ok: false, message: 'Reparación no soportada.' }
+}
+
+function nextRouteId(router: RouterNode): string {
+  let max = 0
+  for (const r of router.staticRoutes) {
+    const m = /^s(\d+)$/.exec(r.id)
+    if (m) max = Math.max(max, Number(m[1]))
+  }
+  return `s${max + 1}`
+}
+
+/** Descripción legible de una reparación (para el historial del ticket). */
+export function describeRepair(state: NetworkState, repair: Repair): string {
+  const node = getNode(state, repair.nodeId)
+  if (!node) return `Reparación sobre dispositivo inexistente (${repair.nodeId}).`
+  switch (repair.type) {
+    case 'setIp':
+      return `${node.name}: IP → ${repair.ip}`
+    case 'setPrefix':
+      return `${node.name}: máscara → /${repair.prefix}`
+    case 'setGateway':
+      return `${node.name}: gateway → ${repair.gateway}`
+    case 'setDns':
+      return `${node.name}: DNS → ${repair.dns}`
+    case 'setAdmin':
+      return `${node.name}: interfaz ${repair.interfaceId} → ${repair.up ? 'activada' : 'desactivada'}`
+    case 'setAccessVlan':
+      return `${node.name}: puerto ${repair.interfaceId} → VLAN ${repair.vlan}`
+    case 'setPortMode':
+      return `${node.name}: puerto ${repair.interfaceId} → modo ${repair.mode}`
+    case 'setTrunkAllowed':
+      return `${node.name}: trunk ${repair.interfaceId} → VLANs ${repair.allowedVlans.join(', ') || 'ninguna'}`
+    case 'addStaticRoute':
+      return `${node.name}: ruta estática ${repair.network}/${repair.prefix} vía ${repair.nextHop}`
+    case 'removeStaticRoute':
+      return `${node.name}: eliminar ruta ${repair.routeId}`
+  }
+}
+
+export function isSwitchNodeType(node: SwitchNode): boolean {
+  return isSwitchNode(node)
+}

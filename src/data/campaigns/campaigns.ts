@@ -1,0 +1,24 @@
+export interface Campaign {
+  id: string
+  title: string
+  sector: string
+  description: string
+  missionIds: string[]
+}
+
+/**
+ * Campañas disponibles. Las campañas 2 a 6 (switching avanzado, routing, subnetting,
+ * servicios e incidencias integradas) se añadirán en las siguientes fases.
+ */
+export const campaigns: Campaign[] = [
+  {
+    id: 'campaign-01',
+    title: 'Campaña 1 · Oficina básica',
+    sector: 'Oficina',
+    description: 'Direccionamiento IPv4, máscaras, puerta de enlace, VLAN de acceso y resolución DNS.',
+    missionIds: ['101', '102', '103'],
+  },
+]
+
+/** Orden global de misiones (para desbloqueo secuencial). */
+export const missionOrder: string[] = campaigns.flatMap((c) => c.missionIds)

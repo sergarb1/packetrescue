@@ -1,0 +1,150 @@
+# Packet Rescue: Network Operations
+
+Simulador educativo de resolución de incidencias en redes para Formación Profesional (ASIR).
+El alumno recibe un ticket, inspecciona una topología real, ejecuta diagnósticos, modifica la
+configuración y cierra el ticket cuando la red funciona de verdad.
+
+**Estado actual: primera versión jugable (fases 1 a 3).** Incluye el motor de simulación de red,
+la interfaz mobile-first, la PWA offline y los tickets **101 (gateway incorrecto)**,
+**102 (máscara incorrecta)** y **103 (VLAN equivocada)**. El resto de campañas y herramientas
+docentes están planificadas en las fases 4 a 9 (ver [Limitaciones conocidas](#limitaciones-conocidas)).
+
+## Qué incluye esta versión
+
+- Motor de simulación determinista, sin Vue ni DOM, ejecutable desde la interfaz, Vitest o Node.
+- Direccionamiento IPv4 real (CIDR, red/difusión, `/31`, `/32`, VLSM, solapamientos, gateway).
+- Ethernet educativo: puertos, VLAN de acceso, trunks 802.1Q, aprendizaje MAC, inundación,
+  caché ARP, router-on-a-stick, rutas estáticas, ruta por defecto, prefijo más largo, TTL y bucles.
+- ICMP (ping de ida y vuelta), DNS educativo (registros A, servidor detenido, NXDOMAIN).
+- Diagnósticos de solo lectura con salida tipo CLI (`ip a`, `ip route`, `arp -a`, `show vlan brief`,
+  `show interfaces status`, `show mac address-table`, `show ip interface brief`, `show ip route`, `show arp`).
+- Reparaciones mediante selectores táctiles (sin teclado, sin escribir IPs) y deshacer de un nivel.
+- Condiciones de victoria declarativas (JSON) evaluadas contra la red simulada.
+- Puntuación por proceso (intervenciones, pistas), XP, rangos y progreso persistente.
+- Tres pistas escalonadas por ticket, enlace a ApuntesRedes y explicación final.
+- PWA instalable y offline tras la primera carga; preparada para GitHub Pages en subdirectorio.
+
+## Puesta en marcha
+
+Requisitos: Node.js 20 o superior y npm.
+
+```bash
+npm install
+npm run dev            # desarrollo
+npm run build          # typecheck + build de producción (dist/)
+npm run preview        # sirve dist/ en http://localhost:4173/packetrescue/
+npm run test           # pruebas unitarias, de integración y de misiones (Vitest)
+npm run test:watch     # Vitest en modo observación
+npm run test:e2e       # Playwright con el Chrome del sistema (requiere build previo)
+npm run lint           # ESLint
+npm run typecheck      # vue-tsc --noEmit
+npm run validate:missions           # valida los JSON de misiones
+npm run check:missions-solutions    # comprueba fallo inicial + solución de referencia
+npm run generate:icons              # regenera los iconos PNG de la PWA
+```
+
+## Despliegue en GitHub Pages
+
+La aplicación se publica en `https://sergarb1.github.io/packetrescue/`. Todo está configurado
+para un subdirectorio: `base: '/packetrescue/'` en `vite.config.ts`, iconos y manifest con rutas
+relativas (`start_url: './'`, `scope: './'`) y navegación por estado (sin router), por lo que
+recargar la página nunca produce un 404.
+
+El workflow `.github/workflows/deploy.yml` instala, ejecuta `typecheck`, `lint`, pruebas,
+validación de misiones, build y publica en Pages solo si todo pasa. En el repositorio hay que
+activar **Settings → Pages → Source: GitHub Actions**.
+
+## Funcionamiento offline
+
+`vite-plugin-pwa` precachea la aplicación completa (HTML, JS, CSS, iconos y misiones) con Workbox.
+Tras la primera carga, la aplicación funciona sin conexión y el progreso se guarda en
+`localStorage`. No hay backend, ni registro, ni analítica externa, ni recursos remotos obligatorios.
+
+## Arquitectura
+
+```plaintext
+src/
+├── engine/        Motor puro (sin Vue): addressing, ethernet, routing, services, simulation,
+│                  diagnostics, validation, scoring
+├── schemas/       Esquemas Zod de misiones, reparaciones y condiciones de victoria
+├── data/          Misiones JSON (una por archivo), campañas y catálogo curricular
+├── stores/        Estado global Pinia (progreso, sesión de juego, vista activa)
+├── services/      Persistencia, audio sintetizado, háptica
+├── components/    Componentes Vue (common, topology, inspector, actions)
+├── views/         Home, Campaign, Game, Results
+└── utils/         Resaltado de consola y generación de opciones de reparación
+tests/             unit/, integration/, missions/, e2e/
+scripts/           validate-missions, check-mission-solutions, generate-icons
+docs/              ARCHITECTURE, NETWORK_ENGINE, MISSION_AUTHORING, CURRICULUM, TEACHER_MODE, TESTING
+```
+
+Regla fundamental: el motor no importa Vue ni toca el DOM. La interfaz solo representa el estado
+del motor y nunca decide si una operación de red funciona.
+
+Más detalle en [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) y
+[docs/NETWORK_ENGINE.md](docs/NETWORK_ENGINE.md).
+
+## Crear misiones
+
+Cada misión es un JSON independiente en `src/data/missions/<campaña>/`. Se registra en
+`src/data/missions/index.ts` y se valida con `npm run validate:missions`. No se escribe lógica
+de misión en el código: las condiciones de victoria son predicados declarativos que el motor
+evalúa sobre la red simulada.
+
+Guía completa: [docs/MISSION_AUTHORING.md](docs/MISSION_AUTHORING.md).
+
+## Generación de variantes
+
+El proyecto incluye un PRNG determinista con semilla (`src/engine/core/prng.ts`) y las misiones
+admiten un campo `seed`. Las plantillas procedurales y el generador de variantes masivo están
+planificados para la fase 7 (ver limitaciones).
+
+## Modo profesor, examen y estadísticas
+
+Diseño previsto en [docs/TEACHER_MODE.md](docs/TEACHER_MODE.md). No implementado en esta fase.
+
+## Pruebas
+
+- `tests/unit`: IPv4/CIDR/VLSM, puntuación, feedback, PRNG.
+- `tests/integration`: ping en subred y entre subredes, gateway, máscara, VLAN, trunks,
+  router-on-a-stick, ruta ausente/retorno/prefijo más largo, bucle TTL, DNS, IP duplicada,
+  interfaz desactivada, determinismo.
+- `tests/missions`: validación de cada JSON, fallo inicial real, solución de referencia,
+  reparaciones incorrectas que no deben ganar, reinicio y estructura de la misión.
+- `tests/e2e`: flujo completo de los tickets 101, 102 y 103 en viewport móvil, reparación
+  incorrecta que no cierra el ticket, persistencia tras recarga y funcionamiento offline.
+
+Detalle en [docs/TESTING.md](docs/TESTING.md).
+
+## Integración curricular
+
+Los enlaces apuntan a unidades reales de [ApuntesRedes](https://sergarb1.github.io/ApuntesRedes/),
+comprobadas al preparar el proyecto. Los resultados de aprendizaje y criterios de evaluación se
+dejan vacíos a propósito hasta incorporar el currículo oficial. Ver [docs/CURRICULUM.md](docs/CURRICULUM.md).
+
+## Estructura de aprendizaje y puntuación
+
+- **3★**: ticket resuelto sin pistas y con pocas intervenciones.
+- **2★**: resuelto con pistas o alguna intervención de más.
+- **1★**: resuelto con muchas intervenciones o pistas. Nunca se bloquea el aprendizaje.
+- Los diagnósticos y la navegación no penalizan; las reparaciones aplicadas cuentan como intervenciones.
+- El XP solo se suma cuando se mejora el mejor resultado de esa misión.
+
+## Limitaciones conocidas
+
+- Solo están implementados los tickets 101–103 (campaña 1). Las campañas 2–6 y las misiones
+  104–606 están planificadas.
+- No implementados todavía: modo entrenamiento libre, modo examen, modo profesor/editor de
+  misiones, constructor de evaluaciones, generador de variantes, estadísticas por resultado de
+  aprendizaje, logros, DHCP, servicios web simulados, IPv6, Wi-Fi, STP.
+- La animación de paquetes ofrece velocidad ×1/×2, repetición y respeto a `prefers-reduced-motion`;
+  no incluye pausa ni modo paso a paso.
+- El DNS se simula a nivel educativo; el ping usa 1 paquete lógico por prueba.
+- Las cachés ARP/MAC se reinician tras cada reparación (comportamiento deliberado y determinista).
+- La detección de IP duplicada se hace en el dominio de difusión del origen del ping.
+- La aplicación es completamente local: el código y los datos pueden inspeccionarse o modificarse
+  en el dispositivo; no se promete seguridad antifraude.
+
+## Licencia
+
+MIT. Ver [LICENSE](LICENSE).

@@ -1,0 +1,255 @@
+import { isHostNode, isRouterNode, isSwitchNode, type MissionNode } from '@/schemas/mission'
+import type { NetworkState } from '@/engine/core/types'
+import { allL3Units } from '@/engine/core/state'
+import { intToIpv4, ipv4ToInt, isValidIpv4, subnetInfo } from '@/engine/addressing/ipv4'
+import { sortIps } from '@/engine/addressing/ipv4-extra'
+import {
+  addressCandidates,
+  dnsCandidates,
+  gatewayCandidates,
+  maskCandidates,
+  staticRouteCandidates,
+  switchVlans,
+} from '@/engine/diagnostics/candidates'
+import type { SheetConfig } from '@/components/actions/repair-types'
+
+export interface RepairOption {
+  key: string
+  label: string
+  hint?: string
+  sheet: SheetConfig
+}
+
+function routerIpCandidates(state: NetworkState, nodeId: string, ifaceId: string): string[] {
+  const node = state.nodes.find((n) => n.id === nodeId)
+  if (!node || !isRouterNode(node)) return []
+  const iface = node.interfaces.find((i) => i.id === ifaceId)
+  if (!iface || iface.ip === null || iface.prefix === null) return []
+  const values = new Set<string>()
+  values.add(iface.ip)
+  const info = subnetInfo(iface.ip, iface.prefix)
+  values.add(info.network)
+  values.add(info.broadcast)
+  const net = ipv4ToInt(info.network)
+  if (info.prefix <= 30) {
+    values.add(info.firstHost)
+    values.add(info.lastHost)
+    if (info.total >= 16) values.add(intToIpv4(net + 254))
+  }
+  for (const unit of allL3Units(state)) {
+    if (unit.nodeId !== nodeId) values.add(unit.ip)
+  }
+  for (const other of node.interfaces) {
+    if (other.ip !== null && other.id !== ifaceId) values.add(other.ip)
+  }
+  return sortIps([...values].filter((ip) => isValidIpv4(ip)))
+}
+
+/**
+ * Genera las acciones de reparación disponibles para el dispositivo seleccionado.
+ * Todas las opciones se presentan mediante selectores táctiles (sin campo de texto).
+ */
+export function buildRepairOptions(state: NetworkState, node: MissionNode, switchPortId: string | null): RepairOption[] {
+  if (isHostNode(node)) {
+    const iface = node.interfaces[0]
+    const options: RepairOption[] = [
+      {
+        key: 'ip',
+        label: 'Cambiar dirección IP',
+        hint: `Actual: ${iface.ip}`,
+        sheet: {
+          kind: 'ip',
+          title: 'Dirección IP',
+          subtitle: `${node.name} · ${iface.name}`,
+          current: iface.ip,
+          candidates: addressCandidates(state, node.id, iface.id),
+          make: (value) => ({ type: 'setIp', nodeId: node.id, interfaceId: iface.id, ip: value }),
+        },
+      },
+      {
+        key: 'prefix',
+        label: 'Cambiar máscara de subred',
+        hint: `Actual: /${iface.prefix}`,
+        sheet: {
+          kind: 'prefix',
+          title: 'Máscara de subred',
+          subtitle: `${node.name} · ${iface.name}`,
+          current: iface.prefix,
+          candidates: maskCandidates(iface.prefix),
+          make: (value) => ({ type: 'setPrefix', nodeId: node.id, interfaceId: iface.id, prefix: value }),
+        },
+      },
+      {
+        key: 'gateway',
+        label: 'Cambiar puerta de enlace',
+        hint: `Actual: ${iface.gateway}`,
+        sheet: {
+          kind: 'ip',
+          title: 'Puerta de enlace',
+          subtitle: `${node.name} · ${iface.name}`,
+          current: iface.gateway,
+          candidates: gatewayCandidates(state, node.id),
+          make: (value) => ({ type: 'setGateway', nodeId: node.id, interfaceId: iface.id, gateway: value }),
+        },
+      },
+      {
+        key: 'dns',
+        label: 'Cambiar servidor DNS',
+        hint: `Actual: ${iface.dns ?? 'sin configurar'}`,
+        sheet: {
+          kind: 'ip',
+          title: 'Servidor DNS',
+          subtitle: `${node.name} · ${iface.name}`,
+          current: iface.dns ?? '',
+          candidates: dnsCandidates(state, node.id),
+          make: (value) => ({ type: 'setDns', nodeId: node.id, interfaceId: iface.id, dns: value }),
+        },
+      },
+      {
+        key: 'admin',
+        label: `${iface.adminUp ? 'Desactivar' : 'Activar'} interfaz ${iface.name}`,
+        sheet: {
+          kind: 'confirm',
+          title: `${iface.adminUp ? 'Desactivar' : 'Activar'} interfaz ${iface.name}`,
+          message: `La interfaz ${iface.name} de ${node.name} quedará ${iface.adminUp ? 'desactivada administrativamente' : 'activa'}.`,
+          danger: iface.adminUp,
+          make: () => ({ type: 'setAdmin', nodeId: node.id, interfaceId: iface.id, up: !iface.adminUp }),
+        },
+      },
+    ]
+    return options
+  }
+
+  if (isSwitchNode(node)) {
+    const port = node.ports.find((p) => p.id === switchPortId) ?? node.ports[0]
+    const vlans = switchVlans(node)
+    const options: RepairOption[] = [
+      {
+        key: 'vlan',
+        label: `Asignar VLAN de acceso`,
+        hint: port.mode === 'access' ? `Actual: VLAN ${port.accessVlan ?? '-'}` : 'El puerto está en modo trunk',
+        sheet: {
+          kind: 'vlan',
+          title: `VLAN de acceso · ${port.name}`,
+          subtitle: node.name,
+          current: port.mode === 'access' ? port.accessVlan : null,
+          candidates: vlans,
+          make: (value) => ({ type: 'setAccessVlan', nodeId: node.id, interfaceId: port.id, vlan: value }),
+        },
+      },
+      {
+        key: 'mode',
+        label: port.mode === 'access' ? 'Cambiar puerto a modo trunk' : 'Cambiar puerto a modo acceso',
+        hint: `Actual: ${port.mode === 'access' ? 'access' : 'trunk'}`,
+        sheet: {
+          kind: 'confirm',
+          title: 'Cambiar modo del puerto',
+          message: `${port.name} pasará a modo ${port.mode === 'access' ? 'trunk' : 'acceso'}.`,
+          make: () => ({
+            type: 'setPortMode',
+            nodeId: node.id,
+            interfaceId: port.id,
+            mode: port.mode === 'access' ? 'trunk' : 'access',
+          }),
+        },
+      },
+    ]
+    if (port.mode === 'trunk') {
+      options.push({
+        key: 'allowed',
+        label: 'Editar VLANs permitidas en el trunk',
+        hint: `Actual: ${port.allowedVlans.join(', ') || 'ninguna'}`,
+        sheet: {
+          kind: 'allowed',
+          title: `VLANs permitidas · ${port.name}`,
+          subtitle: node.name,
+          current: port.allowedVlans,
+          candidates: vlans,
+          make: (values) => ({ type: 'setTrunkAllowed', nodeId: node.id, interfaceId: port.id, allowedVlans: values }),
+        },
+      })
+    }
+    return options
+  }
+
+  if (isRouterNode(node)) {
+    const options: RepairOption[] = []
+    for (const iface of node.interfaces) {
+      if (iface.ip !== null && iface.prefix !== null) {
+        options.push({
+          key: `ip-${iface.id}`,
+          label: `Interfaz ${iface.name}: cambiar dirección IP`,
+          hint: `Actual: ${iface.ip}`,
+          sheet: {
+            kind: 'ip',
+            title: `Dirección IP · ${iface.name}`,
+            subtitle: node.name,
+            current: iface.ip,
+            candidates: routerIpCandidates(state, node.id, iface.id),
+            make: (value) => ({ type: 'setIp', nodeId: node.id, interfaceId: iface.id, ip: value }),
+          },
+        })
+        options.push({
+          key: `prefix-${iface.id}`,
+          label: `Interfaz ${iface.name}: cambiar máscara`,
+          hint: `Actual: /${iface.prefix}`,
+          sheet: {
+            kind: 'prefix',
+            title: `Máscara · ${iface.name}`,
+            subtitle: node.name,
+            current: iface.prefix,
+            candidates: maskCandidates(iface.prefix),
+            make: (value) => ({ type: 'setPrefix', nodeId: node.id, interfaceId: iface.id, prefix: value }),
+          },
+        })
+      }
+      options.push({
+        key: `admin-${iface.id}`,
+        label: `Interfaz ${iface.name}: ${iface.adminUp ? 'desactivar' : 'activar'}`,
+        hint: iface.adminUp ? 'Estado: UP' : 'Estado: administratively down',
+        sheet: {
+          kind: 'confirm',
+          title: `${iface.adminUp ? 'Desactivar' : 'Activar'} interfaz ${iface.name}`,
+          message: `La interfaz ${iface.name} de ${node.name} quedará ${iface.adminUp ? 'desactivada administrativamente' : 'activa'}.`,
+          danger: iface.adminUp,
+          make: () => ({ type: 'setAdmin', nodeId: node.id, interfaceId: iface.id, up: !iface.adminUp }),
+        },
+      })
+    }
+    for (const route of node.staticRoutes) {
+      options.push({
+        key: `rm-${route.id}`,
+        label: `Eliminar ruta ${route.network}/${route.prefix} vía ${route.nextHop}`,
+        sheet: {
+          kind: 'confirm',
+          title: 'Eliminar ruta estática',
+          message: `Se eliminará la ruta ${route.network}/${route.prefix} vía ${route.nextHop} de ${node.name}.`,
+          danger: true,
+          make: () => ({ type: 'removeStaticRoute', nodeId: node.id, routeId: route.id }),
+        },
+      })
+    }
+    const routeCandidates = staticRouteCandidates(state, node.id)
+    if (routeCandidates.length > 0) {
+      options.push({
+        key: 'add-route',
+        label: 'Añadir ruta estática',
+        sheet: {
+          kind: 'route',
+          title: 'Nueva ruta estática',
+          subtitle: node.name,
+          candidates: routeCandidates.map((c) => ({
+            label: `${c.network}/${c.prefix} vía ${c.nextHop}`,
+            network: c.network,
+            prefix: c.prefix,
+            nextHop: c.nextHop,
+          })),
+          make: (route) => ({ type: 'addStaticRoute', nodeId: node.id, network: route.network, prefix: route.prefix, nextHop: route.nextHop }),
+        },
+      })
+    }
+    return options
+  }
+
+  return []
+}

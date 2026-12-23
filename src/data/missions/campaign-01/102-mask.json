@@ -1,0 +1,158 @@
+{
+  "schemaVersion": 1,
+  "id": "102",
+  "version": 1,
+  "title": "Máscara incorrecta",
+  "campaign": "campaign-01",
+  "sector": "Oficina básica",
+  "difficulty": 1,
+  "estimatedMinutes": 6,
+  "description": "PC-Contabilidad no puede comunicarse ni con el servidor de facturación ni con el PC de recepción, aunque está conectado al mismo switch y el router funciona.",
+  "context": "Empresa Gestoría Norte. La red de oficina es 192.168.1.0/25 y el servidor de facturación está en 192.168.2.0/24. Tras un cambio de configuración en PC-Contabilidad, el equipo perdió toda la conectividad fuera de sí mismo.",
+  "symptoms": [
+    "PC-Contabilidad no alcanza PC-Recepción (192.168.1.20), conectado al mismo switch.",
+    "PC-Contabilidad no alcanza el servidor de facturación (192.168.2.10).",
+    "PC-Recepción sí llega al servidor de facturación."
+  ],
+  "objectives": [
+    "Recuperar la conectividad IP entre PC-Contabilidad y el servidor de facturación.",
+    "Recuperar la comunicación entre PC-Contabilidad y PC-Recepción.",
+    "Mantener la conectividad de PC-Recepción con el servidor.",
+    "Recuperar la resolución del nombre facturacion.local desde PC-Contabilidad."
+  ],
+  "curriculum": {
+    "topics": ["IPv4", "Máscara de subred", "CIDR", "Subredes", "Puerta de enlace"],
+    "unitIds": ["04"],
+    "learningOutcomes": []
+  },
+  "resources": {
+    "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/04-direccionamiento-ip"
+  },
+  "hints": [
+    "Comprueba si el equipo afectado puede comunicarse con los equipos de su propia oficina antes de fijarte en el router.",
+    "La máscara define qué direcciones pertenecen a la misma subred. Si la máscara no es la correcta, el equipo puede creer que su puerta de enlace está fuera de su red.",
+    "Compara la máscara configurada en PC-Contabilidad con la de la interfaz G0/0 del router y con la de PC-Recepción."
+  ],
+  "nodes": [
+    {
+      "kind": "pc",
+      "id": "pc-contabilidad",
+      "name": "PC-Contabilidad",
+      "x": 46,
+      "y": 66,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.1.70",
+          "prefix": 26,
+          "gateway": "192.168.1.1",
+          "dns": "192.168.2.10"
+        }
+      ]
+    },
+    {
+      "kind": "pc",
+      "id": "pc-recepcion",
+      "name": "PC-Recepción",
+      "x": 46,
+      "y": 182,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.1.20",
+          "prefix": 25,
+          "gateway": "192.168.1.1",
+          "dns": "192.168.2.10"
+        }
+      ]
+    },
+    {
+      "kind": "switch",
+      "id": "sw1",
+      "name": "SW-Oficinas",
+      "x": 134,
+      "y": 124,
+      "vlans": [{ "id": 1, "name": "DEFAULT" }],
+      "ports": [
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/2", "name": "Fa0/2", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/3", "name": "Fa0/3", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/4", "name": "Fa0/4", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] }
+      ]
+    },
+    {
+      "kind": "router",
+      "id": "router1",
+      "name": "R-EDGE",
+      "x": 220,
+      "y": 124,
+      "interfaces": [
+        { "id": "G0/0", "name": "G0/0", "adminUp": true, "ip": "192.168.1.1", "prefix": 25, "subinterfaces": [] },
+        { "id": "G0/1", "name": "G0/1", "adminUp": true, "ip": "192.168.2.1", "prefix": 24, "subinterfaces": [] }
+      ],
+      "staticRoutes": []
+    },
+    {
+      "kind": "server",
+      "id": "server1",
+      "name": "SRV-Facturación",
+      "x": 312,
+      "y": 124,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.2.10",
+          "prefix": 24,
+          "gateway": "192.168.2.1",
+          "dns": "192.168.2.10"
+        }
+      ],
+      "services": {
+        "dns": {
+          "enabled": true,
+          "records": [{ "name": "facturacion.local", "type": "A", "ip": "192.168.2.10" }]
+        },
+        "web": { "enabled": true }
+      }
+    }
+  ],
+  "links": [
+    { "id": "l1", "a": { "nodeId": "pc-contabilidad", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/1" } },
+    { "id": "l2", "a": { "nodeId": "pc-recepcion", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/2" } },
+    { "id": "l3", "a": { "nodeId": "sw1", "interfaceId": "Fa0/3" }, "b": { "nodeId": "router1", "interfaceId": "G0/0" } },
+    { "id": "l4", "a": { "nodeId": "router1", "interfaceId": "G0/1" }, "b": { "nodeId": "server1", "interfaceId": "eth0" } }
+  ],
+  "winConditions": {
+    "type": "all",
+    "conditions": [
+      { "type": "icmpReachable", "source": "pc-contabilidad", "target": "server1" },
+      { "type": "icmpReachable", "source": "pc-contabilidad", "target": "pc-recepcion" },
+      { "type": "icmpReachable", "source": "pc-recepcion", "target": "server1" },
+      { "type": "dnsResolves", "client": "pc-contabilidad", "name": "facturacion.local", "expectedIp": "192.168.2.10" }
+    ]
+  },
+  "scoring": {
+    "threeStarsMaxMoves": 2,
+    "twoStarsMaxMoves": 5,
+    "hintPenalty": 1,
+    "xpBase": 130
+  },
+  "referenceSolution": [
+    { "type": "setPrefix", "nodeId": "pc-contabilidad", "interfaceId": "eth0", "prefix": 25 }
+  ],
+  "debrief": {
+    "cause": "PC-Contabilidad tenía máscara /26 en lugar de /25. Con /26, su subred sería 192.168.1.64/26, que no contiene ni la puerta de enlace (192.168.1.1) ni PC-Recepción (192.168.1.20).",
+    "why": "El equipo usaba la máscara para decidir qué direcciones son locales. Al considerar fuera de su subred incluso a su propia puerta de enlace, todo el tráfico saliente fallaba.",
+    "concept": "La máscara debe coincidir con la del resto de la subred. Si el gateway o los equipos vecinos quedan fuera de la subred calculada, el equipo no puede comunicarse correctamente.",
+    "commonMistakes": [
+      "Cambiar la IP del PC en lugar de la máscara.",
+      "Elegir una máscara más grande (/24) que incluye direcciones de otras redes."
+    ]
+  }
+}

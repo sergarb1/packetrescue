@@ -1,0 +1,81 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useGameStore } from '@/stores/game'
+import UiIcon from '@/components/common/UiIcon.vue'
+
+const store = useGameStore()
+const mission = computed(() => store.currentMission)
+const session = computed(() => store.session)
+const evaluation = computed(() => session.value?.lastEvaluation ?? null)
+
+const kindLabels: Record<string, string> = {
+  diagnostic: 'Diagnóstico',
+  repair: 'Reparación',
+  hint: 'Pista',
+  undo: 'Deshacer',
+}
+
+function verify(): void {
+  store.verifyAndClose()
+}
+</script>
+
+<template>
+  <div v-if="mission && session" class="space-y-4">
+    <section>
+      <h3 class="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-400">Ticket #{{ mission.id }}</h3>
+      <p class="text-sm leading-relaxed text-slate-200">{{ mission.description }}</p>
+    </section>
+
+    <section>
+      <h3 class="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-400">Síntomas comunicados</h3>
+      <ul class="list-disc space-y-1 pl-5 text-sm text-slate-300">
+        <li v-for="symptom in mission.symptoms" :key="symptom">{{ symptom }}</li>
+      </ul>
+    </section>
+
+    <section>
+      <h3 class="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-400">Condiciones de cierre</h3>
+      <ul v-if="evaluation" class="space-y-2">
+        <li v-for="(leaf, index) in evaluation.leaves" :key="index" class="flex gap-2 text-sm">
+          <UiIcon
+            :name="leaf.satisfied ? 'check' : 'cross'"
+            :size="16"
+            class="mt-0.5 shrink-0"
+            :class="leaf.satisfied ? 'text-ok' : 'text-err'"
+          />
+          <div class="min-w-0">
+            <p :class="leaf.satisfied ? 'text-slate-200' : 'text-slate-300'">{{ leaf.label }}</p>
+            <p v-if="!leaf.satisfied && leaf.detail" class="mt-0.5 break-words text-xs text-slate-400">{{ leaf.detail }}</p>
+          </div>
+        </li>
+      </ul>
+      <ul v-else class="list-disc space-y-1 pl-5 text-sm text-slate-300">
+        <li v-for="objective in mission.objectives" :key="objective">{{ objective }}</li>
+      </ul>
+      <p class="mt-2 text-xs text-slate-400">
+        La comprobación analiza el estado real de la red. No muestra la configuración correcta.
+      </p>
+    </section>
+
+    <section>
+      <h3 class="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-400">Historial de intervenciones</h3>
+      <p v-if="session.history.length === 0" class="text-sm text-slate-400">Sin intervenciones todavía.</p>
+      <ol v-else class="max-h-40 space-y-1 overflow-y-auto pr-1 text-xs text-slate-300">
+        <li v-for="(entry, index) in session.history" :key="entry.id" class="flex gap-2">
+          <span class="shrink-0 text-slate-500">{{ index + 1 }}.</span>
+          <span class="shrink-0 font-semibold text-slate-400">{{ kindLabels[entry.kind] }}:</span>
+          <span class="min-w-0 break-words">{{ entry.label }}</span>
+        </li>
+      </ol>
+    </section>
+
+    <button
+      type="button"
+      class="min-h-12 w-full rounded-xl bg-ok px-4 py-3 text-sm font-bold text-slate-900 active:opacity-80"
+      @click="verify"
+    >
+      Verificar y cerrar ticket
+    </button>
+  </div>
+</template>

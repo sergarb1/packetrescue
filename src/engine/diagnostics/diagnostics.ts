@@ -1,0 +1,269 @@
+import { isHostNode, isRouterNode, isSwitchNode, type MissionNode } from '../../schemas/mission'
+import { parse as parseIp } from '../addressing/ipv4-extra'
+import { getNode, hostUnit, routerUnits, unitKey } from '../core/state'
+import type { NetworkState, SimulationResult } from '../core/types'
+import { listRoutes } from '../routing/routing'
+import type { RouterNode, SwitchNode } from '../../schemas/mission'
+
+export interface DiagnosticOption {
+  id: string
+  label: string
+}
+
+export interface DiagnosticOutput {
+  command: string
+  text: string
+}
+
+export function getDiagnosticOptions(node: MissionNode): DiagnosticOption[] {
+  if (isHostNode(node)) {
+    return [
+      { id: 'ipconfig', label: 'Ver configuración IP' },
+      { id: 'routes', label: 'Ver tabla de rutas' },
+      { id: 'arp', label: 'Ver caché ARP' },
+    ]
+  }
+  if (isSwitchNode(node)) {
+    return [
+      { id: 'vlans', label: 'Ver VLANs' },
+      { id: 'ports', label: 'Ver puertos' },
+      { id: 'mac', label: 'Ver tabla MAC' },
+    ]
+  }
+  if (isRouterNode(node)) {
+    return [
+      { id: 'ipconfig', label: 'Ver interfaces' },
+      { id: 'routes', label: 'Ver tabla de rutas' },
+      { id: 'arp', label: 'Ver tabla ARP' },
+    ]
+  }
+  return []
+}
+
+function pad(value: string, width: number): string {
+  return value.length >= width ? `${value} ` : value.padEnd(width, ' ')
+}
+
+function hostIpConfig(node: MissionNode): DiagnosticOutput {
+  if (!isHostNode(node)) return { command: '$ ip a', text: '' }
+  const iface = node.interfaces[0]
+  const lines = ['$ ip a', '']
+  lines.push(`${iface.name}:`)
+  lines.push(`  state ${iface.adminUp ? 'UP' : 'DOWN (administratively down)'}`)
+  lines.push(`  inet ${iface.ip}/${iface.prefix}`)
+  lines.push(`  gateway ${iface.gateway}`)
+  lines.push(`  dns ${iface.dns ?? '(no configurado)'}`)
+  return { command: `$ ip a`, text: lines.join('\n') }
+}
+
+function hostRoutes(node: MissionNode): DiagnosticOutput {
+  if (!isHostNode(node)) return { command: '$ ip route', text: '' }
+  const iface = node.interfaces[0]
+  const lines = ['$ ip route', '']
+  const net = parseIp(iface.ip)
+  if (net.ok) {
+    const info = net.info
+    lines.push(`${info.network}/${info.prefix} dev ${iface.name} proto kernel scope link`)
+  }
+  lines.push(`default via ${iface.gateway} dev ${iface.name}`)
+  return { command: '$ ip route', text: lines.join('\n') }
+}
+
+function arpTable(state: NetworkState, nodeId: string): { entries: { ip: string; mac: string }[]; interfaceName: string }[] {
+  const result: { entries: { ip: string; mac: string }[]; interfaceName: string }[] = []
+  for (const [key, table] of Object.entries(state.runtime.arp)) {
+    if (!key.startsWith(`${nodeId}:`)) continue
+    const entries = Object.entries(table)
+      .map(([ip, mac]) => ({ ip, mac }))
+      .sort((a, b) => a.ip.localeCompare(b.ip))
+    if (entries.length === 0) continue
+    const node = getNode(state, nodeId)
+    let interfaceName = key
+    if (node && isRouterNode(node)) {
+      const [, phys, sub] = key.split(':')
+      const unit = routerUnits(state, node).find((u) => u.physicalInterfaceId === phys && (u.subinterfaceId ?? '-') === sub)
+      interfaceName = unit?.subinterfaceName ?? unit?.physicalInterfaceName ?? phys
+    } else if (node && isHostNode(node)) {
+      interfaceName = node.interfaces[0]?.name ?? 'eth0'
+    }
+    result.push({ entries, interfaceName })
+  }
+  return result
+}
+
+function hostArp(state: NetworkState, nodeId: string): DiagnosticOutput {
+  const lines = ['$ arp -a', '']
+  const tables = arpTable(state, nodeId)
+  if (tables.length === 0) {
+    lines.push('(caché ARP vacía)')
+  } else {
+    for (const table of tables) {
+      for (const entry of table.entries) {
+        lines.push(`${pad(entry.ip, 16)}${entry.mac}`)
+      }
+    }
+  }
+  return { command: '$ arp -a', text: lines.join('\n') }
+}
+
+function switchVlans(node: MissionNode): DiagnosticOutput {
+  if (!isSwitchNode(node)) return { command: '$ show vlan brief', text: '' }
+  const sw: SwitchNode = node
+  const lines = ['$ show vlan brief', '']
+  for (const vlan of [...sw.vlans].sort((a, b) => a.id - b.id)) {
+    const ports = sw.ports.filter((p) => p.mode === 'access' && p.accessVlan === vlan.id)
+    lines.push(`VLAN ${pad(String(vlan.id), 5)}${vlan.name}`)
+    lines.push(`  ${ports.length > 0 ? ports.map((p) => p.name).join(', ') : '(sin puertos de acceso)'}`)
+  }
+  const orphan = sw.ports.filter((p) => p.mode === 'access' && p.accessVlan !== null && !sw.vlans.some((v) => v.id === p.accessVlan))
+  if (orphan.length > 0) {
+    lines.push('')
+    for (const port of orphan) {
+      lines.push(`! ${port.name} está asignado a VLAN ${port.accessVlan}, que no existe en el switch.`)
+    }
+  }
+  const trunks = sw.ports.filter((p) => p.mode === 'trunk')
+  if (trunks.length > 0) {
+    lines.push('')
+    lines.push('TRUNK:')
+    for (const port of trunks) {
+      lines.push(
+        `  ${pad(port.name, 7)}native VLAN ${port.nativeVlan ?? 1}, VLANs permitidas: ${port.allowedVlans.length > 0 ? port.allowedVlans.join(', ') : '(ninguna)'}`,
+      )
+    }
+  }
+  return { command: '$ show vlan brief', text: lines.join('\n') }
+}
+
+function switchPorts(node: MissionNode): DiagnosticOutput {
+  if (!isSwitchNode(node)) return { command: '$ show interfaces status', text: '' }
+  const lines = ['$ show interfaces status', '']
+  lines.push(`${pad('Port', 8)}${pad('Mode', 8)}${pad('VLAN', 16)}Status`)
+  for (const port of node.ports) {
+    const vlanText = port.mode === 'trunk' ? (port.allowedVlans.length > 0 ? port.allowedVlans.join(',') : '(ninguna)') : String(port.accessVlan ?? '-')
+    lines.push(`${pad(port.name, 8)}${pad(port.mode, 8)}${pad(vlanText, 16)}${port.adminUp ? 'up' : 'administratively down'}`)
+  }
+  return { command: '$ show interfaces status', text: lines.join('\n') }
+}
+
+function switchMacTable(state: NetworkState, node: MissionNode): DiagnosticOutput {
+  if (!isSwitchNode(node)) return { command: '$ show mac address-table', text: '' }
+  const table = state.runtime.macTables[node.id] ?? {}
+  const rows = Object.entries(table)
+    .map(([key, port]) => {
+      const [vlan, mac] = key.split('|')
+      return { vlan: Number(vlan), mac, port }
+    })
+    .sort((a, b) => a.vlan - b.vlan || a.mac.localeCompare(b.mac))
+  const lines = ['$ show mac address-table', '']
+  if (rows.length === 0) {
+    lines.push('(tabla de conmutación vacía)')
+  } else {
+    lines.push(`${pad('VLAN', 6)}${pad('MAC', 20)}PORT`)
+    for (const row of rows) {
+      lines.push(`${pad(String(row.vlan), 6)}${pad(row.mac, 20)}${row.port}`)
+    }
+  }
+  return { command: '$ show mac address-table', text: lines.join('\n') }
+}
+
+function routerInterfaces(node: MissionNode): DiagnosticOutput {
+  if (!isRouterNode(node)) return { command: '$ show ip interface brief', text: '' }
+  const lines = ['$ show ip interface brief', '']
+  lines.push(`${pad('Interface', 12)}${pad('IP address', 20)}Status`)
+  for (const iface of node.interfaces) {
+    if (iface.subinterfaces.length > 0) {
+      lines.push(`${pad(iface.name, 12)}${pad('unassigned (L2)', 20)}${iface.adminUp ? 'up' : 'administratively down'}`)
+      for (const sub of iface.subinterfaces) {
+        lines.push(`${pad(sub.name, 12)}${pad(`${sub.ip}/${sub.prefix}`, 20)}${iface.adminUp && sub.adminUp ? 'up' : 'administratively down'}`)
+      }
+    } else {
+      const ipText = iface.ip !== null && iface.prefix !== null ? `${iface.ip}/${iface.prefix}` : 'unassigned'
+      lines.push(`${pad(iface.name, 12)}${pad(ipText, 20)}${iface.adminUp ? 'up' : 'administratively down'}`)
+    }
+  }
+  return { command: '$ show ip interface brief', text: lines.join('\n') }
+}
+
+function routerRoutes(state: NetworkState, node: MissionNode): DiagnosticOutput {
+  if (!isRouterNode(node)) return { command: '$ show ip route', text: '' }
+  const lines = ['$ show ip route', '']
+  const routes = listRoutes(state, node as RouterNode)
+  if (routes.length === 0) {
+    lines.push('(tabla de rutas vacía)')
+  } else {
+    for (const route of routes) {
+      if (route.kind === 'connected') {
+        lines.push(`C   ${pad(`${route.network}/${route.prefix}`, 20)}is directly connected, ${route.egressName}`)
+      } else if (route.kind === 'default') {
+        lines.push(`S*  ${pad('0.0.0.0/0', 20)}${route.reachable ? '' : '[no alcanzable] '}via ${route.nextHop}`)
+      } else {
+        lines.push(`S   ${pad(`${route.network}/${route.prefix}`, 20)}${route.reachable ? '' : '[no alcanzable] '}via ${route.nextHop}`)
+      }
+    }
+  }
+  return { command: '$ show ip route', text: lines.join('\n') }
+}
+
+function routerArp(state: NetworkState, node: MissionNode): DiagnosticOutput {
+  const lines = ['$ show arp', '']
+  lines.push(`${pad('Interface', 12)}${pad('IP address', 18)}MAC address`)
+  const tables = arpTable(state, node.id)
+  if (tables.length === 0) {
+    lines.push('(tabla ARP vacía)')
+  } else {
+    for (const table of tables) {
+      for (const entry of table.entries) {
+        lines.push(`${pad(table.interfaceName, 12)}${pad(entry.ip, 18)}${entry.mac}`)
+      }
+    }
+  }
+  return { command: '$ show arp', text: lines.join('\n') }
+}
+
+/** Ejecuta un diagnóstico de solo lectura sobre un dispositivo. */
+export function runDiagnostic(state: NetworkState, nodeId: string, diagnosticId: string): DiagnosticOutput {
+  const node = getNode(state, nodeId)
+  if (!node) return { command: '', text: `Dispositivo desconocido: ${nodeId}` }
+  if (isHostNode(node)) {
+    if (diagnosticId === 'ipconfig') return hostIpConfig(node)
+    if (diagnosticId === 'routes') return hostRoutes(node)
+    if (diagnosticId === 'arp') return hostArp(state, nodeId)
+  }
+  if (isSwitchNode(node)) {
+    if (diagnosticId === 'vlans') return switchVlans(node)
+    if (diagnosticId === 'ports') return switchPorts(node)
+    if (diagnosticId === 'mac') return switchMacTable(state, node)
+  }
+  if (isRouterNode(node)) {
+    if (diagnosticId === 'ipconfig') return routerInterfaces(node)
+    if (diagnosticId === 'routes') return routerRoutes(state, node)
+    if (diagnosticId === 'arp') return routerArp(state, node)
+  }
+  return { command: '', text: `Diagnóstico no disponible: ${diagnosticId}` }
+}
+
+/** Formatea el resultado de un ping del motor como salida de consola educativa. */
+export function formatPingOutput(target: string, result: SimulationResult): DiagnosticOutput {
+  const lines = [`$ ping ${target}`, '']
+  for (const event of result.events) {
+    const prefix =
+      event.severity === 'error' ? 'ERROR' : event.severity === 'success' ? 'OK   ' : event.severity === 'warning' ? 'AVISO' : '··   '
+    lines.push(`${prefix} ${event.message}`)
+  }
+  lines.push('')
+  lines.push(
+    result.success
+      ? '1 packets transmitted, 1 packets received, 0% packet loss'
+      : '1 packets transmitted, 0 packets received, 100% packet loss',
+  )
+  return { command: `$ ping ${target}`, text: lines.join('\n') }
+}
+
+export function hostInterfaceId(state: NetworkState, nodeId: string): string | undefined {
+  return hostUnit(state, nodeId)?.physicalInterfaceId
+}
+
+export function routerUnitKeys(state: NetworkState, router: RouterNode): string[] {
+  return routerUnits(state, router).map((u) => unitKey(u))
+}

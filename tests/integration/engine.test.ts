@@ -1,0 +1,450 @@
+import { describe, expect, it } from 'vitest'
+import {
+  applyRepair,
+  evaluateWinConditions,
+  ln,
+  pcNode,
+  ping,
+  routerNode,
+  serverNode,
+  simpleRouterScenario,
+  stateOf,
+  switchNode,
+} from './fixtures'
+
+describe('Integración: mismo dominio y gateway', () => {
+  it('ping en la misma subred a través de un switch', () => {
+    const state = stateOf(
+      [pcNode('pc1', '192.168.1.10', 24, '192.168.1.1'), pcNode('pc2', '192.168.1.20', 24, '192.168.1.1'), switchNode('sw1', [{ id: 'Fa0/1' }, { id: 'Fa0/2' }])],
+      [ln('l1', 'pc1', 'eth0', 'sw1', 'Fa0/1'), ln('l2', 'pc2', 'eth0', 'sw1', 'Fa0/2')],
+    )
+    const res = ping(state, 'pc1', '192.168.1.20')
+    expect(res.success).toBe(true)
+    expect(res.hops.some((h) => h.kind === 'arp-request')).toBe(true)
+    expect(res.hops.some((h) => h.kind === 'icmp-request')).toBe(true)
+    expect(res.hops.some((h) => h.kind === 'icmp-reply')).toBe(true)
+    expect(res.path).toContain('pc1')
+    expect(res.path).toContain('pc2')
+    expect(state.runtime.macTables.sw1).toBeDefined()
+    expect(Object.keys(state.runtime.macTables.sw1).length).toBeGreaterThan(0)
+  })
+
+  it('ping entre subredes a través de un router', () => {
+    const state = simpleRouterScenario()
+    const res = ping(state, 'pc1', '10.0.1.10')
+    expect(res.success).toBe(true)
+    expect(res.failure).toBeUndefined()
+    expect(res.path[0]).toBe('pc1')
+    expect(res.failure).toBeUndefined()
+    // La ruta incluye el router y el servidor
+    expect(res.path).toContain('r1')
+    expect(res.path).toContain('srv1')
+    // Cachés ARP rellenas tras la prueba
+    expect(res.caches.arp['pc1:eth0:-']?.some((e) => e.ip === '10.0.0.1')).toBe(true)
+  })
+
+  it('gateway incorrecto: sin respuesta ARP para la puerta de enlace', () => {
+    const state = simpleRouterScenario()
+    applyRepair(state, { type: 'setGateway', nodeId: 'pc1', interfaceId: 'eth0', gateway: '10.0.0.254' })
+    const res = ping(state, 'pc1', '10.0.1.10')
+    expect(res.success).toBe(false)
+    expect(res.failure?.reasonCode).toBe('arpNoReply')
+    expect(res.failure?.reasonMessage).toContain('ARP')
+    expect(res.events.some((e) => e.type === 'arp-no-reply' && e.severity === 'error')).toBe(true)
+    // El paquete nunca llega al router
+    expect(res.hops.some((h) => h.kind === 'icmp-request')).toBe(false)
+  })
+
+  it('máscara incorrecta: la puerta de enlace queda fuera de la subred', () => {
+    const state = stateOf(
+      [
+        pcNode('pc1', '192.168.1.70', 26, '192.168.1.1'),
+        pcNode('pc2', '192.168.1.20', 25, '192.168.1.1'),
+        switchNode('sw1', [{ id: 'Fa0/1' }, { id: 'Fa0/2' }, { id: 'Fa0/3' }]),
+        routerNode('r1', [
+          { id: 'G0/0', ip: '192.168.1.1', prefix: 25 },
+          { id: 'G0/1', ip: '192.168.2.1', prefix: 24 },
+        ]),
+        serverNode('srv1', '192.168.2.10', 24, '192.168.2.1'),
+      ],
+      [
+        ln('l1', 'pc1', 'eth0', 'sw1', 'Fa0/1'),
+        ln('l2', 'pc2', 'eth0', 'sw1', 'Fa0/2'),
+        ln('l3', 'sw1', 'Fa0/3', 'r1', 'G0/0'),
+        ln('l4', 'r1', 'G0/1', 'srv1', 'eth0'),
+      ],
+    )
+    const before = ping(state, 'pc1', '192.168.2.10')
+    expect(before.success).toBe(false)
+    expect(before.failure?.reasonCode).toBe('gatewayOutsideSubnet')
+    expect(before.failure?.reasonMessage).toContain('192.168.1.64/26')
+    // PC-Recepción sí funciona
+    expect(ping(state, 'pc2', '192.168.2.10').success).toBe(true)
+    // Corregir la máscara
+    applyRepair(state, { type: 'setPrefix', nodeId: 'pc1', interfaceId: 'eth0', prefix: 25 })
+    expect(ping(state, 'pc1', '192.168.2.10').success).toBe(true)
+    expect(ping(state, 'pc1', '192.168.1.20').success).toBe(true)
+  })
+
+  it('sin gateway configurado no se sale de la subred', () => {
+    const st = stateOf(
+      [pcNode('pc1', '10.0.0.2', 24, '10.0.0.1'), pcNode('pc2', '10.0.1.2', 24, '10.0.1.1')],
+      [],
+    )
+    // El modelo exige gateway en el esquema; se simula ausencia vaciándolo en el estado de trabajo
+    const source = st.nodes[0]
+    if (source.kind === 'pc') source.interfaces[0].gateway = ''
+    const res = ping(st, 'pc1', '10.0.1.2')
+    expect(res.success).toBe(false)
+    expect(res.failure?.reasonCode).toBe('noGateway')
+  })
+
+  it('interfaz desactivada en el host y en el router', () => {
+    const state = simpleRouterScenario()
+    if (state.nodes[0].kind === 'pc') state.nodes[0].interfaces[0].adminUp = false
+    const res = ping(state, 'pc1', '10.0.1.10')
+    expect(res.failure?.reasonCode).toBe('interfaceDown')
+
+    const state2 = simpleRouterScenario()
+    applyRepair(state2, { type: 'setAdmin', nodeId: 'r1', interfaceId: 'G0/0', up: false })
+    const res2 = ping(state2, 'pc1', '10.0.1.10')
+    expect(res2.success).toBe(false)
+    expect(res2.failure?.reasonCode).toBe('arpNoReply')
+    applyRepair(state2, { type: 'setAdmin', nodeId: 'r1', interfaceId: 'G0/0', up: true })
+    expect(ping(state2, 'pc1', '10.0.1.10').success).toBe(true)
+  })
+
+  it('IP duplicada en el mismo dominio de difusión', () => {
+    const state = stateOf(
+      [pcNode('pc1', '192.168.1.10', 24, '192.168.1.1'), pcNode('pc2', '192.168.1.10', 24, '192.168.1.1'), switchNode('sw1', [{ id: 'Fa0/1' }, { id: 'Fa0/2' }])],
+      [ln('l1', 'pc1', 'eth0', 'sw1', 'Fa0/1'), ln('l2', 'pc2', 'eth0', 'sw1', 'Fa0/2')],
+    )
+    const res = ping(state, 'pc1', '192.168.1.1')
+    expect(res.success).toBe(false)
+    expect(res.failure?.reasonCode).toBe('duplicateIp')
+    // Cambiar la IP del duplicado resuelve el conflicto
+    applyRepair(state, { type: 'setIp', nodeId: 'pc2', interfaceId: 'eth0', ip: '192.168.1.11' })
+    expect(ping(state, 'pc1', '192.168.1.20').failure?.reasonCode).not.toBe('duplicateIp')
+  })
+})
+
+describe('Integración: VLAN, trunks y router-on-a-stick', () => {
+  it('VLAN equivocada: el PC no alcanza su gateway', () => {
+    const state = stateOf(
+      [
+        pcNode('pc-admin', '192.168.10.10', 24, '192.168.10.1'),
+        pcNode('pc-ventas', '192.168.20.20', 24, '192.168.20.1'),
+        pcNode('pc-ventas2', '192.168.20.21', 24, '192.168.20.1'),
+        switchNode(
+          'sw1',
+          [{ id: 'Fa0/1', vlan: 10 }, { id: 'Fa0/2', vlan: 10 }, { id: 'Fa0/3', vlan: 1 }, { id: 'Fa0/4', vlan: 20 }, { id: 'Fa0/5', vlan: 20 }],
+          [{ id: 1, name: 'DEFAULT' }, { id: 10, name: 'ADMIN' }, { id: 20, name: 'VENTAS' }],
+        ),
+        routerNode('r1', [
+          { id: 'G0/0', ip: '192.168.10.1', prefix: 24 },
+          { id: 'G0/1', ip: '192.168.20.1', prefix: 24 },
+        ]),
+      ],
+      [
+        ln('l1', 'pc-admin', 'eth0', 'sw1', 'Fa0/1'),
+        ln('l2', 'pc-ventas', 'eth0', 'sw1', 'Fa0/3'),
+        ln('l3', 'pc-ventas2', 'eth0', 'sw1', 'Fa0/5'),
+        ln('l4', 'sw1', 'Fa0/2', 'r1', 'G0/0'),
+        ln('l5', 'sw1', 'Fa0/4', 'r1', 'G0/1'),
+      ],
+    )
+    const before = ping(state, 'pc-ventas', '192.168.10.10')
+    expect(before.success).toBe(false)
+    expect(before.failure?.reasonCode).toBe('arpNoReply')
+    expect(ping(state, 'pc-ventas2', '192.168.10.10').success).toBe(true)
+    expect(ping(state, 'pc-admin', '192.168.20.21').success).toBe(true)
+
+    applyRepair(state, { type: 'setAccessVlan', nodeId: 'sw1', interfaceId: 'Fa0/3', vlan: 20 })
+    expect(ping(state, 'pc-ventas', '192.168.10.10').success).toBe(true)
+    expect(ping(state, 'pc-ventas', '192.168.20.21').success).toBe(true)
+  })
+
+  it('trunk incompleto: una VLAN no permitida no cruza el enlace', () => {
+    const state = stateOf(
+      [
+        pcNode('pc1', '10.20.0.10', 24, '10.20.0.1'),
+        switchNode('sw1', [{ id: 'Fa0/1', vlan: 20 }, { id: 'Fa0/24', mode: 'trunk', allowed: [10, 20] }], [{ id: 1, name: 'D' }, { id: 10, name: 'A' }, { id: 20, name: 'V' }]),
+        switchNode('sw2', [{ id: 'Fa0/1', vlan: 20 }, { id: 'Fa0/24', mode: 'trunk', allowed: [10] }], [{ id: 1, name: 'D' }, { id: 10, name: 'A' }, { id: 20, name: 'V' }]),
+        serverNode('srv1', '10.20.0.100', 24, '10.20.0.1'),
+      ],
+      [ln('l1', 'pc1', 'eth0', 'sw1', 'Fa0/1'), ln('l2', 'sw1', 'Fa0/24', 'sw2', 'Fa0/24'), ln('l3', 'srv1', 'eth0', 'sw2', 'Fa0/1')],
+    )
+    const before = ping(state, 'pc1', '10.20.0.100')
+    expect(before.success).toBe(false)
+    expect(before.failure?.reasonCode).toBe('arpNoReply')
+
+    applyRepair(state, { type: 'setTrunkAllowed', nodeId: 'sw2', interfaceId: 'Fa0/24', allowedVlans: [10, 20] })
+    expect(ping(state, 'pc1', '10.20.0.100').success).toBe(true)
+  })
+
+  it('trunk configurado como acceso: mismo síntoma, otra causa', () => {
+    const state = stateOf(
+      [
+        pcNode('pc1', '10.20.0.10', 24, '10.20.0.1'),
+        switchNode('sw1', [{ id: 'Fa0/1', vlan: 20 }, { id: 'Fa0/24', mode: 'trunk', allowed: [20] }], [{ id: 1, name: 'D' }, { id: 20, name: 'V' }]),
+        switchNode('sw2', [{ id: 'Fa0/1', vlan: 20 }, { id: 'Fa0/24', mode: 'access', vlan: 20 }], [{ id: 1, name: 'D' }, { id: 20, name: 'V' }]),
+        serverNode('srv1', '10.20.0.100', 24, '10.20.0.1'),
+      ],
+      [ln('l1', 'pc1', 'eth0', 'sw1', 'Fa0/1'), ln('l2', 'sw1', 'Fa0/24', 'sw2', 'Fa0/24'), ln('l3', 'srv1', 'eth0', 'sw2', 'Fa0/1')],
+    )
+    // El tráfico sale etiquetado del trunk de sw1 y llega a un puerto de acceso de sw2 → se descarta
+    expect(ping(state, 'pc1', '10.20.0.100').success).toBe(false)
+    applyRepair(state, { type: 'setPortMode', nodeId: 'sw2', interfaceId: 'Fa0/24', mode: 'trunk' })
+    applyRepair(state, { type: 'setTrunkAllowed', nodeId: 'sw2', interfaceId: 'Fa0/24', allowedVlans: [20] })
+    expect(ping(state, 'pc1', '10.20.0.100').success).toBe(true)
+  })
+
+  it('router-on-a-stick enruta entre VLANs', () => {
+    const build = () =>
+      stateOf(
+        [
+          pcNode('pc10', '192.168.10.10', 24, '192.168.10.1'),
+          pcNode('pc20', '192.168.20.10', 24, '192.168.20.1'),
+          switchNode(
+            'sw1',
+            [{ id: 'Fa0/1', vlan: 10 }, { id: 'Fa0/2', vlan: 20 }, { id: 'Fa0/24', mode: 'trunk', allowed: [10, 20] }],
+            [{ id: 1, name: 'D' }, { id: 10, name: 'A' }, { id: 20, name: 'V' }],
+          ),
+          routerNode('r1', [
+            {
+              id: 'G0/0',
+              ip: null,
+              prefix: null,
+              subinterfaces: [
+                { id: 'G0/0.10', vlanId: 10, ip: '192.168.10.1', prefix: 24 },
+                { id: 'G0/0.20', vlanId: 20, ip: '192.168.20.1', prefix: 24 },
+              ],
+            },
+          ]),
+        ],
+        [
+          ln('l1', 'pc10', 'eth0', 'sw1', 'Fa0/1'),
+          ln('l2', 'pc20', 'eth0', 'sw1', 'Fa0/2'),
+          ln('l3', 'sw1', 'Fa0/24', 'r1', 'G0/0'),
+        ],
+      )
+    const ok = build()
+    expect(ping(ok, 'pc10', '192.168.20.10').success).toBe(true)
+
+    // Subinterfaz con VLAN incorrecta → sin conectividad
+    const bad = build()
+    const router = bad.nodes[3]
+    if (router.kind === 'router' && router.interfaces[0].subinterfaces[0]) {
+      router.interfaces[0].subinterfaces[0].vlanId = 99
+    }
+    const res = ping(bad, 'pc10', '192.168.20.10')
+    expect(res.success).toBe(false)
+    expect(res.failure?.reasonCode).toBe('arpNoReply')
+  })
+})
+
+describe('Integración: rutas estáticas, retorno y bucles', () => {
+  function twoRouterScenario() {
+    return stateOf(
+      [
+        pcNode('pc1', '10.1.0.2', 24, '10.1.0.1'),
+        routerNode(
+          'r1',
+          [
+            { id: 'G0/0', ip: '10.1.0.1', prefix: 24 },
+            { id: 'G0/1', ip: '10.0.0.1', prefix: 30 },
+          ],
+          [{ id: 's1', network: '10.2.0.0', prefix: 24, nextHop: '10.0.0.2' }],
+        ),
+        routerNode(
+          'r2',
+          [
+            { id: 'G0/0', ip: '10.0.0.2', prefix: 30 },
+            { id: 'G0/1', ip: '10.2.0.1', prefix: 24 },
+          ],
+          [],
+        ),
+        serverNode('srv1', '10.2.0.10', 24, '10.2.0.1'),
+      ],
+      [ln('l1', 'pc1', 'eth0', 'r1', 'G0/0'), ln('l2', 'r1', 'G0/1', 'r2', 'G0/0'), ln('l3', 'r2', 'G0/1', 'srv1', 'eth0')],
+    )
+  }
+
+  it('falta la ruta de retorno: llega la petición pero no vuelve la respuesta', () => {
+    const state = twoRouterScenario()
+    const res = ping(state, 'pc1', '10.2.0.10')
+    expect(res.success).toBe(false)
+    expect(res.failure?.reasonCode).toBe('replyPathFailed')
+    expect(res.failure?.cause?.reasonCode).toBe('noRoute')
+    expect(res.failure?.cause?.nodeId).toBe('r2')
+    // La petición sí llegó al servidor
+    expect(res.events.some((e) => e.type === 'packet-received' && e.sourceNodeId === 'srv1')).toBe(true)
+    // Añadir la ruta de retorno en r2
+    applyRepair(state, { type: 'addStaticRoute', nodeId: 'r2', network: '10.1.0.0', prefix: 24, nextHop: '10.0.0.1' })
+    expect(ping(state, 'pc1', '10.2.0.10').success).toBe(true)
+  })
+
+  it('ruta estática ausente en r1', () => {
+    const state = twoRouterScenario()
+    if (state.nodes[1].kind === 'router') state.nodes[1].staticRoutes = []
+    const res = ping(state, 'pc1', '10.2.0.10')
+    expect(res.success).toBe(false)
+    expect(res.failure?.reasonCode).toBe('noRoute')
+    expect(res.failure?.nodeId).toBe('r1')
+  })
+
+  it('siguiente salto incorrecto en la ruta estática', () => {
+    const state = twoRouterScenario()
+    if (state.nodes[1].kind === 'router') state.nodes[1].staticRoutes[0].nextHop = '10.9.9.9'
+    const res = ping(state, 'pc1', '10.2.0.10')
+    expect(res.success).toBe(false)
+    expect(res.failure?.reasonCode).toBe('staticNextHopUnreachable')
+  })
+
+  it('selección por prefijo más largo entre ruta por defecto y estática', () => {
+    const state = stateOf(
+      [
+        pcNode('pc1', '10.1.0.2', 24, '10.1.0.1'),
+        routerNode(
+          'r1',
+          [
+            { id: 'G0/0', ip: '10.1.0.1', prefix: 24 },
+            { id: 'G0/1', ip: '10.0.0.1', prefix: 30 },
+            { id: 'G0/2', ip: '10.0.1.1', prefix: 30 },
+          ],
+          [
+            { id: 's1', network: '0.0.0.0', prefix: 0, nextHop: '10.0.1.2' },
+            { id: 's2', network: '10.2.0.0', prefix: 24, nextHop: '10.0.0.2' },
+          ],
+        ),
+        routerNode('r2', [{ id: 'G0/0', ip: '10.0.0.2', prefix: 30 }, { id: 'G0/1', ip: '10.2.0.1', prefix: 24 }], [
+          { id: 's1', network: '10.1.0.0', prefix: 24, nextHop: '10.0.0.1' },
+        ]),
+        routerNode('r3', [{ id: 'G0/0', ip: '10.0.1.2', prefix: 30 }, { id: 'G0/1', ip: '10.3.0.1', prefix: 24 }], [
+          { id: 's1', network: '10.1.0.0', prefix: 24, nextHop: '10.0.1.1' },
+        ]),
+        serverNode('srv1', '10.2.0.10', 24, '10.2.0.1'),
+        serverNode('srv2', '10.3.0.10', 24, '10.3.0.1'),
+      ],
+      [
+        ln('l1', 'pc1', 'eth0', 'r1', 'G0/0'),
+        ln('l2', 'r1', 'G0/1', 'r2', 'G0/0'),
+        ln('l3', 'r1', 'G0/2', 'r3', 'G0/0'),
+        ln('l4', 'r2', 'G0/1', 'srv1', 'eth0'),
+        ln('l5', 'r3', 'G0/1', 'srv2', 'eth0'),
+      ],
+    )
+    // 10.2.0.10 coincide con la ruta /24 y con la ruta por defecto → gana la /24 (r2)
+    const r1 = ping(state, 'pc1', '10.2.0.10')
+    expect(r1.success).toBe(true)
+    expect(r1.path).toContain('r2')
+    expect(r1.path).not.toContain('r3')
+    // 10.3.0.10 solo coincide con la ruta por defecto → va por r3
+    const r2 = ping(state, 'pc1', '10.3.0.10')
+    expect(r2.success).toBe(true)
+    expect(r2.path).toContain('r3')
+  })
+
+  it('bucle de encaminamiento: TTL y detección del bucle', () => {
+    const state = stateOf(
+      [
+        pcNode('pc1', '10.1.0.2', 24, '10.1.0.1'),
+        routerNode('r1', [{ id: 'G0/0', ip: '10.1.0.1', prefix: 24 }, { id: 'G0/1', ip: '10.0.0.1', prefix: 30 }], [
+          { id: 's1', network: '0.0.0.0', prefix: 0, nextHop: '10.0.0.2' },
+        ]),
+        routerNode('r2', [{ id: 'G0/0', ip: '10.0.0.2', prefix: 30 }], [{ id: 's1', network: '0.0.0.0', prefix: 0, nextHop: '10.0.0.1' }]),
+      ],
+      [ln('l1', 'pc1', 'eth0', 'r1', 'G0/0'), ln('l2', 'r1', 'G0/1', 'r2', 'G0/0')],
+    )
+    const res = ping(state, 'pc1', '8.8.8.8')
+    expect(res.success).toBe(false)
+    expect(res.failure?.reasonCode).toBe('routingLoop')
+    expect(res.events.some((e) => e.type === 'router-hop' && e.metadata?.ttl === 63)).toBe(true)
+    expect(res.events.some((e) => e.type === 'router-hop' && e.metadata?.ttl === 62)).toBe(true)
+  })
+})
+
+describe('Integración: DNS y servicios', () => {
+  function dnsScenario(opts: { dnsIp?: string; dnsEnabled?: boolean; records?: { name: string; ip: string }[] } = {}) {
+    return stateOf(
+      [
+        pcNode('pc1', '10.0.0.2', 24, '10.0.0.1', { dns: opts.dnsIp ?? '10.0.1.10' }),
+        switchNode('sw1', [{ id: 'Fa0/1' }, { id: 'Fa0/2' }]),
+        routerNode('r1', [
+          { id: 'G0/0', ip: '10.0.0.1', prefix: 24 },
+          { id: 'G0/1', ip: '10.0.1.1', prefix: 24 },
+        ]),
+        serverNode('srv1', '10.0.1.10', 24, '10.0.1.1', {
+          dns: '10.0.1.10',
+          records: opts.records ?? [{ name: 'intranet.local', ip: '10.0.1.10' }],
+          dnsEnabled: opts.dnsEnabled ?? true,
+        }),
+      ],
+      [ln('l1', 'pc1', 'eth0', 'sw1', 'Fa0/1'), ln('l2', 'sw1', 'Fa0/2', 'r1', 'G0/0'), ln('l3', 'r1', 'G0/1', 'srv1', 'eth0')],
+    )
+  }
+
+  it('resuelve el nombre y hace ping por nombre', () => {
+    const res = ping(dnsScenario(), 'pc1', 'intranet.local')
+    expect(res.success).toBe(true)
+    expect(res.protocols).toContain('DNS')
+    expect(res.events.some((e) => e.type === 'dns-response')).toBe(true)
+    expect(res.events.some((e) => e.type === 'ping-success')).toBe(true)
+  })
+
+  it('DNS incorrecto: la IP funciona pero el nombre no', () => {
+    const state = dnsScenario({ dnsIp: '10.0.0.99' })
+    const byIp = ping(state, 'pc1', '10.0.1.10')
+    expect(byIp.success).toBe(true)
+    const byName = ping(state, 'pc1', 'intranet.local')
+    expect(byName.success).toBe(false)
+    expect(byName.failure?.reasonCode).toBe('dnsUnreachable')
+    const fixed = applyRepair(state, { type: 'setDns', nodeId: 'pc1', interfaceId: 'eth0', dns: '10.0.1.10' })
+    expect(fixed.ok).toBe(true)
+    expect(ping(state, 'pc1', 'intranet.local').success).toBe(true)
+  })
+
+  it('servicio DNS detenido', () => {
+    const res = ping(dnsScenario({ dnsEnabled: false }), 'pc1', 'intranet.local')
+    expect(res.success).toBe(false)
+    expect(res.failure?.reasonCode).toBe('dnsServiceDown')
+  })
+
+  it('nombre inexistente (NXDOMAIN)', () => {
+    const res = ping(dnsScenario(), 'pc1', 'no-existe.local')
+    expect(res.success).toBe(false)
+    expect(res.failure?.reasonCode).toBe('dnsNameNotFound')
+  })
+})
+
+describe('Determinismo y evaluación de condiciones', () => {
+  it('dos ejecuciones idénticas producen el mismo resultado', () => {
+    const a = ping(simpleRouterScenario(), 'pc1', '10.0.1.10')
+    const b = ping(simpleRouterScenario(), 'pc1', '10.0.1.10')
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b))
+  })
+
+  it('evaluateWinConditions informa de hojas cumplidas e incumplidas', () => {
+    const state = simpleRouterScenario()
+    const cond = {
+      type: 'all' as const,
+      conditions: [
+        { type: 'icmpReachable' as const, source: 'pc1', target: 'srv1' },
+        { type: 'icmpReachable' as const, source: 'pc1', target: 'pc2' },
+      ],
+    }
+    const evaluation = evaluateWinConditions(state, cond)
+    expect(evaluation.satisfied).toBe(true)
+    expect(evaluation.leaves).toHaveLength(2)
+    expect(evaluation.leaves.every((l) => l.satisfied)).toBe(true)
+
+    applyRepair(state, { type: 'setAdmin', nodeId: 'r1', interfaceId: 'G0/1', up: false })
+    const failed = evaluateWinConditions(state, {
+      type: 'all',
+      conditions: [{ type: 'icmpReachable', source: 'pc1', target: 'srv1' }],
+    })
+    expect(failed.satisfied).toBe(false)
+    expect(failed.leaves[0].satisfied).toBe(false)
+    expect(failed.leaves[0].detail).toBeTruthy()
+  })
+})

@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "name": "ApuntesRedes",
+    "url": "https://sergarb1.github.io/ApuntesRedes/",
+    "inspectionDate": "2026-12-23",
+    "note": "URLs comprobadas directamente en el sitio. Los resultados de aprendizaje y criterios oficiales se dejan vacíos hasta incorporar el currículo del módulo."
+  },
+  "units": [
+    {
+      "id": "04",
+      "title": "Direccionamiento IP y subnetting",
+      "url": "https://sergarb1.github.io/ApuntesRedes/04-direccionamiento-ip",
+      "topics": ["IPv4", "Máscaras", "CIDR", "Subredes", "VLSM"]
+    },
+    {
+      "id": "05",
+      "title": "Switching y redes VLAN",
+      "url": "https://sergarb1.github.io/ApuntesRedes/05-switching",
+      "topics": ["Conmutación", "VLAN", "Dominios de difusión", "STP"]
+    },
+    {
+      "id": "06",
+      "title": "Trunking y enrutamiento inter-VLAN",
+      "url": "https://sergarb1.github.io/ApuntesRedes/06-trunking-inter-vlan",
+      "topics": ["802.1Q", "Trunk", "Router-on-a-stick"]
+    },
+    {
+      "id": "07",
+      "title": "Servicios de red: DHCP, DNS y NTP",
+      "url": "https://sergarb1.github.io/ApuntesRedes/07-servicios-red",
+      "topics": ["DHCP", "DNS", "NTP"]
+    },
+    {
+      "id": "08",
+      "title": "Enrutamiento estático",
+      "url": "https://sergarb1.github.io/ApuntesRedes/08-enrutamiento-estatico",
+      "topics": ["Rutas estáticas", "Ruta por defecto", "Router"]
+    }
+  ],
+  "competencies": [
+    {
+      "id": "ipv4-addressing",
+      "title": "Direccionamiento IPv4",
+      "module": "Redes locales (borrador)",
+      "unitIds": ["04"],
+      "topics": ["Direcciones IPv4", "Máscaras", "Subredes", "Puerta de enlace"],
+      "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/04-direccionamiento-ip",
+      "relatedMissionIds": ["101", "102"],
+      "learningOutcomes": [],
+      "evaluationCriteria": []
+    },
+    {
+      "id": "vlan-access",
+      "title": "VLAN y conmutación de acceso",
+      "module": "Redes locales (borrador)",
+      "unitIds": ["05"],
+      "topics": ["VLAN", "Puertos de acceso", "Dominios de difusión"],
+      "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/05-switching",
+      "relatedMissionIds": ["103"],
+      "learningOutcomes": [],
+      "evaluationCriteria": []
+    },
+    {
+      "id": "dns-resolution",
+      "title": "Resolución de nombres (DNS)",
+      "module": "Redes locales (borrador)",
+      "unitIds": ["07"],
+      "topics": ["Servidor DNS", "Registros A", "Resolución de nombres"],
+      "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/07-servicios-red",
+      "relatedMissionIds": ["101", "102", "103"],
+      "learningOutcomes": [],
+      "evaluationCriteria": []
+    }
+  ]
+}

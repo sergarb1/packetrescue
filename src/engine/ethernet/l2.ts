@@ -1,0 +1,219 @@
+import { isHostNode, isRouterNode, isSwitchNode, type SwitchNode, type SwitchPort } from '../../schemas/mission'
+import { getNode, linksFromInterface, otherEnd } from '../core/state'
+import type { NetworkState } from '../core/types'
+
+export interface PathStep {
+  linkId: string
+  from: string
+  to: string
+}
+
+export interface OutFrame {
+  srcMac: string
+  /** null = difusión (broadcast) */
+  dstMac: string | null
+}
+
+export interface L2Origin {
+  nodeId: string
+  physicalInterfaceId: string
+  tag: number | null
+}
+
+export interface L2Recipient {
+  nodeId: string
+  physicalInterfaceId: string
+  subinterfaceId?: string
+  tag: number | null
+  pathNodes: string[]
+  pathSteps: PathStep[]
+}
+
+export interface L2Drop {
+  nodeId: string
+  interfaceId: string
+  reason: string
+}
+
+export interface L2Delivery {
+  recipients: L2Recipient[]
+  dropped: L2Drop[]
+}
+
+interface QueueItem {
+  nodeId: string
+  inIfId: string
+  tag: number | null
+  pathNodes: string[]
+  pathSteps: PathStep[]
+}
+
+function isVlanOnTrunk(port: SwitchPort, vlan: number): boolean {
+  return port.allowedVlans.includes(vlan)
+}
+
+function vlanExists(sw: SwitchNode, vlan: number): boolean {
+  return sw.vlans.some((v) => v.id === vlan)
+}
+
+/**
+ * Entrega una trama二层 (Ethernet/802.1Q) desde un extremo emisor.
+ * Modelo educativo: aprende MAC, reenvía o inunda según la tabla de conmutación,
+ * aplica VLAN de acceso y trunks (802.1Q), y termina en hosts o interfaces de router.
+ */
+export function deliverFrame(state: NetworkState, origin: L2Origin, frame: OutFrame): L2Delivery {
+  const recipients: L2Recipient[] = []
+  const dropped: L2Drop[] = []
+  const visited = new Set<string>()
+  const queue: QueueItem[] = []
+
+  for (const link of linksFromInterface(state, origin.nodeId, origin.physicalInterfaceId)) {
+    const peer = otherEnd(link, origin.nodeId, origin.physicalInterfaceId)
+    queue.push({
+      nodeId: peer.nodeId,
+      inIfId: peer.interfaceId,
+      tag: origin.tag,
+      pathNodes: [origin.nodeId, peer.nodeId],
+      pathSteps: [{ linkId: link.id, from: origin.nodeId, to: peer.nodeId }],
+    })
+  }
+
+  let guard = 0
+  while (queue.length > 0 && guard < 10000) {
+    guard += 1
+    const item = queue.shift() as QueueItem
+    const visitKey = `${item.nodeId}|${item.inIfId}|${item.tag === null ? 'u' : item.tag}`
+    if (visited.has(visitKey)) continue
+    visited.add(visitKey)
+
+    const node = getNode(state, item.nodeId)
+    if (!node) continue
+
+    if (isSwitchNode(node)) {
+      const ingress = node.ports.find((p) => p.id === item.inIfId)
+      if (!ingress || !ingress.adminUp) {
+        dropped.push({ nodeId: node.id, interfaceId: item.inIfId, reason: 'Puerto desactivado o inexistente.' })
+        continue
+      }
+
+      let vlan: number | null
+      if (ingress.mode === 'access') {
+        if (item.tag !== null) {
+          dropped.push({ nodeId: node.id, interfaceId: ingress.id, reason: 'Trama etiquetada recibida en puerto de acceso.' })
+          continue
+        }
+        vlan = ingress.accessVlan
+        if (vlan === null || !vlanExists(node, vlan)) {
+          dropped.push({ nodeId: node.id, interfaceId: ingress.id, reason: 'VLAN de acceso inexistente.' })
+          continue
+        }
+      } else {
+        vlan = item.tag ?? ingress.nativeVlan ?? 1
+        if (!isVlanOnTrunk(ingress, vlan) || !vlanExists(node, vlan)) {
+          dropped.push({ nodeId: node.id, interfaceId: ingress.id, reason: `VLAN ${vlan} no permitida en el trunk.` })
+          continue
+        }
+      }
+
+      // Aprendizaje de direcciones MAC por VLAN
+      const tables = (state.runtime.macTables[node.id] ??= {})
+      tables[`${vlan}|${frame.srcMac}`] = ingress.id
+
+      // Decisión de reenvío
+      let egressPorts: SwitchPort[]
+      if (frame.dstMac !== null) {
+        const learnedPortId = tables[`${vlan}|${frame.dstMac}`]
+        if (learnedPortId !== undefined) {
+          if (learnedPortId === ingress.id) {
+            // La MAC destino está en el mismo puerto de entrada: se filtra la trama
+            continue
+          }
+          const learnedPort = node.ports.find((p) => p.id === learnedPortId)
+          egressPorts = learnedPort ? [learnedPort] : []
+        } else {
+          egressPorts = node.ports.filter((p) => p.id !== ingress.id)
+        }
+      } else {
+        // Difusión: inunda todos los puertos salvo el de entrada
+        egressPorts = node.ports.filter((p) => p.id !== ingress.id)
+      }
+
+      for (const egress of egressPorts) {
+        if (!egress.adminUp) continue
+        let outTag: number | null
+        if (egress.mode === 'access') {
+          if (egress.accessVlan !== vlan) continue
+          outTag = null
+        } else {
+          if (!isVlanOnTrunk(egress, vlan)) continue
+          outTag = egress.nativeVlan === vlan ? null : vlan
+        }
+        for (const link of linksFromInterface(state, node.id, egress.id)) {
+          const peer = otherEnd(link, node.id, egress.id)
+          queue.push({
+            nodeId: peer.nodeId,
+            inIfId: peer.interfaceId,
+            tag: outTag,
+            pathNodes: [...item.pathNodes, peer.nodeId],
+            pathSteps: [...item.pathSteps, { linkId: link.id, from: node.id, to: peer.nodeId }],
+          })
+        }
+      }
+    } else if (isRouterNode(node)) {
+      const iface = node.interfaces.find((i) => i.id === item.inIfId)
+      if (!iface || !iface.adminUp) {
+        dropped.push({ nodeId: node.id, interfaceId: item.inIfId, reason: 'Interfaz de router desactivada.' })
+        continue
+      }
+      let subId: string | undefined
+      if (iface.subinterfaces.length > 0) {
+        if (item.tag !== null) {
+          const sub = iface.subinterfaces.find((s) => s.vlanId === item.tag)
+          if (!sub) {
+            dropped.push({ nodeId: node.id, interfaceId: iface.id, reason: `No hay subinterfaz para la VLAN ${item.tag}.` })
+            continue
+          }
+          if (!sub.adminUp) {
+            dropped.push({ nodeId: node.id, interfaceId: iface.id, reason: 'Subinterfaz desactivada.' })
+            continue
+          }
+          subId = sub.id
+        } else if (iface.ip === null || iface.prefix === null) {
+          // Trama sin etiqueta en una interfaz con subinterfaces y sin IP física: se descarta
+          dropped.push({ nodeId: node.id, interfaceId: iface.id, reason: 'Trama sin etiqueta 802.1Q en interfaz con subinterfaces.' })
+          continue
+        }
+      } else if (item.tag !== null) {
+        dropped.push({ nodeId: node.id, interfaceId: iface.id, reason: 'Trama etiquetada recibida en interfaz física sin subinterfaces.' })
+        continue
+      }
+      recipients.push({
+        nodeId: node.id,
+        physicalInterfaceId: iface.id,
+        subinterfaceId: subId,
+        tag: item.tag,
+        pathNodes: item.pathNodes,
+        pathSteps: item.pathSteps,
+      })
+    } else if (isHostNode(node)) {
+      const iface = node.interfaces.find((i) => i.id === item.inIfId)
+      if (!iface || !iface.adminUp) {
+        dropped.push({ nodeId: node.id, interfaceId: item.inIfId, reason: 'Interfaz de host desactivada.' })
+        continue
+      }
+      if (item.tag !== null) {
+        dropped.push({ nodeId: node.id, interfaceId: iface.id, reason: 'El host no entiende tramas etiquetadas.' })
+        continue
+      }
+      recipients.push({
+        nodeId: node.id,
+        physicalInterfaceId: iface.id,
+        tag: null,
+        pathNodes: item.pathNodes,
+        pathSteps: item.pathSteps,
+      })
+    }
+  }
+
+  return { recipients, dropped }
+}

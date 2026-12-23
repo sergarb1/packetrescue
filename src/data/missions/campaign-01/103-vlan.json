@@ -1,0 +1,192 @@
+{
+  "schemaVersion": 1,
+  "id": "103",
+  "version": 1,
+  "title": "VLAN equivocada",
+  "campaign": "campaign-01",
+  "sector": "Oficina básica",
+  "difficulty": 2,
+  "estimatedMinutes": 8,
+  "description": "El nuevo PC de Ventas está conectado al switch de la oficina, pero no puede comunicarse con nadie: ni con su puerta de enlace, ni con el servidor, ni con el PC de Administración.",
+  "context": "La oficina está segmentada en tres VLAN: VLAN 10 (Administración, 192.168.10.0/24), VLAN 20 (Ventas, 192.168.20.0/24) y VLAN 30 (Servidores, 192.168.30.0/24). El router tiene una interfaz física en cada VLAN. El PC de Ventas se instaló a última hora y su puerto nunca se configuró.",
+  "symptoms": [
+    "PC-Ventas no responde a ping a ningún equipo, ni siquiera a su puerta de enlace.",
+    "PC-Ventas-2, en el mismo departamento, sí llega al servidor de archivos y a PC-Administración.",
+    "El cableado y las direcciones IP de los equipos parecen correctos."
+  ],
+  "objectives": [
+    "Recuperar la conectividad IP entre PC-Ventas y el servidor.",
+    "Recuperar la comunicación entre PC-Ventas y PC-Administración.",
+    "Mantener la conectividad de PC-Administración y del resto de Ventas con el servidor.",
+    "Recuperar la comunicación entre PC-Ventas y PC-Ventas-2.",
+    "Recuperar la resolución del nombre intranet.local desde PC-Ventas."
+  ],
+  "curriculum": {
+    "topics": ["VLAN", "Puertos de acceso", "Dominios de difusión", "ARP", "Encaminamiento entre VLAN"],
+    "unitIds": ["04", "05"],
+    "learningOutcomes": []
+  },
+  "resources": {
+    "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/05-switching"
+  },
+  "hints": [
+    "PC-Ventas no obtiene respuesta ni de su puerta de enlace. Cuando un equipo no llega ni a su gateway, conviene revisar la capa 2: enlace, puerto y VLAN.",
+    "Un puerto de acceso del switch solo entrega el tráfico a los equipos de su VLAN. Los equipos de la misma VLAN comparten dominio de difusión.",
+    "Revisa a qué VLAN pertenece cada puerto del switch y en qué VLAN debería estar el puerto donde está conectado PC-Ventas."
+  ],
+  "nodes": [
+    {
+      "kind": "pc",
+      "id": "pc-admin",
+      "name": "PC-Administración",
+      "x": 38,
+      "y": 50,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.10.10",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.30.10"
+        }
+      ]
+    },
+    {
+      "kind": "pc",
+      "id": "pc-ventas2",
+      "name": "PC-Ventas-2",
+      "x": 38,
+      "y": 132,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.20.21",
+          "prefix": 24,
+          "gateway": "192.168.20.1",
+          "dns": "192.168.30.10"
+        }
+      ]
+    },
+    {
+      "kind": "pc",
+      "id": "pc-ventas",
+      "name": "PC-Ventas",
+      "x": 38,
+      "y": 212,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.20.20",
+          "prefix": 24,
+          "gateway": "192.168.20.1",
+          "dns": "192.168.30.10"
+        }
+      ]
+    },
+    {
+      "kind": "switch",
+      "id": "sw1",
+      "name": "SW-Oficina",
+      "x": 132,
+      "y": 132,
+      "vlans": [
+        { "id": 1, "name": "DEFAULT" },
+        { "id": 10, "name": "ADMIN" },
+        { "id": 20, "name": "VENTAS" },
+        { "id": 30, "name": "SERVIDORES" }
+      ],
+      "ports": [
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 10, "allowedVlans": [] },
+        { "id": "Fa0/2", "name": "Fa0/2", "adminUp": true, "mode": "access", "accessVlan": 10, "allowedVlans": [] },
+        { "id": "Fa0/3", "name": "Fa0/3", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/4", "name": "Fa0/4", "adminUp": true, "mode": "access", "accessVlan": 20, "allowedVlans": [] },
+        { "id": "Fa0/5", "name": "Fa0/5", "adminUp": true, "mode": "access", "accessVlan": 30, "allowedVlans": [] },
+        { "id": "Fa0/6", "name": "Fa0/6", "adminUp": true, "mode": "access", "accessVlan": 30, "allowedVlans": [] },
+        { "id": "Fa0/7", "name": "Fa0/7", "adminUp": true, "mode": "access", "accessVlan": 20, "allowedVlans": [] }
+      ]
+    },
+    {
+      "kind": "router",
+      "id": "router1",
+      "name": "R-OFICINA",
+      "x": 228,
+      "y": 132,
+      "interfaces": [
+        { "id": "G0/0", "name": "G0/0", "adminUp": true, "ip": "192.168.10.1", "prefix": 24, "subinterfaces": [] },
+        { "id": "G0/1", "name": "G0/1", "adminUp": true, "ip": "192.168.20.1", "prefix": 24, "subinterfaces": [] },
+        { "id": "G0/2", "name": "G0/2", "adminUp": true, "ip": "192.168.30.1", "prefix": 24, "subinterfaces": [] }
+      ],
+      "staticRoutes": []
+    },
+    {
+      "kind": "server",
+      "id": "server1",
+      "name": "SRV-Archivos",
+      "x": 322,
+      "y": 132,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.30.10",
+          "prefix": 24,
+          "gateway": "192.168.30.1",
+          "dns": "192.168.30.10"
+        }
+      ],
+      "services": {
+        "dns": {
+          "enabled": true,
+          "records": [{ "name": "intranet.local", "type": "A", "ip": "192.168.30.10" }]
+        },
+        "web": { "enabled": true }
+      }
+    }
+  ],
+  "links": [
+    { "id": "l1", "a": { "nodeId": "pc-admin", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/1" } },
+    { "id": "l2", "a": { "nodeId": "pc-ventas", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/3" } },
+    { "id": "l3", "a": { "nodeId": "sw1", "interfaceId": "Fa0/2" }, "b": { "nodeId": "router1", "interfaceId": "G0/0" } },
+    { "id": "l4", "a": { "nodeId": "sw1", "interfaceId": "Fa0/4" }, "b": { "nodeId": "router1", "interfaceId": "G0/1" } },
+    { "id": "l5", "a": { "nodeId": "sw1", "interfaceId": "Fa0/6" }, "b": { "nodeId": "router1", "interfaceId": "G0/2" } },
+    { "id": "l6", "a": { "nodeId": "sw1", "interfaceId": "Fa0/5" }, "b": { "nodeId": "server1", "interfaceId": "eth0" } },
+    { "id": "l7", "a": { "nodeId": "sw1", "interfaceId": "Fa0/7" }, "b": { "nodeId": "pc-ventas2", "interfaceId": "eth0" } }
+  ],
+  "winConditions": {
+    "type": "all",
+    "conditions": [
+      { "type": "icmpReachable", "source": "pc-ventas", "target": "server1" },
+      { "type": "icmpReachable", "source": "pc-ventas", "target": "pc-admin" },
+      { "type": "icmpReachable", "source": "pc-admin", "target": "server1" },
+      { "type": "icmpReachable", "source": "pc-ventas", "target": "pc-ventas2" },
+      { "type": "icmpReachable", "source": "pc-ventas2", "target": "server1" },
+      { "type": "dnsResolves", "client": "pc-ventas", "name": "intranet.local", "expectedIp": "192.168.30.10" }
+    ]
+  },
+  "scoring": {
+    "threeStarsMaxMoves": 2,
+    "twoStarsMaxMoves": 5,
+    "hintPenalty": 1,
+    "xpBase": 140
+  },
+  "referenceSolution": [
+    { "type": "setAccessVlan", "nodeId": "sw1", "interfaceId": "Fa0/3", "vlan": 20 }
+  ],
+  "debrief": {
+    "cause": "El puerto Fa0/3 del switch, donde está conectado PC-Ventas, estaba en la VLAN 1 por defecto en lugar de la VLAN 20 (VENTAS).",
+    "why": "Estando en VLAN 1, el PC compartía dominio de difusión con otros puertos de la VLAN 1, pero no con su puerta de enlace, que está en la VLAN 20. Su petición ARP para 192.168.20.1 no obtenía respuesta y no podía salir de su red.",
+    "concept": "Cada VLAN es un dominio de difusión independiente. Un puerto de acceso debe estar en la VLAN del departamento al que pertenece el equipo; el resto de VLANs solo se alcanza a través de un router.",
+    "commonMistakes": [
+      "Asignar el puerto a la VLAN del router pero no a la del departamento.",
+      "Cambiar la IP del PC o la puerta de enlace en lugar de revisar la VLAN del puerto.",
+      "Mover el puerto del router a otra VLAN, rompiendo la conectividad del resto de departamentos."
+    ]
+  }
+}

@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 1,
+  "id": "101",
+  "version": 1,
+  "title": "Gateway incorrecto",
+  "campaign": "campaign-01",
+  "sector": "Oficina básica",
+  "difficulty": 1,
+  "estimatedMinutes": 5,
+  "description": "El equipo de recepción puede comunicarse con otros ordenadores de su oficina, pero desde esta mañana no consigue acceder al servidor de gestión, situado en otra subred.",
+  "context": "Empresa Gestoría Norte. La oficina tiene dos subredes: oficina (192.168.10.0/24) y datacenter (192.168.20.0/24), unidas por el router R-EDGE. El servidor de gestión está en el datacenter.",
+  "symptoms": [
+    "PC-Recepción llega a otros equipos de su red local.",
+    "PC-Recepción no alcanza el servidor de gestión 192.168.20.10.",
+    "El resto de la oficina funciona con normalidad."
+  ],
+  "objectives": [
+    "Recuperar la conectividad IP entre PC-Recepción y el servidor de gestión.",
+    "Mantener el acceso de PC-Recepción a su router.",
+    "Recuperar la resolución del nombre gestion.local desde PC-Recepción."
+  ],
+  "curriculum": {
+    "topics": ["IPv4", "Máscara de subred", "Puerta de enlace", "ARP", "Encaminamiento básico"],
+    "unitIds": ["04"],
+    "learningOutcomes": []
+  },
+  "resources": {
+    "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/04-direccionamiento-ip"
+  },
+  "hints": [
+    "Comprueba hasta dónde puede llegar el tráfico desde el equipo afectado: ¿puede alcanzar su puerta de enlace? ¿Y el servidor?",
+    "Un equipo envía fuera de su subred todo el tráfico que no es local a través de su puerta de enlace. Esa dirección debe existir en su propia red.",
+    "Compara la puerta de enlace configurada en PC-Recepción con la dirección de la interfaz G0/0 del router."
+  ],
+  "nodes": [
+    {
+      "kind": "pc",
+      "id": "pc1",
+      "name": "PC-Recepción",
+      "x": 42,
+      "y": 76,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.10.25",
+          "prefix": 24,
+          "gateway": "192.168.10.254",
+          "dns": "192.168.20.10"
+        }
+      ]
+    },
+    {
+      "kind": "switch",
+      "id": "sw1",
+      "name": "SW-Oficina",
+      "x": 128,
+      "y": 160,
+      "vlans": [{ "id": 1, "name": "DEFAULT" }],
+      "ports": [
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/2", "name": "Fa0/2", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/3", "name": "Fa0/3", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/4", "name": "Fa0/4", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] }
+      ]
+    },
+    {
+      "kind": "router",
+      "id": "router1",
+      "name": "R-EDGE",
+      "x": 205,
+      "y": 82,
+      "interfaces": [
+        { "id": "G0/0", "name": "G0/0", "adminUp": true, "ip": "192.168.10.1", "prefix": 24, "subinterfaces": [] },
+        { "id": "G0/1", "name": "G0/1", "adminUp": true, "ip": "192.168.20.1", "prefix": 24, "subinterfaces": [] }
+      ],
+      "staticRoutes": []
+    },
+    {
+      "kind": "switch",
+      "id": "sw2",
+      "name": "SW-Datacenter",
+      "x": 280,
+      "y": 160,
+      "vlans": [{ "id": 1, "name": "DEFAULT" }],
+      "ports": [
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/2", "name": "Fa0/2", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/3", "name": "Fa0/3", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] }
+      ]
+    },
+    {
+      "kind": "server",
+      "id": "server1",
+      "name": "SRV-Gestión",
+      "x": 318,
+      "y": 82,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.20.10",
+          "prefix": 24,
+          "gateway": "192.168.20.1",
+          "dns": "192.168.20.10"
+        }
+      ],
+      "services": {
+        "dns": {
+          "enabled": true,
+          "records": [{ "name": "gestion.local", "type": "A", "ip": "192.168.20.10" }]
+        },
+        "web": { "enabled": true }
+      }
+    }
+  ],
+  "links": [
+    { "id": "l1", "a": { "nodeId": "pc1", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/1" } },
+    { "id": "l2", "a": { "nodeId": "sw1", "interfaceId": "Fa0/2" }, "b": { "nodeId": "router1", "interfaceId": "G0/0" } },
+    { "id": "l3", "a": { "nodeId": "router1", "interfaceId": "G0/1" }, "b": { "nodeId": "sw2", "interfaceId": "Fa0/1" } },
+    { "id": "l4", "a": { "nodeId": "sw2", "interfaceId": "Fa0/2" }, "b": { "nodeId": "server1", "interfaceId": "eth0" } }
+  ],
+  "winConditions": {
+    "type": "all",
+    "conditions": [
+      { "type": "icmpReachable", "source": "pc1", "target": "server1" },
+      { "type": "icmpReachable", "source": "pc1", "target": "router1" },
+      { "type": "dnsResolves", "client": "pc1", "name": "gestion.local", "expectedIp": "192.168.20.10" }
+    ]
+  },
+  "scoring": {
+    "threeStarsMaxMoves": 2,
+    "twoStarsMaxMoves": 5,
+    "hintPenalty": 1,
+    "xpBase": 120
+  },
+  "referenceSolution": [
+    { "type": "setGateway", "nodeId": "pc1", "interfaceId": "eth0", "gateway": "192.168.10.1" }
+  ],
+  "debrief": {
+    "cause": "PC-Recepción tenía configurada como puerta de enlace 192.168.10.254, una dirección que no existe en su red local. La puerta de enlace real es la interfaz G0/0 del router: 192.168.10.1.",
+    "why": "Para llegar a otra subred, el PC intenta primero resolver por ARP la MAC de su puerta de enlace. Como 192.168.10.254 no contesta, el paquete nunca sale de la red local, aunque el resto de la red funcione.",
+    "concept": "La puerta de enlace debe ser una dirección de host válida dentro de la misma subred que el equipo. Sin ella, no hay comunicación con redes distintas de la propia.",
+    "commonMistakes": [
+      "Cambiar la IP del router en lugar de la puerta de enlace del PC.",
+      "Poner como gateway la IP del servidor remoto o una dirección de otra subred."
+    ]
+  }
+}
