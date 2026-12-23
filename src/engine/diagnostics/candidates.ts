@@ -30,6 +30,13 @@ export function addressCandidates(state: NetworkState, nodeId: string, interface
   for (let i = 1; i <= Math.min(size - 1, 8); i++) {
     if (info.prefix >= 31 || i < size - 1) candidates.add(intToIpv4(netInt + i))
   }
+  // Direcciones de host habituales y cercanas a la actual (para poder cambiar a una IP libre)
+  const currentOffset = ipv4ToInt(iface.ip) - ipv4ToInt(info.network)
+  const hostSpace = size > 2 ? size - 2 : 0
+  const plausibleOffsets = [10, 11, 20, 21, 30, 40, 50, 70, 100, currentOffset + 1, currentOffset + 2, currentOffset + 3]
+  for (const offset of plausibleOffsets) {
+    if (offset >= 1 && offset <= hostSpace) candidates.add(intToIpv4(netInt + offset))
+  }
   if (size > 3) {
     candidates.add(intToIpv4(netInt + size - 2))
     candidates.add(intToIpv4(netInt + size - 1))

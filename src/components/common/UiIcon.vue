@@ -14,6 +14,14 @@ export type IconName =
   | 'replay'
   | 'undo'
   | 'link'
+  | 'grid'
+  | 'gear'
+  | 'guide'
+  | 'wrench'
+  | 'activity'
+  | 'ticket'
+  | 'chevron-right'
+  | 'spark'
   | 'device-pc'
   | 'device-switch'
   | 'device-router'
@@ -77,6 +85,38 @@ withDefaults(defineProps<{ name: IconName; size?: number }>(), { size: 20 })
     </template>
     <template v-else-if="name === 'link'">
       <path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1" />
+    </template>
+    <template v-else-if="name === 'grid'">
+      <rect x="4" y="4" width="7" height="7" rx="1.6" />
+      <rect x="13" y="4" width="7" height="7" rx="1.6" />
+      <rect x="4" y="13" width="7" height="7" rx="1.6" />
+      <rect x="13" y="13" width="7" height="7" rx="1.6" />
+    </template>
+    <template v-else-if="name === 'gear'">
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1" />
+    </template>
+    <template v-else-if="name === 'guide'">
+      <path d="M5 5.5A2.5 2.5 0 017.5 3H19v15H7.5A2.5 2.5 0 005 20.5z" />
+      <path d="M5 20.5A2.5 2.5 0 017.5 18H19v3H7.5A2.5 2.5 0 015 20.5z" />
+      <path d="M9 7.5h6M9 11h4" stroke-width="1.6" />
+    </template>
+    <template v-else-if="name === 'wrench'">
+      <path d="M14.8 6.6a4 4 0 00-5.4 5.1L4.3 16.8a1.4 1.4 0 000 2l.9.9a1.4 1.4 0 002 0l5.1-5.1a4 4 0 005.1-5.4l-2.4 2.4-2.7-.6-.6-2.7z" />
+    </template>
+    <template v-else-if="name === 'activity'">
+      <path d="M3 12h3.5L9 4.5l5 15 2.5-7.5H21" />
+    </template>
+    <template v-else-if="name === 'ticket'">
+      <path d="M4 7a2 2 0 012-2h12a2 2 0 012 2v2.5a2.5 2.5 0 000 5V17a2 2 0 01-2 2H6a2 2 0 01-2-2v-2.5a2.5 2.5 0 000-5z" />
+      <path d="M14.5 5v2M14.5 11v2M14.5 17v2" stroke-width="1.6" />
+    </template>
+    <template v-else-if="name === 'chevron-right'">
+      <path d="M9 6l6 6-6 6" />
+    </template>
+    <template v-else-if="name === 'spark'">
+      <path d="M11 3l1.7 4.4L17 9l-4.3 1.6L11 15l-1.7-4.4L5 9l4.3-1.6z" />
+      <path d="M18 14.5l.8 2.1 2.2.9-2.2.9-.8 2.1-.8-2.1-2.2-.9 2.2-.9z" />
     </template>
     <template v-else-if="name === 'device-pc'">
       <rect x="3" y="4" width="18" height="12" rx="1.5" />

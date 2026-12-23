@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 1,
+  "id": "104",
+  "version": 1,
+  "title": "Servidor DNS incorrecto",
+  "campaign": "campaign-01",
+  "sector": "Oficina básica",
+  "difficulty": 1,
+  "estimatedMinutes": 5,
+  "description": "PC-Tesorería puede acceder al servidor por su dirección IP, pero no consigue abrir la intranet escribiendo su nombre.",
+  "context": "Empresa Gestoría Norte. La red de la oficina es 192.168.10.0/24 y el servidor SRV-Intranet (192.168.10.10) aloja la intranet y el servicio DNS con el registro intranet.local. El resto de equipos resuelven el nombre sin problemas.",
+  "symptoms": [
+    "Un ping desde PC-Tesorería a 192.168.10.10 funciona correctamente.",
+    "Al abrir http://intranet.local, el equipo indica que no encuentra el nombre.",
+    "Los demás equipos de la oficina resuelven intranet.local sin problemas."
+  ],
+  "objectives": [
+    "Recuperar la resolución del nombre intranet.local desde PC-Tesorería.",
+    "Mantener la conectividad IP de PC-Tesorería con el servidor."
+  ],
+  "curriculum": {
+    "topics": ["DNS", "Resolución de nombres", "Servidor DNS"],
+    "unitIds": ["04", "07"],
+    "learningOutcomes": []
+  },
+  "resources": {
+    "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/07-servicios-red"
+  },
+  "hints": [
+    "Si el ping a la IP funciona pero el nombre no, el problema no está en el encaminamiento: está en la resolución de nombres.",
+    "Para resolver un nombre, el equipo pregunta al servidor DNS que tiene configurado. Esa dirección debe ser un servidor DNS accesible y con el registro del nombre.",
+    "Compara la dirección del servidor DNS configurada en PC-Tesorería con la dirección del equipo que aloja intranet.local (192.168.10.10)."
+  ],
+  "nodes": [
+    {
+      "kind": "pc",
+      "id": "pc-tesoreria",
+      "name": "PC-Tesorería",
+      "x": 55,
+      "y": 130,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.10.30",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.10.99"
+        }
+      ]
+    },
+    {
+      "kind": "switch",
+      "id": "sw1",
+      "name": "SW-Oficina",
+      "x": 175,
+      "y": 130,
+      "vlans": [{ "id": 1, "name": "DEFAULT" }],
+      "ports": [
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/2", "name": "Fa0/2", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/3", "name": "Fa0/3", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] }
+      ]
+    },
+    {
+      "kind": "server",
+      "id": "server1",
+      "name": "SRV-Intranet",
+      "x": 300,
+      "y": 66,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.10.10",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.10.10"
+        }
+      ],
+      "services": {
+        "dns": {
+          "enabled": true,
+          "records": [{ "name": "intranet.local", "type": "A", "ip": "192.168.10.10" }]
+        },
+        "web": { "enabled": true }
+      }
+    },
+    {
+      "kind": "router",
+      "id": "router1",
+      "name": "R-EDGE",
+      "x": 300,
+      "y": 194,
+      "interfaces": [
+        { "id": "G0/0", "name": "G0/0", "adminUp": true, "ip": "192.168.10.1", "prefix": 24, "subinterfaces": [] }
+      ],
+      "staticRoutes": []
+    }
+  ],
+  "links": [
+    { "id": "l1", "a": { "nodeId": "pc-tesoreria", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/1" } },
+    { "id": "l2", "a": { "nodeId": "sw1", "interfaceId": "Fa0/2" }, "b": { "nodeId": "server1", "interfaceId": "eth0" } },
+    { "id": "l3", "a": { "nodeId": "sw1", "interfaceId": "Fa0/3" }, "b": { "nodeId": "router1", "interfaceId": "G0/0" } }
+  ],
+  "winConditions": {
+    "type": "all",
+    "conditions": [
+      { "type": "icmpReachable", "source": "pc-tesoreria", "target": "server1" },
+      { "type": "dnsResolves", "client": "pc-tesoreria", "name": "intranet.local", "expectedIp": "192.168.10.10" }
+    ]
+  },
+  "scoring": {
+    "threeStarsMaxMoves": 1,
+    "twoStarsMaxMoves": 3,
+    "hintPenalty": 1,
+    "xpBase": 100
+  },
+  "referenceSolution": [
+    { "type": "setDns", "nodeId": "pc-tesoreria", "interfaceId": "eth0", "dns": "192.168.10.10" }
+  ],
+  "debrief": {
+    "cause": "PC-Tesorería tenía configurado como servidor DNS 192.168.10.99, una dirección que no existe en la red ni aloja el servicio DNS. El servidor DNS real es SRV-Intranet, 192.168.10.10.",
+    "why": "La conectividad por IP era correcta, pero al resolver intranet.local el equipo enviaba la consulta a 192.168.10.99. Como nadie respondía en esa dirección, el nombre no se podía traducir a una IP.",
+    "concept": "Un equipo necesita la dirección de un servidor DNS accesible para traducir nombres a IP. Si la IP funciona y el nombre no, revisa el servidor DNS configurado en el cliente.",
+    "commonMistakes": [
+      "Pensar que falla el servidor web o la ruta cuando la IP sí responde.",
+      "Poner como DNS la propia IP del cliente o la del router si no hay servicio DNS ahí."
+    ]
+  }
+}

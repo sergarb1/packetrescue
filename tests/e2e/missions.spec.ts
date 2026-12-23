@@ -24,7 +24,7 @@ async function seedProgress(page: Page, options: SeedOptions): Promise<void> {
 const done = (xp: number) => ({ stars: 3, bestMoves: 1, bestXp: xp, attempts: 1, completedAt: '2026-12-23T10:00:00.000Z' })
 
 test('ticket 102: máscara incorrecta se resuelve cambiando el prefijo a /25', async ({ page }) => {
-  await seedProgress(page, { completed: { '101': done(120) } })
+  await seedProgress(page, { completed: { '100': done(60), '101': done(120) } })
   await page.goto('./')
   await page.getByRole('button', { name: 'Continuar campaña' }).click()
   await expect(page.getByText('Ticket #102')).toBeVisible()
@@ -49,7 +49,7 @@ test('ticket 102: máscara incorrecta se resuelve cambiando el prefijo a /25', a
 })
 
 test('ticket 103: VLAN equivocada se resuelve asignando Fa0/3 a la VLAN 20', async ({ page }) => {
-  await seedProgress(page, { completed: { '101': done(120), '102': done(130) } })
+  await seedProgress(page, { completed: { '100': done(60), '101': done(120), '102': done(130) } })
   await page.goto('./')
   await page.getByRole('button', { name: 'Continuar campaña' }).click()
   await expect(page.getByText('Ticket #103')).toBeVisible()
@@ -83,6 +83,42 @@ test('ticket 103: VLAN equivocada se resuelve asignando Fa0/3 a la VLAN 20', asy
   await page.screenshot({ path: 'test-results/verificacion-103-resultados.png', fullPage: false })
 
   // Sin desbordamiento horizontal
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+  expect(overflow).toBeLessThanOrEqual(1)
+})
+
+test('selector de misiones y capturas de verificación visual', async ({ page }) => {
+  await seedProgress(page, { completed: { '100': done(60), '101': done(120), '102': done(130) } })
+  await page.goto('./')
+  await expect(page.getByText('3/7 misiones')).toBeVisible()
+  await page.screenshot({ path: 'test-results/verificacion-inicio.png', fullPage: false })
+
+  await page.getByRole('button', { name: 'Elegir misión' }).click()
+  await expect(page.getByRole('heading', { name: 'Elige tu misión' })).toBeVisible()
+  await page.screenshot({ path: 'test-results/verificacion-misiones.png', fullPage: true })
+
+  // Filtro de misiones completadas
+  await page.getByRole('button', { name: /Completadas/ }).click()
+  await expect(page.getByRole('button', { name: /Abrir ticket 101: Gateway incorrecto/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Abrir ticket 104/ })).toHaveCount(0)
+
+  // Volver a todas y abrir el ticket 100 para capturar la partida
+  await page.getByRole('button', { name: /Todas/ }).click()
+  await page.getByRole('button', { name: 'Abrir ticket 100: Interfaz desactivada' }).click()
+  await expect(page.getByText('Ticket #100')).toBeVisible()
+  await page.screenshot({ path: 'test-results/verificacion-juego-100.png', fullPage: true })
+
+  // Abrir pistas y trucos
+  await page.getByRole('button', { name: 'Abrir pistas' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('heading', { name: /Ayuda · Ticket #100/ })).toBeVisible()
+  await dialog.getByRole('button', { name: 'Mostrar pista 1 de 3' }).click()
+  await expect(dialog.getByText('Orientación')).toBeVisible()
+  await page.screenshot({ path: 'test-results/verificacion-pistas.png', fullPage: false })
+  await dialog.getByRole('tab', { name: 'Trucos' }).click()
+  await expect(dialog.getByText('Método en 5 pasos')).toBeVisible()
+  await page.screenshot({ path: 'test-results/verificacion-trucos.png', fullPage: false })
+
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   expect(overflow).toBeLessThanOrEqual(1)
 })

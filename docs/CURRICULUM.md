@@ -7,10 +7,10 @@ Los apuntes de referencia son [ApuntesRedes](https://sergarb1.github.io/ApuntesR
 
 | Unidad | URL | Uso en Packet Rescue |
 | --- | --- | --- |
-| 04 · Direccionamiento IP y subnetting | https://sergarb1.github.io/ApuntesRedes/04-direccionamiento-ip | Tickets 101 y 102 |
-| 05 · Switching y redes VLAN | https://sergarb1.github.io/ApuntesRedes/05-switching | Ticket 103 |
+| 04 · Direccionamiento IP y subnetting | https://sergarb1.github.io/ApuntesRedes/04-direccionamiento-ip | Tickets 101, 102, 104 y 105 |
+| 05 · Switching y redes VLAN | https://sergarb1.github.io/ApuntesRedes/05-switching | Tickets 100, 103 y 106 |
 | 06 · Trunking y enrutamiento inter-VLAN | https://sergarb1.github.io/ApuntesRedes/06-trunking-inter-vlan | Campañas 2–3 (planificado) |
-| 07 · Servicios de red: DHCP, DNS y NTP | https://sergarb1.github.io/ApuntesRedes/07-servicios-red | DNS actual; DHCP (fase 5) |
+| 07 · Servicios de red: DHCP, DNS y NTP | https://sergarb1.github.io/ApuntesRedes/07-servicios-red | DNS actual (ticket 104); DHCP (fase 5) |
 | 08 · Enrutamiento estático | https://sergarb1.github.io/ApuntesRedes/08-enrutamiento-estatico | Campaña 3 (planificado) |
 
 ## Catálogo desacoplado

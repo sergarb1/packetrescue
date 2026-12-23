@@ -5,9 +5,13 @@
 ```plaintext
 src/data/missions/
 └── campaign-01/
+    ├── 100-interface-down.json
     ├── 101-gateway.json
     ├── 102-mask.json
-    └── 103-vlan.json
+    ├── 103-vlan.json
+    ├── 104-dns.json
+    ├── 105-ip-duplicate.json
+    └── 106-switch-port-down.json
 ```
 
 Cada misión es un JSON independiente. Al crear una nueva, impórtala en `src/data/missions/index.ts`

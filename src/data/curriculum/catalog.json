@@ -46,7 +46,7 @@
       "unitIds": ["04"],
       "topics": ["Direcciones IPv4", "Máscaras", "Subredes", "Puerta de enlace"],
       "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/04-direccionamiento-ip",
-      "relatedMissionIds": ["101", "102"],
+      "relatedMissionIds": ["101", "102", "104", "105"],
       "learningOutcomes": [],
       "evaluationCriteria": []
     },
@@ -57,7 +57,7 @@
       "unitIds": ["05"],
       "topics": ["VLAN", "Puertos de acceso", "Dominios de difusión"],
       "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/05-switching",
-      "relatedMissionIds": ["103"],
+      "relatedMissionIds": ["100", "103", "106"],
       "learningOutcomes": [],
       "evaluationCriteria": []
     },
@@ -68,7 +68,7 @@
       "unitIds": ["07"],
       "topics": ["Servidor DNS", "Registros A", "Resolución de nombres"],
       "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/07-servicios-red",
-      "relatedMissionIds": ["101", "102", "103"],
+      "relatedMissionIds": ["101", "102", "103", "104"],
       "learningOutcomes": [],
       "evaluationCriteria": []
     }

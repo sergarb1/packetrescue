@@ -1,0 +1,118 @@
+# Handoff · Estado del proyecto
+
+Última actualización: 2026-12-23 · Versión 0.2.0
+
+## Resumen
+
+**Packet Rescue: Network Operations** es un simulador educativo de incidencias de red (Vue 3 + TS +
+Vite + Tailwind 4 + Pinia + PWA). El alumno recibe un ticket, inspecciona una topología simulada,
+lanza diagnósticos reales, aplica reparaciones y cierra el ticket cuando el motor confirma que la
+red funciona de verdad. No hay respuestas hardcodeadas: las condiciones de victoria son predicados
+declarativos en JSON.
+
+- URL publicada: https://sergarb1.github.io/packetrescue/
+- Repositorio: https://github.com/sergarb1/packetrescue (`main`, GitHub Pages con Actions)
+- Licencia: GNU AGPL v3 (`AGPL-3.0-only`). Ver `LICENSE`.
+- Stack: Vue 3.5, TypeScript strict, Vite 8, Tailwind 4, Pinia, Zod 4, vite-plugin-pwa, Vitest 5,
+  Playwright (Chrome del sistema), ESLint 10.
+- Sin backend, sin router (vista activa en Pinia), sin recursos remotos obligatorios.
+
+## Estado actual (hecho)
+
+### Motor (`src/engine`, sin Vue ni DOM)
+
+- IPv4 real (CIDR, red/difusión, `/31`, `/32`, VLSM, puertas de enlace).
+- Ethernet educativo: VLAN de acceso, trunks 802.1Q, aprendizaje MAC, inundación, ARP, router-on-a-stick.
+- Rutas estáticas, ruta por defecto, prefijo más largo, TTL, bucles, ping de ida y vuelta, DNS (registros A).
+- Reparaciones: `setIp`, `setPrefix`, `setGateway`, `setDns`, `setAdmin`, `setAccessVlan`, `setPortMode`,
+  `setTrunkAllowed`, `addStaticRoute`, `removeStaticRoute`.
+- Diagnósticos CLI de solo lectura, condiciones de victoria declarativas, puntuación (estrellas/XP/rangos).
+- Validación completa de misiones con `validateMission`.
+
+### Misiones (`src/data/missions/campaign-01/`) — 7 tickets
+
+| ID | Título | Fallo | Reparación de referencia |
+| --- | --- | --- | --- |
+| 100 | Interfaz desactivada | `adminUp: false` en la interfaz del PC | `setAdmin` |
+| 101 | Gateway incorrecto | Gateway fuera de la subred local | `setGateway` |
+| 102 | Máscara incorrecta | `/26` en una LAN `/25` | `setPrefix` |
+| 103 | VLAN equivocada | Puerto de acceso en VLAN 1 en vez de VLAN 20 | `setAccessVlan` |
+| 104 | Servidor DNS incorrecto | DNS apunta a una IP sin servidor | `setDns` |
+| 105 | Dirección IP duplicada | Dos PC con la misma IP | `setIp` |
+| 106 | Puerto del switch desactivado | Puerto Fa0/3 en `adminUp: false` | `setAdmin` |
+
+Cada una tiene 3 pistas, debrief, solución de referencia, pings iniciales y reparaciones incorrectas
+probadas en `tests/missions/missions.test.ts`.
+
+### Interfaz (`src/views`, `src/components`)
+
+- Rediseño visual «sala de operaciones»: tema tinta azul, acento teal, tipografía display
+  (Bahnschrift/DIN/Roboto Condensed), rejilla de plano en la topología, LEDs de estado por
+  dispositivo, animación de paquetes, toasts y hojas táctiles.
+- Mobile-first (~360×800): objetivos táctiles ≥ 44 px, sin teclado obligatorio, sin desbordamiento.
+- **Inicio**: rango, estrellas, XP, racha, progreso, botones Continuar / Elegir misión / Guía rápida / Ajustes.
+- **Selector de misiones**: filtros Todas / Pendientes / Completadas / Básicas, progreso de campaña,
+  tarjetas con estrellas, dificultad, duración, estado bloqueado y chip «Siguiente».
+- **Juego**: topología interactiva, inspector tipo terminal, pestañas Diagnóstico / Reparar / Ticket,
+  banner de feedback, **truco contextual** tras un ping fallido (derivado del `reasonCode` real),
+  modal **Ayuda** con pestañas Pistas (3 niveles) y Trucos (método en 5 pasos + habilidades).
+- **Resultados**: estrellas, estadísticas, debrief, intervenciones, objetivos comprobados, enlace a apuntes.
+- **Guía rápida** accesible también desde Inicio (`TricksPanel.vue`).
+- La skill `frontend-design` se instaló para el rediseño; sus archivos están ignorados en git
+  (`.agents/`, `.claude/`, `skills-lock.json`). No es una dependencia del proyecto.
+
+### Desbloqueo de misiones
+
+`isUnlocked(id)`: la primera misión siempre está disponible; una misión completada se puede
+repetir; el resto se desbloquea al completar la inmediatamente anterior. Esto conserva partidas
+antiguas cuando se añaden misiones al principio.
+
+## Comandos
+
+```bash
+npm install
+npm run dev            # desarrollo
+npm run build          # typecheck + build (dist/)
+npm run preview        # sirve dist/ en http://localhost:4173/packetrescue/
+npm run test           # Vitest (unit + integration + missions)
+npm run test:e2e       # Playwright con Chrome del sistema (requiere build previo)
+npm run lint
+npm run typecheck
+npm run validate:missions
+npm run check:missions-solutions
+npm run generate:icons
+```
+
+Antes de cerrar cualquier cambio, ejecutar: `typecheck`, `lint`, `test`, `validate:missions`,
+`check:missions-solutions`, `build` (y `test:e2e` si toca interfaz o misiones).
+
+## Verificación recomendada tras cambios de interfaz
+
+```bash
+npm run build
+npm run test:e2e
+```
+
+Las capturas quedan en `test-results/` (ignorado por git): `verificacion-inicio.png`,
+`verificacion-misiones.png`, `verificacion-juego-100.png`, `verificacion-pistas.png`,
+`verificacion-trucos.png`, `verificacion-103-juego.png`, `verificacion-103-resultados.png`.
+
+## Pendiente / próximos pasos
+
+1. **Fase 4 — Campañas 2 y 3**: trunking/802.1Q, router-on-a-stick, rutas estáticas (tickets 201–306).
+2. **Fase 5 — Servicios**: DHCP, web simulada, campañas 4 y 5.
+3. **Fase 6 — Incidencias integradas**: campaña 6.
+4. **Fase 7 — Generador procedural** de variantes usando `src/engine/core/prng.ts` y `seed`.
+5. **Fase 8 — Modo docente**: editor de misiones, examen, informes (diseño en `docs/TEACHER_MODE.md`).
+6. **Fase 9 — Pulido**: logros, estadísticas por RA, más accesibilidad, ampliación de pistas/trucos.
+7. Documentación: ampliar `docs/CURRICULUM.md` con RA y criterios oficiales reales (no inventar).
+
+## Riesgos y notas
+
+- No usar `structuredClone` sobre estado reactivo de Pinia: usar `cloneData` (`src/engine/core/state.ts`).
+- Las cachés ARP/MAC se vacían tras cada reparación (determinismo).
+- Los textos de los tests E2E dependen de etiquetas visibles concretas («Ticket #100», «Aplicar cambio»,
+  «Verificar y cerrar ticket», etc.). Si se renombran, actualizar `tests/e2e`.
+- La animación de paquetes admite ×1/×2, repetición y `prefers-reduced-motion`; no hay pausa/paso a paso.
+- En GitHub Actions aparece un aviso de deprecación de Node 20 en algunas actions; no rompe el
+  despliegue, pero conviene actualizar versiones de actions en `deploy.yml` cuando se pueda.

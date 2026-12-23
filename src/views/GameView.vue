@@ -2,15 +2,18 @@
 import { computed, ref, watch } from 'vue'
 import { useGameStore } from '@/stores/game'
 import { computeStars } from '@/engine/scoring/scoring'
+import { tipForFailure } from '@/utils/tips'
 import TopologyView from '@/components/topology/TopologyView.vue'
 import InspectorPanel from '@/components/inspector/InspectorPanel.vue'
 import DecisionPanel from '@/components/actions/DecisionPanel.vue'
+import TricksPanel from '@/components/guides/TricksPanel.vue'
 import UiIcon from '@/components/common/UiIcon.vue'
 
 const store = useGameStore()
 const topology = ref<InstanceType<typeof TopologyView> | null>(null)
 const speed = ref(1)
 const showHints = ref(false)
+const hintTab = ref<'hints' | 'tricks'>('hints')
 const caption = ref<string | null>(null)
 const captionTone = ref<'ok' | 'err' | 'info'>('info')
 
@@ -18,6 +21,7 @@ const mission = computed(() => store.currentMission)
 const session = computed(() => store.session)
 const hops = computed(() => session.value?.lastPing?.result.hops ?? [])
 const playToken = computed(() => session.value?.pingToken ?? 0)
+const tip = computed(() => tipForFailure(session.value?.lastPing?.result.failure))
 
 const potentialStars = computed(() => {
   if (!mission.value || !session.value) return 3
@@ -39,6 +43,11 @@ watch(
     if (!ping) caption.value = null
   },
 )
+
+function openHints(tab: 'hints' | 'tricks' = 'hints'): void {
+  hintTab.value = tab
+  showHints.value = true
+}
 
 function onHop(index: number): void {
   const ping = session.value?.lastPing
@@ -64,63 +73,68 @@ function onFinished(): void {
 </script>
 
 <template>
-  <div v-if="mission && session" class="no-select mx-auto flex min-h-dvh w-full max-w-3xl flex-col">
-    <header class="safe-top sticky top-0 z-20 border-b border-slate-800 bg-bg/95 backdrop-blur">
-      <div class="flex items-center gap-2 px-2 py-2">
+  <div v-if="mission && session" class="app-bg no-select mx-auto flex min-h-dvh w-full max-w-3xl flex-col">
+    <header class="safe-top sticky top-0 z-20 border-b border-line/50 bg-bg/90 backdrop-blur">
+      <div class="flex items-center gap-1.5 px-2 py-2">
         <button
           type="button"
-          class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-300 hover:bg-panel"
+          class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line/50 bg-panel/60 text-slate-200 active:border-accent"
           aria-label="Volver a la campaña"
           @click="store.goCampaign()"
         >
           <UiIcon name="back" :size="22" />
         </button>
         <div class="min-w-0 flex-1">
-          <p class="text-[11px] font-semibold uppercase tracking-wider text-accent">Ticket #{{ mission.id }}</p>
-          <h1 class="truncate text-sm font-semibold">{{ mission.title }}</h1>
+          <p class="font-mono text-[10px] font-semibold leading-tight text-accent">Ticket #{{ mission.id }}</p>
+          <h1 class="truncate text-sm font-semibold leading-tight text-slate-50">{{ mission.title }}</h1>
         </div>
-        <div class="flex shrink-0 items-center gap-1.5">
-          <div class="flex items-center gap-0.5" :aria-label="`Estrellas posibles: ${potentialStars} de 3`">
+        <div class="flex shrink-0 items-center gap-1">
+          <div class="surface-2 flex items-center gap-0.5 px-2 py-2" :aria-label="`Estrellas posibles: ${potentialStars} de 3`">
             <UiIcon
               v-for="i in 3"
               :key="i"
               :name="i <= potentialStars ? 'star-filled' : 'star'"
-              :size="14"
+              :size="13"
               :class="i <= potentialStars ? 'text-warn' : 'text-slate-600'"
             />
           </div>
-          <span class="rounded-md bg-panel px-2 py-1 font-mono text-[11px] text-slate-300" :aria-label="`Intervenciones realizadas: ${session.moves}`">
+          <span
+            class="surface-2 px-2 py-2 font-mono text-[11px] font-semibold text-slate-200"
+            :aria-label="`Intervenciones realizadas: ${session.moves}`"
+          >
             Mov. {{ session.moves }}
           </span>
           <button
             type="button"
-            class="relative flex h-11 w-11 items-center justify-center rounded-lg text-slate-300 hover:bg-panel"
+            class="relative flex h-11 w-11 items-center justify-center rounded-xl border border-line/50 bg-panel/60 text-slate-200 active:border-accent"
             aria-label="Abrir pistas"
-            @click="showHints = true"
+            @click="openHints('hints')"
           >
             <UiIcon name="hint" :size="20" />
-            <span class="absolute right-1 top-1 rounded bg-panel2 px-1 font-mono text-[9px] text-slate-300">{{ hintsUnlocked }}/3</span>
+            <span class="absolute right-0.5 top-0.5 rounded bg-accent/20 px-1 font-mono text-[9px] font-bold leading-tight text-accent">
+              {{ hintsUnlocked }}/3
+            </span>
           </button>
         </div>
       </div>
     </header>
 
-    <main class="flex-1 space-y-3 px-3 pb-4 pt-3">
+    <main class="flex-1 space-y-3 px-3 pb-6 pt-3">
       <Transition name="fade">
         <div
           v-if="session.feedback"
-          class="flex items-start gap-2 rounded-xl border px-3 py-2 text-sm"
+          class="flex items-start gap-2 rounded-2xl border px-3 py-2.5 text-sm"
           :class="
             session.feedbackKind === 'warn'
-              ? 'border-warn/50 bg-warn/10 text-amber-100'
-              : 'border-accent/40 bg-accent/10 text-sky-100'
+              ? 'border-warn/40 bg-warn/10 text-amber-100'
+              : 'border-accent/35 bg-accent/10 text-sky-100'
           "
           role="status"
         >
           <p class="min-w-0 flex-1 leading-snug">{{ session.feedback }}</p>
           <button
             type="button"
-            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-slate-300"
+            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-300"
             aria-label="Cerrar aviso"
             @click="store.dismissFeedback()"
           >
@@ -129,13 +143,16 @@ function onFinished(): void {
         </div>
       </Transition>
 
-      <section class="rounded-xl border border-slate-700/60 bg-panel p-2" aria-label="Topología de la red">
-        <div class="mb-1 flex items-center justify-between px-1">
-          <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Topología</p>
+      <section class="surface overflow-hidden" aria-label="Topología de la red">
+        <div class="flex items-center justify-between gap-2 border-b border-line/40 px-3 py-2">
+          <p class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-300">
+            <span class="pulse-dot inline-block h-1.5 w-1.5 rounded-full bg-accent"></span>
+            Topología
+          </p>
           <div class="flex items-center gap-1">
             <button
               type="button"
-              class="flex min-h-9 items-center gap-1 rounded-md px-2 text-[11px] text-slate-300 hover:bg-panel2 disabled:opacity-40"
+              class="flex min-h-9 items-center gap-1 rounded-lg px-2 text-[11px] text-slate-300 hover:bg-panel2 disabled:opacity-40"
               aria-label="Repetir la última prueba"
               :disabled="!session.lastPing"
               @click="topology?.replay()"
@@ -144,7 +161,7 @@ function onFinished(): void {
             </button>
             <button
               type="button"
-              class="min-h-9 rounded-md px-2 font-mono text-[11px] text-slate-300 hover:bg-panel2"
+              class="min-h-9 rounded-lg border border-line/40 px-2 font-mono text-[11px] text-slate-300 hover:bg-panel2"
               aria-label="Cambiar velocidad de animación"
               @click="speed = speed === 1 ? 2 : 1"
             >
@@ -152,22 +169,26 @@ function onFinished(): void {
             </button>
           </div>
         </div>
-        <TopologyView
-          ref="topology"
-          :nodes="session.state.nodes"
-          :links="session.state.links"
-          :selected-id="session.selectedNodeId"
-          :hops="hops"
-          :play-token="playToken"
-          :animate="store.save.settings.animations"
-          :speed="speed"
-          @select="store.selectNode"
-          @hop="onHop"
-          @finished="onFinished"
-        />
+
+        <div class="grid-paper bg-bg2">
+          <TopologyView
+            ref="topology"
+            :nodes="session.state.nodes"
+            :links="session.state.links"
+            :selected-id="session.selectedNodeId"
+            :hops="hops"
+            :play-token="playToken"
+            :animate="store.save.settings.animations"
+            :speed="speed"
+            @select="store.selectNode"
+            @hop="onHop"
+            @finished="onFinished"
+          />
+        </div>
+
         <p
           v-if="caption"
-          class="mt-1 rounded-md px-2 py-1.5 text-xs leading-snug"
+          class="mx-3 mb-3 mt-2 rounded-lg px-2.5 py-2 text-xs leading-snug"
           :class="
             captionTone === 'ok'
               ? 'bg-ok/10 text-green-200'
@@ -182,66 +203,121 @@ function onFinished(): void {
         </p>
       </section>
 
+      <div v-if="tip" class="flex items-start gap-2.5 rounded-2xl border border-warn/30 bg-warn/10 px-3 py-2.5">
+        <span class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-warn/15 text-warn">
+          <UiIcon name="spark" :size="15" />
+        </span>
+        <div class="min-w-0">
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-warn">Truco</p>
+          <p class="text-xs leading-snug text-amber-100">{{ tip }}</p>
+        </div>
+        <button
+          type="button"
+          class="ml-auto shrink-0 rounded-lg px-2 py-1 text-[11px] font-semibold text-amber-200 hover:bg-warn/10"
+          @click="openHints('tricks')"
+        >
+          Ver guía
+        </button>
+      </div>
+
       <InspectorPanel />
       <DecisionPanel />
     </main>
 
-    <div
-      v-if="showHints"
-      class="fixed inset-0 z-40 flex items-end justify-center bg-black/65 sm:items-center"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="hints-title"
-      @click.self="showHints = false"
-    >
-      <div class="max-h-[82dvh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-slate-700 bg-panel p-4 sm:rounded-2xl">
-        <header class="mb-3 flex items-center justify-between">
-          <h2 id="hints-title" class="text-base font-semibold">Pistas · Ticket #{{ mission.id }}</h2>
-          <button
-            type="button"
-            class="flex h-11 w-11 items-center justify-center rounded-lg text-slate-300 hover:bg-panel2"
-            aria-label="Cerrar pistas"
-            @click="showHints = false"
-          >
-            <UiIcon name="close" :size="20" />
-          </button>
-        </header>
-
-        <ol class="space-y-3">
-          <li
-            v-for="(hint, index) in currentHints"
-            :key="index"
-            class="rounded-lg border border-slate-700 bg-panel2 p-3 text-sm leading-relaxed"
-          >
-            <p class="mb-1 text-[10px] font-semibold uppercase tracking-wider text-accent">
-              Pista {{ index + 1 }} · {{ hintKindLabel(index) }}
-            </p>
-            <p>{{ hint }}</p>
-            <a
-              v-if="index === 2 && mission.resources.apuntesUrl"
-              :href="mission.resources.apuntesUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="mt-2 inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-srv/50 px-3 text-xs text-srv"
+    <Transition name="sheet">
+      <div
+        v-if="showHints"
+        class="fixed inset-0 z-40 flex items-end justify-center bg-black/70 sm:items-center"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="hints-title"
+        @click.self="showHints = false"
+      >
+        <div class="flex max-h-[86dvh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl border border-line/70 bg-panel sm:rounded-2xl">
+          <div class="mx-auto mt-2 h-1 w-10 rounded-full bg-line2 sm:hidden"></div>
+          <header class="flex items-center justify-between gap-2 px-4 py-2">
+            <div class="min-w-0">
+              <h2 id="hints-title" class="font-display text-base font-semibold text-slate-50">Ayuda · Ticket #{{ mission.id }}</h2>
+              <p class="text-xs text-slate-400">Pistas para orientarte y trucos de diagnóstico</p>
+            </div>
+            <button
+              type="button"
+              class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-300 hover:bg-panel2"
+              aria-label="Cerrar pistas"
+              @click="showHints = false"
             >
-              <UiIcon name="link" :size="14" /> Consultar ApuntesRedes
-            </a>
-          </li>
-        </ol>
+              <UiIcon name="close" :size="20" />
+            </button>
+          </header>
 
-        <button
-          v-if="hintsUnlocked < 3"
-          type="button"
-          class="mt-4 min-h-11 w-full rounded-lg bg-accent px-4 text-sm font-semibold text-slate-900 active:opacity-80"
-          @click="store.unlockHint()"
-        >
-          Mostrar pista {{ hintsUnlocked + 1 }} de 3
-        </button>
-        <p v-if="hintsUnlocked < 3" class="mt-2 text-xs text-slate-400">
-          Consultar pistas reduce las estrellas posibles: con alguna pista se puede obtener como máximo 2★.
-        </p>
-        <p v-else class="mt-2 text-xs text-slate-400">Ya has visto todas las pistas de este ticket.</p>
+          <div class="mx-4 mb-3 grid grid-cols-2 gap-1 rounded-xl border border-line/50 bg-bg2/70 p-1" role="tablist" aria-label="Pistas y trucos">
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="hintTab === 'hints'"
+              class="flex min-h-11 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold transition-colors"
+              :class="hintTab === 'hints' ? 'bg-accent text-slate-950' : 'text-slate-300'"
+              @click="hintTab = 'hints'"
+            >
+              <UiIcon name="hint" :size="16" /> Pistas
+            </button>
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="hintTab === 'tricks'"
+              class="flex min-h-11 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold transition-colors"
+              :class="hintTab === 'tricks' ? 'bg-accent text-slate-950' : 'text-slate-300'"
+              @click="hintTab = 'tricks'"
+            >
+              <UiIcon name="spark" :size="16" /> Trucos
+            </button>
+          </div>
+
+          <div class="min-h-0 flex-1 overflow-y-auto px-4 pb-5">
+            <template v-if="hintTab === 'hints'">
+              <ol v-if="currentHints.length > 0" class="space-y-2.5">
+                <li v-for="(hint, index) in currentHints" :key="index" class="surface-2 p-3 text-sm leading-relaxed">
+                  <p class="mb-1.5 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wider text-accent">
+                    <span class="flex h-5 w-5 items-center justify-center rounded-md bg-accent/15 font-mono text-[10px] text-accent">
+                      {{ index + 1 }}
+                    </span>
+                    {{ hintKindLabel(index) }}
+                  </p>
+                  <p class="text-slate-100">{{ hint }}</p>
+                  <a
+                    v-if="index === 2 && mission.resources.apuntesUrl"
+                    :href="mission.resources.apuntesUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="mt-2 inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-srv/50 px-3 text-xs text-srv"
+                  >
+                    <UiIcon name="link" :size="14" /> Consultar ApuntesRedes
+                  </a>
+                </li>
+              </ol>
+              <p v-else class="surface-2 p-3 text-xs leading-snug text-slate-400">
+                Tienes tres niveles de pista: orientación (dónde mirar), concepto (por qué ocurre) e intervención (qué
+                revisar). Pide la primera cuando la necesites.
+              </p>
+
+              <button
+                v-if="hintsUnlocked < 3"
+                type="button"
+                class="btn btn-primary mt-4 w-full"
+                @click="store.unlockHint()"
+              >
+                <UiIcon name="hint" :size="16" />
+                Mostrar pista {{ hintsUnlocked + 1 }} de 3
+              </button>
+              <p v-if="hintsUnlocked < 3" class="mt-2 text-xs leading-snug text-slate-400">
+                Consultar pistas reduce las estrellas posibles: con alguna pista se puede obtener como máximo 2★.
+              </p>
+              <p v-else class="mt-2 text-xs text-slate-400">Ya has visto todas las pistas de este ticket.</p>
+            </template>
+            <TricksPanel v-else />
+          </div>
+        </div>
       </div>
-    </div>
+    </Transition>
   </div>
 </template>

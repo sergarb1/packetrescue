@@ -4,10 +4,13 @@ Simulador educativo de resolución de incidencias en redes para Formación Profe
 El alumno recibe un ticket, inspecciona una topología real, ejecuta diagnósticos, modifica la
 configuración y cierra el ticket cuando la red funciona de verdad.
 
-**Estado actual: primera versión jugable (fases 1 a 3).** Incluye el motor de simulación de red,
-la interfaz mobile-first, la PWA offline y los tickets **101 (gateway incorrecto)**,
-**102 (máscara incorrecta)** y **103 (VLAN equivocada)**. El resto de campañas y herramientas
-docentes están planificadas en las fases 4 a 9 (ver [Limitaciones conocidas](#limitaciones-conocidas)).
+**Estado actual: versión 0.2 jugable.** Incluye el motor de simulación de red, la interfaz
+mobile-first rediseñada, la PWA offline y **7 tickets** de la campaña 1: **100 (interfaz
+desactivada)**, **101 (gateway incorrecto)**, **102 (máscara incorrecta)**, **103 (VLAN
+equivocada)**, **104 (servidor DNS incorrecto)**, **105 (dirección IP duplicada)** y
+**106 (puerto del switch desactivado)**. El resto de campañas y herramientas docentes están
+planificadas en las fases 4 a 9 (ver [Limitaciones conocidas](#limitaciones-conocidas)). El estado
+para retomar el trabajo está en [docs/HANDOFF.md](docs/HANDOFF.md).
 
 ## Qué incluye esta versión
 
@@ -21,7 +24,10 @@ docentes están planificadas en las fases 4 a 9 (ver [Limitaciones conocidas](#l
 - Reparaciones mediante selectores táctiles (sin teclado, sin escribir IPs) y deshacer de un nivel.
 - Condiciones de victoria declarativas (JSON) evaluadas contra la red simulada.
 - Puntuación por proceso (intervenciones, pistas), XP, rangos y progreso persistente.
-- Tres pistas escalonadas por ticket, enlace a ApuntesRedes y explicación final.
+- Tres pistas escalonadas por ticket, trucos de diagnóstico según el fallo real del motor, guía
+  rápida del técnico y enlace a ApuntesRedes.
+- Selector de misiones con filtros (todas, pendientes, completadas, básicas), progreso por campaña,
+  estrellas y misión recomendada.
 - PWA instalable y offline tras la primera carga; preparada para GitHub Pages en subdirectorio.
 
 ## Puesta en marcha
@@ -111,8 +117,9 @@ Diseño previsto en [docs/TEACHER_MODE.md](docs/TEACHER_MODE.md). No implementad
   interfaz desactivada, determinismo.
 - `tests/missions`: validación de cada JSON, fallo inicial real, solución de referencia,
   reparaciones incorrectas que no deben ganar, reinicio y estructura de la misión.
-- `tests/e2e`: flujo completo de los tickets 101, 102 y 103 en viewport móvil, reparación
-  incorrecta que no cierra el ticket, persistencia tras recarga y funcionamiento offline.
+- `tests/e2e`: flujo completo de los tickets 100, 102 y 103 en viewport móvil, selector de
+  misiones, panel de pistas y trucos, reparación incorrecta que no cierra el ticket, persistencia
+  tras recarga y funcionamiento offline.
 
 Detalle en [docs/TESTING.md](docs/TESTING.md).
 
@@ -132,8 +139,8 @@ dejan vacíos a propósito hasta incorporar el currículo oficial. Ver [docs/CUR
 
 ## Limitaciones conocidas
 
-- Solo están implementados los tickets 101–103 (campaña 1). Las campañas 2–6 y las misiones
-  104–606 están planificadas.
+- Solo está implementada la campaña 1 con los tickets 100–106. Las campañas 2–6 y las misiones
+  107–606 están planificadas.
 - No implementados todavía: modo entrenamiento libre, modo examen, modo profesor/editor de
   misiones, constructor de evaluaciones, generador de variantes, estadísticas por resultado de
   aprendizaje, logros, DHCP, servicios web simulados, IPv6, Wi-Fi, STP.
@@ -147,4 +154,6 @@ dejan vacíos a propósito hasta incorporar el currículo oficial. Ver [docs/CUR
 
 ## Licencia
 
-MIT. Ver [LICENSE](LICENSE).
+[GNU Affero General Public License v3.0](https://www.gnu.org/licenses/agpl-3.0.html) (`AGPL-3.0-only`).
+Ver [LICENSE](LICENSE). Si publicas o pones este juego a disposición de usuarios a través de una red,
+debes ofrecerles el código fuente completo bajo la misma licencia.

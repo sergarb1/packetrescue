@@ -51,6 +51,9 @@ Home/Campaign ──▶ startMission(id)
   manual en `src/main.ts` y `injectRegister: null` para evitar doble registro.
 - **Base `/packetrescue/`**: rutas relativas en el manifest (`start_url: './'`, `scope: './'`),
   assets con `./` en `index.html`. Vite reescribe las rutas de los módulos.
+- **Ayuda al jugador**: `src/utils/tips.ts` traduce el `reasonCode` real de un ping fallido a un
+  truco genérico de diagnóstico; `src/components/guides/TricksPanel.vue` muestra el método en 5
+  pasos y las habilidades del técnico (se reutiliza en Inicio y en el modal de ayuda del juego).
 
 ## Persistencia
 

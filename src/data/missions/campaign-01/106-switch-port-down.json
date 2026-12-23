@@ -1,0 +1,135 @@
+{
+  "schemaVersion": 1,
+  "id": "106",
+  "version": 1,
+  "title": "Puerto del switch desactivado",
+  "campaign": "campaign-01",
+  "sector": "Oficina básica",
+  "difficulty": 1,
+  "estimatedMinutes": 4,
+  "description": "Tras una tarea de mantenimiento, el PC de Logística se ha quedado sin red. El cable está conectado y la configuración IP del equipo es correcta. El resto de la oficina funciona con normalidad.",
+  "context": "Empresa Gestoría Norte. PC-Logística está conectado al puerto Fa0/3 del switch SW-Oficina. En el mismo switch cuelgan el servidor de archivos (Fa0/1) y el router R-EDGE (Fa0/2).",
+  "symptoms": [
+    "PC-Logística no alcanza el servidor de archivos 192.168.10.10.",
+    "PC-Logística no responde al ping a su puerta de enlace 192.168.10.1.",
+    "El cable de red está bien conectado y otros equipos del switch sí tienen red."
+  ],
+  "objectives": [
+    "Conseguir que el puerto del switch donde está conectado PC-Logística esté activo.",
+    "Recuperar la conectividad de PC-Logística con el servidor de archivos.",
+    "Recuperar el acceso de PC-Logística a su puerta de enlace."
+  ],
+  "curriculum": {
+    "topics": ["Switch", "Puertos de acceso", "Estado administrativo", "Capa 2"],
+    "unitIds": ["05"],
+    "learningOutcomes": []
+  },
+  "resources": {
+    "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/05-switching"
+  },
+  "hints": [
+    "Si PC-Logística no llega ni a su puerta de enlace, revisa primero el enlace y el estado de los puertos del switch, antes que las direcciones IP.",
+    "Un puerto de switch desactivado administrativamente no reenvía tráfico aunque el cable esté conectado. Los equipos conectados a otros puertos siguen funcionando.",
+    "Selecciona el switch SW-Oficina, mira el estado de sus puertos y activa el puerto donde está conectado PC-Logística."
+  ],
+  "nodes": [
+    {
+      "kind": "pc",
+      "id": "pc-logistica",
+      "name": "PC-Logística",
+      "x": 55,
+      "y": 130,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.10.50",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.10.10"
+        }
+      ]
+    },
+    {
+      "kind": "switch",
+      "id": "sw1",
+      "name": "SW-Oficina",
+      "x": 180,
+      "y": 130,
+      "vlans": [{ "id": 1, "name": "DEFAULT" }],
+      "ports": [
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/2", "name": "Fa0/2", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/3", "name": "Fa0/3", "adminUp": false, "mode": "access", "accessVlan": 1, "allowedVlans": [] }
+      ]
+    },
+    {
+      "kind": "server",
+      "id": "server1",
+      "name": "SRV-Archivos",
+      "x": 300,
+      "y": 66,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.10.10",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.10.10"
+        }
+      ],
+      "services": {
+        "dns": {
+          "enabled": true,
+          "records": [{ "name": "archivos.local", "type": "A", "ip": "192.168.10.10" }]
+        },
+        "web": { "enabled": true }
+      }
+    },
+    {
+      "kind": "router",
+      "id": "router1",
+      "name": "R-EDGE",
+      "x": 300,
+      "y": 194,
+      "interfaces": [
+        { "id": "G0/0", "name": "G0/0", "adminUp": true, "ip": "192.168.10.1", "prefix": 24, "subinterfaces": [] }
+      ],
+      "staticRoutes": []
+    }
+  ],
+  "links": [
+    { "id": "l1", "a": { "nodeId": "sw1", "interfaceId": "Fa0/1" }, "b": { "nodeId": "server1", "interfaceId": "eth0" } },
+    { "id": "l2", "a": { "nodeId": "sw1", "interfaceId": "Fa0/2" }, "b": { "nodeId": "router1", "interfaceId": "G0/0" } },
+    { "id": "l3", "a": { "nodeId": "sw1", "interfaceId": "Fa0/3" }, "b": { "nodeId": "pc-logistica", "interfaceId": "eth0" } }
+  ],
+  "winConditions": {
+    "type": "all",
+    "conditions": [
+      { "type": "interfaceUp", "nodeId": "sw1", "interfaceId": "Fa0/3" },
+      { "type": "icmpReachable", "source": "pc-logistica", "target": "server1" },
+      { "type": "icmpReachable", "source": "pc-logistica", "target": "router1" }
+    ]
+  },
+  "scoring": {
+    "threeStarsMaxMoves": 1,
+    "twoStarsMaxMoves": 3,
+    "hintPenalty": 1,
+    "xpBase": 80
+  },
+  "referenceSolution": [
+    { "type": "setAdmin", "nodeId": "sw1", "interfaceId": "Fa0/3", "up": true }
+  ],
+  "debrief": {
+    "cause": "El puerto Fa0/3 del switch SW-Oficina estaba desactivado administrativamente (administratively down).",
+    "why": "Con el puerto apagado, la trama que envía PC-Logística nunca se reenvía hacia el servidor ni hacia el router. El ping ni siquiera obtiene respuesta ARP para su puerta de enlace, porque el tráfico no sale del PC.",
+    "concept": "Los puertos de un switch también se pueden activar o desactivar por software. Antes de tocar direcciones IP o rutas, revisa el estado de los puertos del switch donde está conectado el equipo.",
+    "commonMistakes": [
+      "Cambiar la IP del PC cuando el puerto del switch está apagado.",
+      "Desactivar o tocar otros puertos del switch que sí funcionan, dejando sin red a más equipos."
+    ]
+  }
+}

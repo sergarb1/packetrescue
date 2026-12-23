@@ -33,26 +33,30 @@ watch(
 </script>
 
 <template>
-  <section class="overflow-hidden rounded-xl border border-slate-700/60 bg-[#0b1220]">
-    <header class="flex items-center justify-between border-b border-slate-700/60 bg-panel px-3 py-1.5">
+  <section class="overflow-hidden rounded-2xl border border-line/60 bg-[#060f18]">
+    <header class="flex items-center justify-between gap-2 border-b border-line/50 bg-panel/90 px-3 py-2">
       <div class="flex min-w-0 items-center gap-2">
-        <UiIcon v-if="node" :name="`device-${node.kind}`" :size="16" class="shrink-0 text-accent" />
-        <span class="text-xs text-slate-400">Inspector</span>
-        <span class="truncate text-xs font-semibold">{{ node?.name }}</span>
+        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent">
+          <UiIcon v-if="node" :name="`device-${node.kind}`" :size="16" />
+        </span>
+        <div class="min-w-0">
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Inspector</p>
+          <p class="truncate text-xs font-semibold text-slate-100">{{ node?.name }}</p>
+        </div>
       </div>
-      <span class="shrink-0 text-[10px] uppercase tracking-wider text-slate-500">{{ kindLabel }}</span>
+      <span class="chip shrink-0 bg-panel2 text-slate-300">{{ kindLabel }}</span>
     </header>
     <div
       ref="scroller"
-      class="selectable h-36 overflow-y-auto px-3 py-2 font-mono text-[11px] leading-relaxed"
+      class="selectable h-40 overflow-y-auto px-3 py-2.5 font-mono text-[11px] leading-relaxed"
       aria-live="polite"
       aria-label="Salida de consola del dispositivo seleccionado"
       tabindex="0"
     >
       <p v-if="entries.length === 0" class="text-slate-500">
-        $ Sin diagnósticos todavía. Elige una acción en «Diagnóstico» o lanza un ping.
+        <span class="text-accent">$</span> Sin diagnósticos todavía. Elige una acción en «Diagnóstico» o lanza un ping.
       </p>
-      <div v-for="entry in entries" :key="entry.id" class="mb-2">
+      <div v-for="entry in entries" :key="entry.id" class="mb-2.5">
         <template v-for="(line, i) in entry.text.split('\n')" :key="`${entry.id}-${i}`">
           <div :class="lineTone(line)" class="whitespace-pre-wrap break-words">
             <template v-for="(seg, j) in highlightLine(line)" :key="j"><span :class="seg.cls">{{ seg.text }}</span></template>

@@ -93,55 +93,53 @@ function applySheet(repair: Repair): void {
 
 <template>
   <section class="space-y-3">
-    <div class="flex gap-1.5" role="tablist" aria-label="Acciones del técnico">
+    <div class="grid grid-cols-3 gap-1 rounded-2xl border border-line/60 bg-panel/70 p-1" role="tablist" aria-label="Acciones del técnico">
       <button
         type="button"
         role="tab"
         :aria-selected="tab === 'diag'"
-        class="min-h-11 flex-1 rounded-lg px-2 text-sm font-semibold"
-        :class="tab === 'diag' ? 'bg-accent text-slate-900' : 'bg-panel2 text-slate-300'"
+        class="flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-1.5 text-sm font-semibold transition-colors"
+        :class="tab === 'diag' ? 'bg-accent text-slate-950' : 'text-slate-300 hover:bg-panel2'"
         @click="tab = 'diag'"
       >
+        <UiIcon name="activity" :size="16" />
         Diagnóstico
       </button>
       <button
         type="button"
         role="tab"
         :aria-selected="tab === 'repair'"
-        class="min-h-11 flex-1 rounded-lg px-2 text-sm font-semibold"
-        :class="tab === 'repair' ? 'bg-accent text-slate-900' : 'bg-panel2 text-slate-300'"
+        class="flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-1.5 text-sm font-semibold transition-colors"
+        :class="tab === 'repair' ? 'bg-accent text-slate-950' : 'text-slate-300 hover:bg-panel2'"
         @click="tab = 'repair'"
       >
+        <UiIcon name="wrench" :size="16" />
         Reparar
       </button>
       <button
         type="button"
         role="tab"
         :aria-selected="tab === 'ticket'"
-        class="min-h-11 flex-1 rounded-lg px-2 text-sm font-semibold"
-        :class="tab === 'ticket' ? 'bg-accent text-slate-900' : 'bg-panel2 text-slate-300'"
+        class="flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-1.5 text-sm font-semibold transition-colors"
+        :class="tab === 'ticket' ? 'bg-accent text-slate-950' : 'text-slate-300 hover:bg-panel2'"
         @click="tab = 'ticket'"
       >
+        <UiIcon name="ticket" :size="16" />
         Ticket
       </button>
     </div>
 
-    <div
-      v-if="tab === 'diag'"
-      role="tabpanel"
-      aria-label="Diagnóstico"
-      class="space-y-4 rounded-xl border border-slate-700/60 bg-panel p-3"
-    >
+    <div v-if="tab === 'diag'" role="tabpanel" aria-label="Diagnóstico" class="surface space-y-4 p-3.5">
       <div>
         <p class="mb-2 text-xs text-slate-400">
-          Diagnóstico de <span class="font-semibold text-slate-200">{{ node?.name }}</span>
+          Diagnóstico de <span class="font-semibold text-slate-100">{{ node?.name }}</span>
         </p>
         <div class="grid grid-cols-2 gap-2">
           <button
             v-for="option in diagnosticOptions"
             :key="option.id"
             type="button"
-            class="min-h-11 rounded-lg border border-slate-700 bg-panel2 px-3 py-2 text-left text-sm text-slate-200 active:border-accent"
+            class="surface-2 min-h-12 rounded-xl px-3 py-2 text-left text-sm font-medium text-slate-100 transition-colors hover:border-accent/60 active:border-accent"
             @click="store.runDiagnosticAction(option.id)"
           >
             {{ option.label }}
@@ -149,40 +147,34 @@ function applySheet(repair: Repair): void {
         </div>
       </div>
 
-      <div v-if="node && isHostNode(node) && pingTargets.length > 0">
+      <div v-if="node && isHostNode(node) && pingTargets.length > 0" class="border-t border-line/40 pt-3.5">
         <label for="ping-target" class="mb-2 block text-xs text-slate-400">Prueba de conectividad (ping)</label>
         <div class="flex gap-2">
           <select
             id="ping-target"
             v-model="pingTarget"
             aria-label="Destino del ping"
-            class="min-h-11 min-w-0 flex-1 rounded-lg border border-slate-700 bg-panel2 px-2 text-sm text-slate-100"
+            class="min-h-11 min-w-0 flex-1 rounded-xl border border-line bg-panel2 px-2.5 text-sm text-slate-100"
           >
             <option v-for="target in pingTargets" :key="target.value" :value="target.value">{{ target.label }}</option>
           </select>
-          <button
-            type="button"
-            class="min-h-11 shrink-0 rounded-lg bg-accent px-4 text-sm font-semibold text-slate-900 active:opacity-80"
-            @click="runPing"
-          >
+          <button type="button" class="btn btn-primary shrink-0 px-4" @click="runPing">
+            <UiIcon name="play" :size="15" />
             Lanzar ping
           </button>
         </div>
-        <p class="mt-2 text-xs text-slate-400">
-          El ping solo tiene éxito si el paquete llega al destino y la respuesta puede volver.
+        <p class="mt-2 text-xs leading-snug text-slate-400">
+          El ping solo tiene éxito si el paquete llega al destino y la respuesta puede volver. Si falla, arriba verás un
+          truco para seguir investigando.
         </p>
       </div>
-      <p v-else-if="node && !isHostNode(node)" class="text-xs text-slate-400">
-        El ping se lanza desde equipos cliente (PC o servidor). Selecciona uno en la topología.
+      <p v-else-if="node && !isHostNode(node)" class="border-t border-line/40 pt-3 text-xs leading-snug text-slate-400">
+        El ping se lanza desde equipos cliente (PC o servidor). Selecciona uno en la topología para probar la conectividad
+        de extremo a extremo.
       </p>
     </div>
 
-    <div
-      v-else-if="tab === 'repair'"
-      role="tabpanel"
-      aria-label="Reparar"
-      class="space-y-3 rounded-xl border border-slate-700/60 bg-panel p-3"
-    >
+    <div v-else-if="tab === 'repair'" role="tabpanel" aria-label="Reparar" class="surface space-y-3 p-3.5">
       <div v-if="node && isSwitchNode(node)">
         <p class="mb-2 text-xs text-slate-400">Puerto del switch</p>
         <div class="flex flex-wrap gap-1.5">
@@ -190,16 +182,21 @@ function applySheet(repair: Repair): void {
             v-for="port in switchPorts"
             :key="port.id"
             type="button"
-            class="min-h-10 rounded-lg border px-2.5 font-mono text-xs"
+            class="min-h-11 rounded-xl border px-3 font-mono text-xs font-semibold transition-colors"
             :class="
               (portId ?? switchPorts[0]?.id) === port.id
                 ? 'border-accent bg-accent/15 text-accent'
-                : 'border-slate-700 bg-panel2 text-slate-300'
+                : 'border-line bg-panel2 text-slate-300'
             "
             :aria-pressed="(portId ?? switchPorts[0]?.id) === port.id"
             @click="portId = port.id"
           >
             {{ port.name }}
+            <span
+              class="ml-1 inline-block h-1.5 w-1.5 rounded-full align-middle"
+              :class="port.adminUp ? 'bg-ok' : 'bg-warn'"
+              aria-hidden="true"
+            ></span>
           </button>
         </div>
       </div>
@@ -209,33 +206,31 @@ function applySheet(repair: Repair): void {
           v-for="option in repairOptions"
           :key="option.key"
           type="button"
-          class="min-h-11 w-full rounded-lg border border-slate-700 bg-panel2 px-3 py-2 text-left active:border-accent"
+          class="surface-2 flex min-h-12 w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left transition-colors hover:border-accent/60 active:border-accent"
           @click="sheet = option.sheet"
         >
-          <span class="block text-sm text-slate-100">{{ option.label }}</span>
-          <span v-if="option.hint" class="block font-mono text-[11px] text-slate-400">{{ option.hint }}</span>
+          <span class="min-w-0">
+            <span class="block text-sm font-medium text-slate-100">{{ option.label }}</span>
+            <span v-if="option.hint" class="block font-mono text-[11px] text-slate-400">{{ option.hint }}</span>
+          </span>
+          <UiIcon name="chevron-right" :size="16" class="shrink-0 text-slate-500" />
         </button>
       </div>
 
       <button
         v-if="store.session?.canUndo"
         type="button"
-        class="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-slate-600 px-3 text-sm text-slate-200"
+        class="btn btn-ghost w-full"
         @click="store.undoRepair()"
       >
         <UiIcon name="undo" :size="16" /> Deshacer la última intervención
       </button>
-      <p class="text-xs text-slate-400">
+      <p class="text-xs leading-snug text-slate-400">
         Cada cambio aplicado cuenta como una intervención. Puedes cancelar antes de aplicar.
       </p>
     </div>
 
-    <div
-      v-else
-      role="tabpanel"
-      aria-label="Ticket"
-      class="rounded-xl border border-slate-700/60 bg-panel p-3"
-    >
+    <div v-else role="tabpanel" aria-label="Ticket" class="surface p-3.5">
       <TicketPanel />
     </div>
 

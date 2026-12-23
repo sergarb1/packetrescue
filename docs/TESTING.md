@@ -51,11 +51,12 @@ resueltas inicialmente, soluciones de referencia rotas e IPs mal formadas.
 Playwright usa `channel: 'chrome'` (Chrome instalado en el sistema; no descarga navegadores) y
 arranca `vite preview` en `http://localhost:4173/packetrescue/` con viewport Pixel 5.
 
-- `smoke.spec.ts`: resolver el ticket 101 (ping fallido → reparar gateway → ping correcto → cerrar →
-  estrellas y recarga con progreso), reparación incorrecta que no cierra el ticket y carga offline
-  con Service Worker activo.
-- `missions.spec.ts`: resolver los tickets 102 y 103 desde la interfaz, comprobando la consola y
-  sin desbordamiento horizontal. Guarda capturas de verificación en `test-results/`.
+- `smoke.spec.ts`: resolver el ticket 100 (ping fallido con interfaz desactivada → activar interfaz →
+  ping correcto → cerrar → estrellas y recarga con progreso), tarjeta de truco tras el fallo,
+  reparación incorrecta que no cierra el ticket y carga offline con Service Worker activo.
+- `missions.spec.ts`: resolver los tickets 102 y 103 desde la interfaz, selector de misiones con
+  filtros, modal de pistas y trucos, sin desbordamiento horizontal. Guarda capturas de verificación
+  en `test-results/` (inicio, misiones, juego 100, pistas, trucos y ticket 103).
 
 Las capturas y resultados de Playwright no se versionan (`test-results/`, `playwright-report/`).
 

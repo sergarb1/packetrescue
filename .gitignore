@@ -6,3 +6,7 @@ playwright-report
 test-results
 *.local
 .DS_Store
+
+.agents/
+.claude/
+skills-lock.json

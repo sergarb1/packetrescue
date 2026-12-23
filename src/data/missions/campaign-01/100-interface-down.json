@@ -1,0 +1,135 @@
+{
+  "schemaVersion": 1,
+  "id": "100",
+  "version": 1,
+  "title": "Interfaz desactivada",
+  "campaign": "campaign-01",
+  "sector": "Oficina básica",
+  "difficulty": 1,
+  "estimatedMinutes": 3,
+  "description": "El PC de Dirección no consigue comunicarse con nadie desde que se reinstaló el sistema. El cable de red está conectado y el resto de equipos de la oficina funcionan con normalidad.",
+  "context": "Empresa Gestoría Norte. La red de la oficina es 192.168.10.0/24. El PC de Dirección está conectado al switch SW-Oficina, junto al servidor de archivos y al router R-EDGE. Este es el primer ticket del turno: un buen momento para practicar el diagnóstico básico.",
+  "symptoms": [
+    "PC-Dirección no alcanza el servidor de archivos 192.168.10.10.",
+    "PC-Dirección tampoco responde al ping a su puerta de enlace 192.168.10.1.",
+    "El cable de red está bien conectado y el resto de equipos de la oficina tienen red."
+  ],
+  "objectives": [
+    "Conseguir que la interfaz de red de PC-Dirección esté activa.",
+    "Recuperar la conectividad IP con el servidor de archivos.",
+    "Recuperar el acceso a la puerta de enlace."
+  ],
+  "curriculum": {
+    "topics": ["Interfaz de red", "Estado administrativo", "Capa 1 y 2"],
+    "unitIds": ["05"],
+    "learningOutcomes": []
+  },
+  "resources": {
+    "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/05-switching"
+  },
+  "hints": [
+    "Empieza por el diagnóstico básico del equipo afectado: mira su configuración IP y fíjate en el estado de la interfaz.",
+    "Una interfaz en estado DOWN (administratively down) no envía ni recibe tramas, aunque el cable esté conectado. El sistema operativo puede apagarla por software.",
+    "Selecciona PC-Dirección, abre la pestaña Reparar y activa la interfaz eth0."
+  ],
+  "nodes": [
+    {
+      "kind": "pc",
+      "id": "pc1",
+      "name": "PC-Dirección",
+      "x": 60,
+      "y": 130,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": false,
+          "ip": "192.168.10.20",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.10.10"
+        }
+      ]
+    },
+    {
+      "kind": "switch",
+      "id": "sw1",
+      "name": "SW-Oficina",
+      "x": 180,
+      "y": 130,
+      "vlans": [{ "id": 1, "name": "DEFAULT" }],
+      "ports": [
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/2", "name": "Fa0/2", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/3", "name": "Fa0/3", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] }
+      ]
+    },
+    {
+      "kind": "server",
+      "id": "server1",
+      "name": "SRV-Archivos",
+      "x": 300,
+      "y": 66,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.10.10",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.10.10"
+        }
+      ],
+      "services": {
+        "dns": {
+          "enabled": true,
+          "records": [{ "name": "archivos.local", "type": "A", "ip": "192.168.10.10" }]
+        },
+        "web": { "enabled": true }
+      }
+    },
+    {
+      "kind": "router",
+      "id": "router1",
+      "name": "R-EDGE",
+      "x": 300,
+      "y": 194,
+      "interfaces": [
+        { "id": "G0/0", "name": "G0/0", "adminUp": true, "ip": "192.168.10.1", "prefix": 24, "subinterfaces": [] }
+      ],
+      "staticRoutes": []
+    }
+  ],
+  "links": [
+    { "id": "l1", "a": { "nodeId": "pc1", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/1" } },
+    { "id": "l2", "a": { "nodeId": "sw1", "interfaceId": "Fa0/2" }, "b": { "nodeId": "server1", "interfaceId": "eth0" } },
+    { "id": "l3", "a": { "nodeId": "sw1", "interfaceId": "Fa0/3" }, "b": { "nodeId": "router1", "interfaceId": "G0/0" } }
+  ],
+  "winConditions": {
+    "type": "all",
+    "conditions": [
+      { "type": "interfaceUp", "nodeId": "pc1", "interfaceId": "eth0" },
+      { "type": "icmpReachable", "source": "pc1", "target": "server1" },
+      { "type": "icmpReachable", "source": "pc1", "target": "router1" }
+    ]
+  },
+  "scoring": {
+    "threeStarsMaxMoves": 1,
+    "twoStarsMaxMoves": 3,
+    "hintPenalty": 1,
+    "xpBase": 60
+  },
+  "referenceSolution": [
+    { "type": "setAdmin", "nodeId": "pc1", "interfaceId": "eth0", "up": true }
+  ],
+  "debrief": {
+    "cause": "La interfaz de red eth0 de PC-Dirección estaba desactivada administrativamente (DOWN).",
+    "why": "Con la interfaz apagada por software, el equipo no envía ni recibe ninguna trama: ni siquiera puede preguntar por ARP a su puerta de enlace. Por eso fallaba todo, aunque el cable y el switch estuvieran bien.",
+    "concept": "Antes de buscar direcciones IP o rutas, comprueba el estado de la interfaz. Una interfaz administratively down no tiene enlace aunque esté conectada físicamente.",
+    "commonMistakes": [
+      "Cambiar la IP o la puerta de enlace cuando el problema es que la interfaz está apagada.",
+      "Dar por hecho que el cable está mal sin mirar el estado de la interfaz en el diagnóstico."
+    ]
+  }
+}

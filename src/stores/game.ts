@@ -154,9 +154,11 @@ export const useGameStore = defineStore('game', {
     isUnlocked(missionId: string): boolean {
       const idx = missionOrder.indexOf(missionId)
       if (idx < 0) return false
+      // La primera siempre está disponible; una misión completada se puede repetir;
+      // las demás se desbloquean al completar la inmediatamente anterior.
       if (idx === 0) return true
-      const prev = missionOrder[idx - 1]
-      return !!this.save.progress.completed[prev]
+      if (this.save.progress.completed[missionId]) return true
+      return !!this.save.progress.completed[missionOrder[idx - 1]]
     },
 
     goHome(): void {

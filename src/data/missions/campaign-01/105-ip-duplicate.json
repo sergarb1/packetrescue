@@ -1,0 +1,157 @@
+{
+  "schemaVersion": 1,
+  "id": "105",
+  "version": 1,
+  "title": "Dirección IP duplicada",
+  "campaign": "campaign-01",
+  "sector": "Oficina básica",
+  "difficulty": 2,
+  "estimatedMinutes": 6,
+  "description": "Desde que se instaló un equipo nuevo en Almacén, tanto el PC nuevo como el PC de Almacén sufren cortes. El diagnóstico muestra un conflicto de direcciones IP.",
+  "context": "Empresa Gestoría Norte. La red de la oficina es 192.168.10.0/24. El técnico que instaló PC-Nuevo copió la configuración del PC de Almacén, incluida su dirección IP.",
+  "symptoms": [
+    "PC-Almacén no puede comunicarse con el servidor: el ping muestra un conflicto de direcciones IP.",
+    "PC-Nuevo tiene exactamente la misma dirección IP configurada.",
+    "El resto de equipos de la oficina funciona con normalidad."
+  ],
+  "objectives": [
+    "Eliminar el conflicto de direcciones IP de la red.",
+    "Recuperar la conectividad de PC-Almacén y de PC-Nuevo con el servidor.",
+    "Recuperar la comunicación entre PC-Almacén y PC-Nuevo."
+  ],
+  "curriculum": {
+    "topics": ["IPv4", "Direcciones únicas", "Dominio de difusión", "ARP"],
+    "unitIds": ["04"],
+    "learningOutcomes": []
+  },
+  "resources": {
+    "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/04-direccionamiento-ip"
+  },
+  "hints": [
+    "Lee con calma el mensaje de error del ping: habla de un conflicto de direcciones IP entre dos equipos de la misma red.",
+    "Cada dispositivo necesita una dirección IP única dentro de su subred. Si dos equipos comparten IP, las respuestas ARP pueden llegar a cualquiera de los dos y la comunicación falla.",
+    "Selecciona PC-Nuevo y cámbiale la IP por otra dirección válida de 192.168.10.0/24 que no use ningún equipo (por ejemplo, la siguiente a la actual)."
+  ],
+  "nodes": [
+    {
+      "kind": "pc",
+      "id": "pc-almacen",
+      "name": "PC-Almacén",
+      "x": 48,
+      "y": 80,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.10.40",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.10.10"
+        }
+      ]
+    },
+    {
+      "kind": "pc",
+      "id": "pc-nuevo",
+      "name": "PC-Nuevo",
+      "x": 48,
+      "y": 188,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.10.40",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.10.10"
+        }
+      ]
+    },
+    {
+      "kind": "switch",
+      "id": "sw1",
+      "name": "SW-Oficina",
+      "x": 165,
+      "y": 134,
+      "vlans": [{ "id": 1, "name": "DEFAULT" }],
+      "ports": [
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/2", "name": "Fa0/2", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/3", "name": "Fa0/3", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/4", "name": "Fa0/4", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] }
+      ]
+    },
+    {
+      "kind": "server",
+      "id": "server1",
+      "name": "SRV-Archivos",
+      "x": 300,
+      "y": 80,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.10.10",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.10.10"
+        }
+      ],
+      "services": {
+        "dns": {
+          "enabled": true,
+          "records": [{ "name": "archivos.local", "type": "A", "ip": "192.168.10.10" }]
+        },
+        "web": { "enabled": true }
+      }
+    },
+    {
+      "kind": "router",
+      "id": "router1",
+      "name": "R-EDGE",
+      "x": 300,
+      "y": 188,
+      "interfaces": [
+        { "id": "G0/0", "name": "G0/0", "adminUp": true, "ip": "192.168.10.1", "prefix": 24, "subinterfaces": [] }
+      ],
+      "staticRoutes": []
+    }
+  ],
+  "links": [
+    { "id": "l1", "a": { "nodeId": "pc-almacen", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/1" } },
+    { "id": "l2", "a": { "nodeId": "pc-nuevo", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/2" } },
+    { "id": "l3", "a": { "nodeId": "sw1", "interfaceId": "Fa0/3" }, "b": { "nodeId": "server1", "interfaceId": "eth0" } },
+    { "id": "l4", "a": { "nodeId": "sw1", "interfaceId": "Fa0/4" }, "b": { "nodeId": "router1", "interfaceId": "G0/0" } }
+  ],
+  "winConditions": {
+    "type": "all",
+    "conditions": [
+      { "type": "noDuplicateAddresses" },
+      { "type": "icmpReachable", "source": "pc-almacen", "target": "server1" },
+      { "type": "icmpReachable", "source": "pc-nuevo", "target": "server1" },
+      { "type": "icmpReachable", "source": "pc-nuevo", "target": "pc-almacen" }
+    ]
+  },
+  "scoring": {
+    "threeStarsMaxMoves": 1,
+    "twoStarsMaxMoves": 3,
+    "hintPenalty": 1,
+    "xpBase": 110
+  },
+  "referenceSolution": [
+    { "type": "setIp", "nodeId": "pc-nuevo", "interfaceId": "eth0", "ip": "192.168.10.41" }
+  ],
+  "debrief": {
+    "cause": "PC-Nuevo se configuró con la misma dirección IP que PC-Almacén (192.168.10.40).",
+    "why": "Al compartir IP, cuando cualquiera de los dos pregunta por ARP quién tiene 192.168.10.40, puede recibir respuesta del otro o generar confusión en la tabla ARP. El motor detecta el conflicto en el dominio de difusión y hace fallar el ping.",
+    "concept": "Dentro de una misma subred, cada dirección IP debe ser única. Una IP duplicada rompe la comunicación de ambos equipos aunque el resto de la red funcione.",
+    "commonMistakes": [
+      "Cambiar la IP del PC-Almacén en lugar de la del equipo que se acaba de instalar.",
+      "Elegir una IP que ya usa el router, el servidor o la puerta de enlace.",
+      "Poner una dirección fuera de la subred o de red/difusión."
+    ]
+  }
+}

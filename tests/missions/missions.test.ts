@@ -34,13 +34,21 @@ function missionOf(entry: { raw: unknown }): Mission {
 
 /** Primera prueba de ping que falla en el estado inicial (sin cachés) para cada misión. */
 const initialFailingPings: Record<string, { source: string; target: string; code: string }> = {
+  '100': { source: 'pc1', target: '192.168.10.10', code: 'interfaceDown' },
   '101': { source: 'pc1', target: '192.168.20.10', code: 'arpNoReply' },
   '102': { source: 'pc-contabilidad', target: '192.168.2.10', code: 'gatewayOutsideSubnet' },
   '103': { source: 'pc-ventas', target: '192.168.30.10', code: 'arpNoReply' },
+  '104': { source: 'pc-tesoreria', target: 'intranet.local', code: 'dnsUnreachable' },
+  '105': { source: 'pc-almacen', target: '192.168.10.10', code: 'duplicateIp' },
+  '106': { source: 'pc-logistica', target: '192.168.10.10', code: 'arpNoReply' },
 }
 
 /** Reparaciones incorrectas que NO deben resolver la misión. */
 const wrongRepairs: Record<string, Repair[]> = {
+  '100': [
+    { type: 'setIp', nodeId: 'pc1', interfaceId: 'eth0', ip: '192.168.10.21' },
+    { type: 'setGateway', nodeId: 'pc1', interfaceId: 'eth0', gateway: '192.168.10.254' },
+  ],
   '101': [
     { type: 'setGateway', nodeId: 'pc1', interfaceId: 'eth0', gateway: '192.168.20.1' },
     { type: 'setIp', nodeId: 'pc1', interfaceId: 'eth0', ip: '192.168.10.26' },
@@ -56,11 +64,26 @@ const wrongRepairs: Record<string, Repair[]> = {
     { type: 'setAccessVlan', nodeId: 'sw1', interfaceId: 'Fa0/1', vlan: 20 },
     { type: 'setAdmin', nodeId: 'sw1', interfaceId: 'Fa0/3', up: false },
   ],
+  '104': [
+    { type: 'setDns', nodeId: 'pc-tesoreria', interfaceId: 'eth0', dns: '192.168.10.30' },
+    { type: 'setIp', nodeId: 'pc-tesoreria', interfaceId: 'eth0', ip: '192.168.10.31' },
+    { type: 'setDns', nodeId: 'pc-tesoreria', interfaceId: 'eth0', dns: '192.168.10.99' },
+  ],
+  '105': [
+    { type: 'setIp', nodeId: 'pc-nuevo', interfaceId: 'eth0', ip: '192.168.10.1' },
+    { type: 'setIp', nodeId: 'pc-nuevo', interfaceId: 'eth0', ip: '192.168.20.5' },
+    { type: 'setGateway', nodeId: 'pc-nuevo', interfaceId: 'eth0', gateway: '192.168.10.254' },
+  ],
+  '106': [
+    { type: 'setAdmin', nodeId: 'sw1', interfaceId: 'Fa0/1', up: false },
+    { type: 'setIp', nodeId: 'pc-logistica', interfaceId: 'eth0', ip: '192.168.10.51' },
+    { type: 'setAccessVlan', nodeId: 'sw1', interfaceId: 'Fa0/3', vlan: 1 },
+  ],
 }
 
 describe('Misiones: carga y validación', () => {
-  it('hay al menos 3 misiones en archivos JSON independientes', () => {
-    expect(files.length).toBeGreaterThanOrEqual(3)
+  it('hay al menos 7 misiones en archivos JSON independientes', () => {
+    expect(files.length).toBeGreaterThanOrEqual(7)
     expect(files.every((f) => f.endsWith('.json'))).toBe(true)
   })
 
@@ -165,7 +188,9 @@ describe('Validador de misiones', () => {
   })
 
   it('detecta una misión ya resuelta en el estado inicial', () => {
-    const raw = structuredClone(loaded[0].raw) as Record<string, unknown>
+    // Se usa la misión 101 (gateway incorrecto) para corregir su fallo y comprobar que el validador lo detecta
+    const gatewayEntry = loaded.find((entry) => (entry.raw as { id?: string }).id === '101') ?? loaded[0]
+    const raw = structuredClone(gatewayEntry.raw) as Record<string, unknown>
     const nodes = raw.nodes as Record<string, unknown>[]
     const pc = nodes.find((n) => n.kind === 'pc') as { interfaces: { gateway: string }[] }
     pc.interfaces[0].gateway = '192.168.10.1'

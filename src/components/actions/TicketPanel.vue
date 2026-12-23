@@ -23,19 +23,21 @@ function verify(): void {
 <template>
   <div v-if="mission && session" class="space-y-4">
     <section>
-      <h3 class="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-400">Ticket #{{ mission.id }}</h3>
+      <h3 class="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-accent">
+        <UiIcon name="ticket" :size="14" /> Ticket #{{ mission.id }}
+      </h3>
       <p class="text-sm leading-relaxed text-slate-200">{{ mission.description }}</p>
     </section>
 
-    <section>
-      <h3 class="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-400">Síntomas comunicados</h3>
+    <section class="border-t border-line/40 pt-3">
+      <h3 class="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Síntomas comunicados</h3>
       <ul class="list-disc space-y-1 pl-5 text-sm text-slate-300">
         <li v-for="symptom in mission.symptoms" :key="symptom">{{ symptom }}</li>
       </ul>
     </section>
 
-    <section>
-      <h3 class="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-400">Condiciones de cierre</h3>
+    <section class="border-t border-line/40 pt-3">
+      <h3 class="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Condiciones de cierre</h3>
       <ul v-if="evaluation" class="space-y-2">
         <li v-for="(leaf, index) in evaluation.leaves" :key="index" class="flex gap-2 text-sm">
           <UiIcon
@@ -53,28 +55,25 @@ function verify(): void {
       <ul v-else class="list-disc space-y-1 pl-5 text-sm text-slate-300">
         <li v-for="objective in mission.objectives" :key="objective">{{ objective }}</li>
       </ul>
-      <p class="mt-2 text-xs text-slate-400">
+      <p class="mt-2 text-xs leading-snug text-slate-400">
         La comprobación analiza el estado real de la red. No muestra la configuración correcta.
       </p>
     </section>
 
-    <section>
-      <h3 class="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-400">Historial de intervenciones</h3>
+    <section class="border-t border-line/40 pt-3">
+      <h3 class="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Historial de intervenciones</h3>
       <p v-if="session.history.length === 0" class="text-sm text-slate-400">Sin intervenciones todavía.</p>
       <ol v-else class="max-h-40 space-y-1 overflow-y-auto pr-1 text-xs text-slate-300">
         <li v-for="(entry, index) in session.history" :key="entry.id" class="flex gap-2">
-          <span class="shrink-0 text-slate-500">{{ index + 1 }}.</span>
+          <span class="shrink-0 font-mono text-slate-500">{{ index + 1 }}.</span>
           <span class="shrink-0 font-semibold text-slate-400">{{ kindLabels[entry.kind] }}:</span>
           <span class="min-w-0 break-words">{{ entry.label }}</span>
         </li>
       </ol>
     </section>
 
-    <button
-      type="button"
-      class="min-h-12 w-full rounded-xl bg-ok px-4 py-3 text-sm font-bold text-slate-900 active:opacity-80"
-      @click="verify"
-    >
+    <button type="button" class="btn w-full bg-ok py-3 text-sm font-bold text-slate-950" @click="verify">
+      <UiIcon name="check" :size="17" />
       Verificar y cerrar ticket
     </button>
   </div>

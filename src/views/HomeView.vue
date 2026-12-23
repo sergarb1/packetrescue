@@ -2,14 +2,16 @@
 import { computed, ref } from 'vue'
 import { useGameStore } from '@/stores/game'
 import { missionOrder } from '@/data/campaigns/campaigns'
+import TricksPanel from '@/components/guides/TricksPanel.vue'
 import UiIcon from '@/components/common/UiIcon.vue'
 
 const store = useGameStore()
 const showSettings = ref(false)
+const showGuide = ref(false)
 const confirmReset = ref(false)
 const importMessage = ref<string | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
-const version = '0.1.0'
+const version = '0.2.0'
 
 const totalMissions = missionOrder.length
 const allCompleted = computed(() => totalMissions > 0 && store.completedCount >= totalMissions)
@@ -68,145 +70,159 @@ const settingRows: { key: 'sound' | 'haptics' | 'animations'; label: string; des
 </script>
 
 <template>
-  <div class="safe-top mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pb-6 pt-8">
-    <header class="mb-6 text-center">
-      <div class="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl border border-accent/40 bg-panel">
-        <svg viewBox="0 0 48 48" class="h-11 w-11" aria-hidden="true">
-          <circle cx="24" cy="24" r="17" fill="none" stroke="#38bdf8" stroke-width="2" opacity="0.5" />
-          <path d="M24 31l-7-7 7-7 7 7z" fill="#38bdf8" />
-          <circle cx="24" cy="24" r="2.4" fill="#ffffff" />
-          <circle cx="41" cy="24" r="2.6" fill="#22c55e" />
-          <circle cx="7" cy="24" r="2.6" fill="#a78bfa" />
-        </svg>
+  <div class="app-bg safe-top mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pb-6 pt-7">
+    <header class="mb-5">
+      <div class="flex items-center gap-3">
+        <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-accent/35 bg-panel/80 shadow-[0_0_34px_-10px_rgba(52,217,195,0.7)]">
+          <svg viewBox="0 0 48 48" class="h-11 w-11" aria-hidden="true">
+            <path
+              d="M5 34h9l5-17 7 26 5-19h12"
+              fill="none"
+              stroke="#34d9c3"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              opacity="0.9"
+            />
+            <circle cx="5" cy="34" r="2.4" fill="#7dd3fc" />
+            <circle cx="19" cy="17" r="2.4" fill="#fbbf24" />
+            <circle cx="31" cy="42" r="2.2" fill="#c4b5fd" />
+            <circle cx="43" cy="24" r="2.6" fill="#4ade80" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <p class="font-display text-[11px] font-semibold tracking-[0.24em] text-accent">NETWORK OPERATIONS</p>
+          <h1 class="font-display text-[30px] font-bold leading-none tracking-tight text-slate-50">PACKET RESCUE</h1>
+        </div>
       </div>
-      <h1 class="text-2xl font-black tracking-[0.18em] text-slate-50">PACKET RESCUE</h1>
-      <p class="mt-1 text-xs uppercase tracking-[0.25em] text-accent">Network Operations Simulator</p>
+      <p class="mt-3 text-sm leading-snug text-slate-400">Recibe tickets reales, diagnostica la red y devuélvela al servicio.</p>
     </header>
 
-    <section class="mb-4 rounded-xl border border-slate-700/60 bg-panel p-4" aria-label="Progreso global">
-      <div class="mb-2 flex items-center justify-between text-sm">
-        <span class="text-slate-300">Progreso global</span>
-        <span class="font-mono text-accent">{{ store.completedCount }}/{{ totalMissions }} misiones</span>
-      </div>
-      <div class="h-2 overflow-hidden rounded-full bg-panel2">
-        <div class="h-full rounded-full bg-accent" :style="{ width: progressPercent + '%' }"></div>
-      </div>
-      <div class="mt-3 grid grid-cols-3 gap-2 text-center">
-        <div>
-          <p class="font-mono text-base text-warn">{{ store.totalStars }}/{{ store.maxStars }}</p>
-          <p class="text-[10px] uppercase tracking-wider text-slate-500">Estrellas</p>
+    <section class="surface mb-4 p-4" aria-label="Progreso global">
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Rango actual</p>
+          <p class="font-display text-xl font-semibold leading-tight text-slate-50">{{ store.rank.current.name }}</p>
+          <p class="mt-0.5 text-xs text-accent">
+            <template v-if="store.rank.next">Siguiente rango a {{ store.rank.next.minXp }} XP</template>
+            <template v-else>Rango máximo alcanzado</template>
+          </p>
         </div>
-        <div>
-          <p class="font-mono text-base text-accent">{{ store.save.progress.xp }}</p>
-          <p class="text-[10px] uppercase tracking-wider text-slate-500">XP</p>
-        </div>
-        <div>
-          <p class="font-mono text-base text-ok">{{ store.save.progress.streak }}</p>
-          <p class="text-[10px] uppercase tracking-wider text-slate-500">Racha</p>
+        <div class="shrink-0 text-right">
+          <p class="font-mono text-2xl font-bold leading-none text-warn">
+            {{ store.totalStars }}<span class="text-sm text-slate-500">/{{ store.maxStars }}</span>
+          </p>
+          <p class="mt-1 text-[11px] text-slate-400">estrellas</p>
         </div>
       </div>
-      <p class="mt-3 text-center text-xs text-slate-400">
-        Rango: <span class="font-semibold text-slate-200">{{ store.rank.current.name }}</span>
-        <span v-if="store.rank.next"> · siguiente rango a {{ store.rank.next.minXp }} XP</span>
-      </p>
+
+      <div class="mt-3 h-2 overflow-hidden rounded-full bg-panel2">
+        <div
+          class="h-full rounded-full bg-gradient-to-r from-accent to-accent2 transition-[width] duration-500"
+          :style="{ width: progressPercent + '%' }"
+        ></div>
+      </div>
+
+      <div class="mt-3 grid grid-cols-3 divide-x divide-line/70 text-center">
+        <div class="px-1">
+          <p class="font-mono text-sm font-semibold text-accent">{{ store.completedCount }}/{{ totalMissions }} misiones</p>
+          <p class="mt-0.5 text-[10px] text-slate-500">completadas</p>
+        </div>
+        <div class="px-1">
+          <p class="font-mono text-sm font-semibold text-slate-100">{{ store.save.progress.xp }} XP</p>
+          <p class="mt-0.5 text-[10px] text-slate-500">experiencia</p>
+        </div>
+        <div class="px-1">
+          <p class="font-mono text-sm font-semibold text-ok">{{ store.save.progress.streak }}</p>
+          <p class="mt-0.5 text-[10px] text-slate-500">racha</p>
+        </div>
+      </div>
     </section>
 
     <nav class="space-y-2.5" aria-label="Menú principal">
-      <button
-        type="button"
-        class="min-h-12 w-full rounded-xl bg-accent px-4 py-3 text-base font-bold text-slate-900 active:opacity-80"
-        @click="store.continueCampaign()"
-      >
+      <button type="button" class="btn btn-primary w-full py-3 text-base" @click="store.continueCampaign()">
+        <UiIcon name="play" :size="18" />
         {{ continueLabel }}
       </button>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" class="btn btn-ghost" @click="store.goCampaign()">
+          <UiIcon name="grid" :size="17" />
+          Elegir misión
+        </button>
+        <button type="button" class="btn btn-ghost" @click="showGuide = true">
+          <UiIcon name="guide" :size="17" />
+          Guía rápida
+        </button>
+      </div>
       <button
         type="button"
-        class="min-h-12 w-full rounded-xl border border-slate-700 bg-panel px-4 py-3 text-sm font-semibold text-slate-100 active:border-accent"
-        @click="store.goCampaign()"
-      >
-        Selección de misiones
-      </button>
-      <button
-        type="button"
-        class="min-h-12 w-full rounded-xl border border-slate-700 bg-panel px-4 py-3 text-sm font-semibold text-slate-100 active:border-accent"
+        class="btn btn-quiet w-full"
         :aria-expanded="showSettings"
+        aria-controls="home-settings"
         @click="showSettings = !showSettings"
       >
+        <UiIcon name="gear" :size="17" />
         Ajustes
       </button>
     </nav>
 
-    <section v-if="showSettings" class="mt-4 space-y-2.5 rounded-xl border border-slate-700/60 bg-panel p-4" aria-label="Ajustes">
-      <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Ajustes</h2>
-      <button
-        v-for="row in settingRows"
-        :key="row.key"
-        type="button"
-        role="switch"
-        :aria-checked="store.save.settings[row.key]"
-        class="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg border border-slate-700 bg-panel2 px-3 py-2 text-left"
-        @click="store.updateSetting(row.key, !store.save.settings[row.key])"
-      >
-        <span>
-          <span class="block text-sm text-slate-100">{{ row.label }}</span>
-          <span class="block text-[11px] text-slate-400">{{ row.description }}</span>
-        </span>
-        <span
-          class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold"
-          :class="store.save.settings[row.key] ? 'bg-ok/20 text-green-300' : 'bg-slate-700 text-slate-400'"
-        >
-          {{ store.save.settings[row.key] ? 'Activado' : 'Desactivado' }}
-        </span>
-      </button>
-
-      <div class="flex gap-2 pt-1">
+    <Transition name="fade">
+      <section v-if="showSettings" id="home-settings" class="surface mt-3 space-y-2 p-3" aria-label="Ajustes">
+        <h2 class="px-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Ajustes</h2>
         <button
+          v-for="row in settingRows"
+          :key="row.key"
           type="button"
-          class="min-h-11 flex-1 rounded-lg border border-slate-700 bg-panel2 px-3 text-xs text-slate-200"
-          @click="exportProgress"
+          role="switch"
+          :aria-checked="store.save.settings[row.key]"
+          class="surface-2 flex min-h-12 w-full items-center justify-between gap-3 px-3 py-2 text-left"
+          @click="store.updateSetting(row.key, !store.save.settings[row.key])"
         >
-          Exportar progreso
+          <span class="min-w-0">
+            <span class="block text-sm text-slate-100">{{ row.label }}</span>
+            <span class="block text-[11px] text-slate-400">{{ row.description }}</span>
+          </span>
+          <span
+            class="relative h-6 w-11 shrink-0 rounded-full transition-colors"
+            :class="store.save.settings[row.key] ? 'bg-accent' : 'bg-slate-700'"
+            aria-hidden="true"
+          >
+            <span
+              class="absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-[left]"
+              :class="store.save.settings[row.key] ? 'left-[1.4rem]' : 'left-0.5'"
+            ></span>
+          </span>
         </button>
-        <button
-          type="button"
-          class="min-h-11 flex-1 rounded-lg border border-slate-700 bg-panel2 px-3 text-xs text-slate-200"
-          @click="triggerImport"
-        >
-          Importar progreso
-        </button>
-        <input ref="fileInput" type="file" accept=".json,application/json" class="hidden" aria-hidden="true" @change="onFileChange" />
-      </div>
 
-      <div v-if="confirmReset" class="rounded-lg border border-err/50 bg-err/10 p-3 text-sm">
-        <p class="mb-2 text-red-100">¿Seguro? Se borrarán estrellas, XP, logros y misiones completadas.</p>
-        <div class="flex gap-2">
-          <button
-            type="button"
-            class="min-h-11 flex-1 rounded-lg bg-err px-3 text-sm font-semibold text-white"
-            @click="resetProgress"
-          >
-            Sí, borrar
+        <div class="flex gap-2 pt-1">
+          <button type="button" class="btn btn-ghost min-h-11 flex-1 px-2 text-xs" @click="exportProgress">
+            Exportar progreso
           </button>
-          <button
-            type="button"
-            class="min-h-11 flex-1 rounded-lg border border-slate-600 px-3 text-sm text-slate-200"
-            @click="confirmReset = false"
-          >
-            Cancelar
+          <button type="button" class="btn btn-ghost min-h-11 flex-1 px-2 text-xs" @click="triggerImport">
+            Importar progreso
           </button>
+          <input ref="fileInput" type="file" accept=".json,application/json" class="hidden" aria-hidden="true" @change="onFileChange" />
         </div>
-      </div>
-      <button
-        v-else
-        type="button"
-        class="min-h-11 w-full rounded-lg border border-err/40 px-3 text-xs text-red-300"
-        @click="confirmReset = true"
-      >
-        Restablecer progreso…
-      </button>
 
-      <p v-if="importMessage" class="text-xs text-slate-300" role="status">{{ importMessage }}</p>
-    </section>
+        <div v-if="confirmReset" class="rounded-xl border border-err/40 bg-err/10 p-3 text-sm">
+          <p class="mb-2 text-red-100">¿Seguro? Se borrarán estrellas, XP, logros y misiones completadas.</p>
+          <div class="flex gap-2">
+            <button type="button" class="btn btn-danger min-h-11 flex-1 px-3" @click="resetProgress">Sí, borrar</button>
+            <button type="button" class="btn btn-ghost min-h-11 flex-1 px-3" @click="confirmReset = false">Cancelar</button>
+          </div>
+        </div>
+        <button
+          v-else
+          type="button"
+          class="min-h-11 w-full rounded-xl border border-err/30 px-3 text-xs text-red-300"
+          @click="confirmReset = true"
+        >
+          Restablecer progreso…
+        </button>
+
+        <p v-if="importMessage" class="px-1 text-xs text-slate-300" role="status">{{ importMessage }}</p>
+      </section>
+    </Transition>
 
     <footer class="mt-auto pt-8 text-center text-[11px] text-slate-500">
       <p class="flex items-center justify-center gap-1.5">
@@ -215,5 +231,37 @@ const settingRows: { key: 'sound' | 'haptics' | 'animations'; label: string; des
       </p>
       <p class="mt-1">Versión {{ version }} · ApuntesRedes · Sin registro ni publicidad</p>
     </footer>
+
+    <Transition name="fade">
+      <div
+        v-if="showGuide"
+        class="fixed inset-0 z-40 flex items-end justify-center bg-black/70 sm:items-center"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="guide-title"
+        @click.self="showGuide = false"
+      >
+        <div class="flex max-h-[86dvh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl border border-line/70 bg-panel sm:rounded-2xl">
+          <div class="mx-auto mt-2 h-1 w-10 rounded-full bg-line2 sm:hidden"></div>
+          <header class="flex items-center justify-between gap-2 px-4 py-2.5">
+            <div class="min-w-0">
+              <h2 id="guide-title" class="font-display text-base font-semibold text-slate-50">Guía rápida del técnico</h2>
+              <p class="text-xs text-slate-400">Trucos y habilidades para resolver cualquier ticket</p>
+            </div>
+            <button
+              type="button"
+              class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-300 hover:bg-panel2"
+              aria-label="Cerrar guía"
+              @click="showGuide = false"
+            >
+              <UiIcon name="close" :size="20" />
+            </button>
+          </header>
+          <div class="min-h-0 flex-1 overflow-y-auto px-4 pb-5 pt-1">
+            <TricksPanel />
+          </div>
+        </div>
+      </div>
+    </Transition>
   </div>
 </template>
