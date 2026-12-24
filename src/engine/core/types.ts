@@ -1,4 +1,4 @@
-import type { MissionLink, MissionNode } from '../../schemas/mission'
+import type { MissionLink, MissionNode } from '../../schemas/mission-types'
 
 export interface SimulationEvent {
   id: string

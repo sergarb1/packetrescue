@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { isValidIpv4 } from '../engine/addressing/ipv4'
+import type { WinCondition } from './mission-types'
 
 /** Validadores base reutilizables */
 
@@ -160,16 +161,6 @@ export const repairSchema = z.discriminatedUnion('type', [
 /* Condiciones de victoria declarativas                                        */
 /* -------------------------------------------------------------------------- */
 
-export type WinCondition =
-  | { type: 'all'; conditions: WinCondition[] }
-  | { type: 'any'; conditions: WinCondition[] }
-  | { type: 'not'; condition: WinCondition }
-  | { type: 'icmpReachable'; source: string; target: string }
-  | { type: 'dnsResolves'; client: string; name: string; expectedIp?: string }
-  | { type: 'interfaceUp'; nodeId: string; interfaceId: string }
-  | { type: 'addressWithinSubnet'; nodeId: string; interfaceId: string }
-  | { type: 'noDuplicateAddresses' }
-
 export const winConditionSchema: z.ZodType<WinCondition> = z.lazy(() =>
   z.union([
     z.object({ type: z.literal('all'), conditions: z.array(winConditionSchema) }),
@@ -228,29 +219,21 @@ export const missionSchema = z.object({
   seed: z.number().int().optional(),
 })
 
-export type Mission = z.infer<typeof missionSchema>
-export type MissionNode = z.infer<typeof nodeSchema>
-export type PcNode = z.infer<typeof pcSchema>
-export type ServerNode = z.infer<typeof serverSchema>
-export type SwitchNode = z.infer<typeof switchSchema>
-export type RouterNode = z.infer<typeof routerSchema>
-export type HostNode = PcNode | ServerNode
-export type SwitchPort = z.infer<typeof switchPortSchema>
-export type RouterInterface = z.infer<typeof routerInterfaceSchema>
-export type Subinterface = z.infer<typeof subinterfaceSchema>
-export type StaticRoute = z.infer<typeof staticRouteSchema>
-export type HostInterface = z.infer<typeof hostInterfaceSchema>
-export type MissionLink = z.infer<typeof linkSchema>
-export type Repair = z.infer<typeof repairSchema>
-
-export function isHostNode(node: MissionNode): node is HostNode {
-  return node.kind === 'pc' || node.kind === 'server'
-}
-
-export function isRouterNode(node: MissionNode): node is RouterNode {
-  return node.kind === 'router'
-}
-
-export function isSwitchNode(node: MissionNode): node is SwitchNode {
-  return node.kind === 'switch'
-}
+export type {
+  Mission,
+  MissionNode,
+  PcNode,
+  ServerNode,
+  SwitchNode,
+  RouterNode,
+  HostNode,
+  SwitchPort,
+  RouterInterface,
+  Subinterface,
+  StaticRoute,
+  HostInterface,
+  MissionLink,
+  Repair,
+  WinCondition,
+} from './mission-types'
+export { isHostNode, isRouterNode, isSwitchNode } from './mission-types'

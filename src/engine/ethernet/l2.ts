@@ -1,4 +1,4 @@
-import { isHostNode, isRouterNode, isSwitchNode, type SwitchNode, type SwitchPort } from '../../schemas/mission'
+import { isHostNode, isRouterNode, isSwitchNode, type SwitchNode, type SwitchPort } from '../../schemas/mission-types'
 import { getNode, linksFromInterface, otherEnd } from '../core/state'
 import type { NetworkState } from '../core/types'
 

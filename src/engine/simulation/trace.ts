@@ -1,4 +1,4 @@
-import { isRouterNode, type RouterNode } from '../../schemas/mission'
+import { isRouterNode, type RouterNode } from '../../schemas/mission-types'
 import { isHostAddress, networkOf, sameSubnet, validateGateway } from '../addressing/ipv4'
 import { getNode, nodeName, type L3Unit } from '../core/state'
 import type { FailureInfo, HopKind } from '../core/types'

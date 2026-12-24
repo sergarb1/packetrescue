@@ -1,4 +1,4 @@
-import { isHostNode, type WinCondition } from '../../schemas/mission'
+import { isHostNode, type WinCondition } from '../../schemas/mission-types'
 import { isHostAddress, isValidIpv4 } from '../addressing/ipv4'
 import { allL3Units, freshState, getNode, hostUnit, nodeName, routerUnits } from '../core/state'
 import type { NetworkState } from '../core/types'

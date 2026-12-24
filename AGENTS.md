@@ -8,7 +8,8 @@ Antes de tocar código, lee este archivo, `README.md`, `docs/HANDOFF.md` y los d
 - **El motor (`src/engine`) no puede depender de Vue, Pinia ni del DOM.** Debe poder ejecutarse
   desde la interfaz, desde Vitest, desde Node (`tsx`) y en el futuro desde un editor o generador.
 - La interfaz representa el estado del motor; **nunca** decide si una operación de red funciona.
-- Las misiones son datos JSON validados con Zod. No se implementan condiciones del tipo
+- Las misiones son datos JSON validados con Zod en desarrollo (`validateMission`); el runtime del
+  navegador usa tipos y guardas sin Zod de `src/schemas/mission-types.ts` para no cargar Zod en el bundle. No se implementan condiciones del tipo
   `if (missionId === "101")` ni respuestas correctas asociadas a botones.
 - Las condiciones de victoria son predicados declarativos (`icmpReachable`, `dnsResolves`,
   `interfaceUp`, `addressWithinSubnet`, `noDuplicateAddresses`, `all`, `any`, `not`) que evalúa el motor.
@@ -62,7 +63,8 @@ npm run build
   verificada, deja `resources.apuntesUrl` vacío y anótalo.
 - Misiones actuales (campaña 1, orden de juego): **100** interfaz desactivada, **101** gateway
   incorrecto, **102** máscara incorrecta, **103** VLAN equivocada, **104** servidor DNS incorrecto,
-  **105** IP duplicada, **106** puerto del switch desactivado.
+  **105** IP duplicada, **106** puerto del switch desactivado, **107** dirección de red en el PC,
+  **108** el servidor no responde, **109** ruta estática ausente, **110** trunk sin VLAN permitida.
 - Desbloqueo (`store.isUnlocked`): la primera misión siempre está disponible; las completadas se
   pueden repetir; las demás se desbloquean al completar la anterior. No rompas partidas guardadas.
 - Los candidatos táctiles de reparación se generan en `src/engine/diagnostics/candidates.ts`; si
@@ -80,7 +82,8 @@ npm run build
   bordes). Los SVG y fondos usan variables (`--topo-*`, `--surface-*`, `--overlay`) con `style`,
   nunca colores hex fijos en componentes. Clases: `.surface`, `.surface-2`, `.console-bg`, `.overlay`,
   `.btn`, `.btn-primary`, `.btn-ghost`, `.btn-quiet`, `.btn-danger`, `.chip`, `.stub`, `.app-bg`,
-  `.grid-paper`. Usa estas clases y tokens antes de inventar estilos nuevos y comprueba ambos temas.
+  `.grid-paper`, `.lesson`. La paleta y los gradientes siguen la estética de SQLab
+  (`github.com/sergarb1/sqlab`). Usa estas clases y tokens antes de inventar estilos nuevos y comprueba ambos temas.
 - Tokens de color: `bg`, `bg2`, `panel`, `panel2`, `line`, `line2`, `accent`, `accent2`, `ok`, `err`,
   `warn`, `srv`, `console`; fuentes `font-sans`, `font-display` y `font-mono`.
 - En móvil las pestañas Diagnóstico/Reparar/Ticket apilan icono sobre texto (fila en `sm:`), el
@@ -90,7 +93,12 @@ npm run build
   (selector de misiones con filtros), `GameView` (topología, inspector, acciones, modal de
   pistas/trucos y botón fijo de cierre) y `ResultsView`.
 - Componentes compartidos: `TricksPanel.vue` (método en 5 pasos y habilidades) se usa en Inicio y
-  en el modal de ayuda del juego; `tipForFailure` (`src/utils/tips.ts`) alimenta la tarjeta «Truco».
+  en el modal de ayuda del juego; `tipForFailure` (`src/utils/tips.ts`) alimenta la tarjeta «Truco»;
+  `src/utils/lessons.ts` aporta la lección tras cada reparación (`lessonForRepair`), las tarjetas de
+  teoría (`theoryCards`), la «Pista exprés» (`starterTip`) y la pestaña Teoría del modal de ayuda.
+- Instalación PWA: `src/composables/useInstall.ts` captura `beforeinstallprompt` y expone el botón
+  «Instalar aplicación» de Inicio. El tema guardado se aplica antes de pintar con un script en
+  `index.html` (misma idea que SQLab). Iconos: 180, 192, 512 y maskable 512 (`npm run generate:icons`).
 - Iconos disponibles en `UiIcon.vue` (`IconName`): añade el icono ahí antes de usarlo.
 - Accesibilidad: `aria-label`, foco visible, texto alternativo de la topología, estados con icono
   y texto (no solo color), respeto a `prefers-reduced-motion` y escalado de texto.

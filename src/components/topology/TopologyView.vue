@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import type { MissionLink, MissionNode } from '@/schemas/mission'
-import { isHostNode, isRouterNode, isSwitchNode } from '@/schemas/mission'
+import type { MissionLink, MissionNode } from '@/schemas/mission-types'
+import { isHostNode, isRouterNode, isSwitchNode } from '@/schemas/mission-types'
 import type { SimulationHop } from '@/engine/core/types'
 
 const props = withDefaults(

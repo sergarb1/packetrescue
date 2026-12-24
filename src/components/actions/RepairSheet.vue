@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import type { Repair } from '@/schemas/mission'
+import type { Repair } from '@/schemas/mission-types'
 import type { SheetConfig } from '@/components/actions/repair-types'
 import UiIcon from '@/components/common/UiIcon.vue'
 

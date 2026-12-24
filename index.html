@@ -1,13 +1,39 @@
 <!doctype html>
-<html lang="es" data-theme="dark" style="color-scheme: dark">
+<html lang="es" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#07131f" />
+    <meta name="theme-color" id="theme-color" content="#070b14" />
     <meta name="description" content="Packet Rescue: Network Operations. Simulador educativo de resolución de incidencias en redes." />
+    <meta name="application-name" content="Packet Rescue" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Packet Rescue" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="./icons/icon-180.png" />
     <title>Packet Rescue: Network Operations</title>
+    <script>
+      /* Aplica el tema guardado antes de pintar para que no haya destello (como SQLab). */
+      (function () {
+        try {
+          var raw = localStorage.getItem('packet-rescue:save')
+          if (!raw) return
+          var data = JSON.parse(raw)
+          var theme = data && data.settings && data.settings.theme
+          if (theme === 'light') {
+            document.documentElement.dataset.theme = 'light'
+            document.documentElement.style.colorScheme = 'light'
+            var meta = document.querySelector('meta[name="theme-color"]')
+            if (meta) meta.setAttribute('content', '#f2f5fb')
+          } else {
+            document.documentElement.style.colorScheme = 'dark'
+          }
+        } catch (err) {
+          /* sin almacenamiento: se queda el tema oscuro por defecto */
+        }
+      })()
+    </script>
   </head>
   <body>
     <div id="app"></div>

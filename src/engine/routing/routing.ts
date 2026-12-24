@@ -1,7 +1,7 @@
 import { sameSubnet, networkOf } from '../addressing/ipv4'
 import { routerUnits, type L3Unit } from '../core/state'
 import type { NetworkState } from '../core/types'
-import type { RouterNode } from '../../schemas/mission'
+import type { RouterNode } from '../../schemas/mission-types'
 
 export interface RouteEntry {
   kind: 'connected' | 'static' | 'default'

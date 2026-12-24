@@ -4,14 +4,16 @@ import { useGameStore } from '@/stores/game'
 import { missionOrder } from '@/data/campaigns/campaigns'
 import TricksPanel from '@/components/guides/TricksPanel.vue'
 import UiIcon from '@/components/common/UiIcon.vue'
+import { useInstall } from '@/composables/useInstall'
 
 const store = useGameStore()
+const { canInstall, installApp } = useInstall()
 const showSettings = ref(false)
 const showGuide = ref(false)
 const confirmReset = ref(false)
 const importMessage = ref<string | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
-const version = '0.3.0'
+const version = '0.4.0'
 
 const totalMissions = missionOrder.length
 const allCompleted = computed(() => totalMissions > 0 && store.completedCount >= totalMissions)
@@ -144,6 +146,15 @@ const settingRows: { key: 'sound' | 'haptics' | 'animations'; label: string; des
         <UiIcon name="play" :size="18" />
         {{ continueLabel }}
       </button>
+      <button
+        v-if="canInstall"
+        type="button"
+        class="btn min-h-12 w-full border border-accent/50 bg-accent/10 py-3 text-accent"
+        @click="installApp"
+      >
+        <UiIcon name="download" :size="18" />
+        Instalar aplicación
+      </button>
       <div class="grid grid-cols-2 gap-2.5">
         <button type="button" class="btn btn-ghost min-h-12" @click="store.goCampaign()">
           <UiIcon name="grid" :size="17" />
@@ -260,6 +271,9 @@ const settingRows: { key: 'sound' | 'haptics' | 'animations'; label: string; des
         </button>
 
         <p v-if="importMessage" class="px-1 text-xs text-slate-300" role="status">{{ importMessage }}</p>
+        <p class="px-1 text-[11px] leading-snug text-slate-400">
+          En iPhone o iPad: toca Compartir y elige «Añadir a pantalla de inicio» para instalar la app.
+        </p>
       </section>
     </Transition>
 

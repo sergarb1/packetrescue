@@ -9,5 +9,5 @@ export function applyTheme(theme: ThemeName): void {
   root.dataset.theme = theme
   root.style.colorScheme = theme
   const meta = document.querySelector('meta[name="theme-color"]')
-  if (meta) meta.setAttribute('content', theme === 'light' ? '#eef3f9' : '#07131f')
+  if (meta) meta.setAttribute('content', theme === 'light' ? '#f2f5fb' : '#070b14')
 }

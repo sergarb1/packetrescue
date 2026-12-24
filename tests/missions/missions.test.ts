@@ -41,6 +41,10 @@ const initialFailingPings: Record<string, { source: string; target: string; code
   '104': { source: 'pc-tesoreria', target: 'intranet.local', code: 'dnsUnreachable' },
   '105': { source: 'pc-almacen', target: '192.168.10.10', code: 'duplicateIp' },
   '106': { source: 'pc-logistica', target: '192.168.10.10', code: 'arpNoReply' },
+  '107': { source: 'pc-admin', target: '192.168.10.10', code: 'invalidHostAddress' },
+  '108': { source: 'pc1', target: '192.168.10.10', code: 'arpNoReply' },
+  '109': { source: 'pc1', target: '192.168.20.10', code: 'noRoute' },
+  '110': { source: 'pc-ventas', target: '192.168.10.10', code: 'arpNoReply' },
 }
 
 /** Reparaciones incorrectas que NO deben resolver la misión. */
@@ -78,6 +82,26 @@ const wrongRepairs: Record<string, Repair[]> = {
     { type: 'setAdmin', nodeId: 'sw1', interfaceId: 'Fa0/1', up: false },
     { type: 'setIp', nodeId: 'pc-logistica', interfaceId: 'eth0', ip: '192.168.10.51' },
     { type: 'setAccessVlan', nodeId: 'sw1', interfaceId: 'Fa0/3', vlan: 1 },
+  ],
+  '107': [
+    { type: 'setIp', nodeId: 'pc-admin', interfaceId: 'eth0', ip: '192.168.10.10' },
+    { type: 'setIp', nodeId: 'pc-admin', interfaceId: 'eth0', ip: '192.168.10.255' },
+    { type: 'setGateway', nodeId: 'pc-admin', interfaceId: 'eth0', gateway: '192.168.10.254' },
+  ],
+  '108': [
+    { type: 'setIp', nodeId: 'pc1', interfaceId: 'eth0', ip: '192.168.10.21' },
+    { type: 'setDns', nodeId: 'pc1', interfaceId: 'eth0', dns: '192.168.10.1' },
+    { type: 'setAdmin', nodeId: 'pc1', interfaceId: 'eth0', up: false },
+  ],
+  '109': [
+    { type: 'addStaticRoute', nodeId: 'router1', network: '192.168.20.0', prefix: 24, nextHop: '10.10.10.6' },
+    { type: 'addStaticRoute', nodeId: 'router1', network: '192.168.30.0', prefix: 24, nextHop: '10.10.10.2' },
+    { type: 'removeStaticRoute', nodeId: 'router2', routeId: 's1' },
+  ],
+  '110': [
+    { type: 'setTrunkAllowed', nodeId: 'sw1', interfaceId: 'Fa0/24', allowedVlans: [20] },
+    { type: 'setPortMode', nodeId: 'sw1', interfaceId: 'Fa0/24', mode: 'access' },
+    { type: 'setAccessVlan', nodeId: 'sw1', interfaceId: 'Fa0/2', vlan: 10 },
   ],
 }
 

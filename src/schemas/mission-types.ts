@@ -1,0 +1,185 @@
+/**
+ * Tipos y guardas de misión sin dependencias (sin Zod).
+ * El código de la aplicación importa desde aquí para que el validador
+ * de esquemas no se incluya en el bundle del navegador.
+ */
+
+export interface HostInterface {
+  id: string
+  name: string
+  adminUp: boolean
+  ip: string
+  prefix: number
+  gateway: string
+  dns?: string
+}
+
+export interface DnsService {
+  enabled: boolean
+  records: { name: string; type: 'A'; ip: string }[]
+}
+
+export interface WebService {
+  enabled: boolean
+}
+
+export interface PcNode {
+  kind: 'pc'
+  id: string
+  name: string
+  x: number
+  y: number
+  interfaces: HostInterface[]
+}
+
+export interface ServerNode {
+  kind: 'server'
+  id: string
+  name: string
+  x: number
+  y: number
+  interfaces: HostInterface[]
+  services?: {
+    dns?: DnsService
+    web?: WebService
+  }
+}
+
+export interface SwitchPort {
+  id: string
+  name: string
+  adminUp: boolean
+  mode: 'access' | 'trunk'
+  accessVlan: number | null
+  allowedVlans: number[]
+  nativeVlan?: number
+}
+
+export interface SwitchNode {
+  kind: 'switch'
+  id: string
+  name: string
+  x: number
+  y: number
+  vlans: { id: number; name: string }[]
+  ports: SwitchPort[]
+}
+
+export interface Subinterface {
+  id: string
+  name: string
+  vlanId: number
+  adminUp: boolean
+  ip: string
+  prefix: number
+}
+
+export interface RouterInterface {
+  id: string
+  name: string
+  adminUp: boolean
+  ip: string | null
+  prefix: number | null
+  subinterfaces: Subinterface[]
+}
+
+export interface StaticRoute {
+  id: string
+  network: string
+  prefix: number
+  nextHop: string
+}
+
+export interface RouterNode {
+  kind: 'router'
+  id: string
+  name: string
+  x: number
+  y: number
+  interfaces: RouterInterface[]
+  staticRoutes: StaticRoute[]
+}
+
+export type MissionNode = PcNode | ServerNode | SwitchNode | RouterNode
+export type HostNode = PcNode | ServerNode
+
+export interface MissionLink {
+  id: string
+  a: { nodeId: string; interfaceId: string }
+  b: { nodeId: string; interfaceId: string }
+}
+
+export type Repair =
+  | { type: 'setIp'; nodeId: string; interfaceId: string; ip: string }
+  | { type: 'setPrefix'; nodeId: string; interfaceId: string; prefix: number }
+  | { type: 'setGateway'; nodeId: string; interfaceId: string; gateway: string }
+  | { type: 'setDns'; nodeId: string; interfaceId: string; dns: string }
+  | { type: 'setAdmin'; nodeId: string; interfaceId: string; up: boolean }
+  | { type: 'setAccessVlan'; nodeId: string; interfaceId: string; vlan: number }
+  | { type: 'setPortMode'; nodeId: string; interfaceId: string; mode: 'access' | 'trunk' }
+  | { type: 'setTrunkAllowed'; nodeId: string; interfaceId: string; allowedVlans: number[] }
+  | { type: 'addStaticRoute'; nodeId: string; network: string; prefix: number; nextHop: string }
+  | { type: 'removeStaticRoute'; nodeId: string; routeId: string }
+
+export type WinCondition =
+  | { type: 'all'; conditions: WinCondition[] }
+  | { type: 'any'; conditions: WinCondition[] }
+  | { type: 'not'; condition: WinCondition }
+  | { type: 'icmpReachable'; source: string; target: string }
+  | { type: 'dnsResolves'; client: string; name: string; expectedIp?: string }
+  | { type: 'interfaceUp'; nodeId: string; interfaceId: string }
+  | { type: 'addressWithinSubnet'; nodeId: string; interfaceId: string }
+  | { type: 'noDuplicateAddresses' }
+
+export interface Mission {
+  schemaVersion: 1
+  id: string
+  version: number
+  title: string
+  campaign: string
+  sector: string
+  difficulty: number
+  estimatedMinutes: number
+  description: string
+  context: string
+  symptoms: string[]
+  objectives: string[]
+  curriculum: {
+    topics: string[]
+    unitIds: string[]
+    learningOutcomes: string[]
+  }
+  resources: {
+    apuntesUrl: string
+  }
+  hints: [string, string, string]
+  nodes: MissionNode[]
+  links: MissionLink[]
+  winConditions: WinCondition
+  scoring: {
+    threeStarsMaxMoves: number
+    twoStarsMaxMoves: number
+    hintPenalty: number
+    xpBase: number
+  }
+  referenceSolution: Repair[]
+  debrief: {
+    cause: string
+    why: string
+    concept: string
+    commonMistakes: string[]
+  }
+  seed?: number
+}
+
+export function isHostNode(node: MissionNode): node is HostNode {
+  return node.kind === 'pc' || node.kind === 'server'
+}
+
+export function isRouterNode(node: MissionNode): node is RouterNode {
+  return node.kind === 'router'
+}
+
+export function isSwitchNode(node: MissionNode): node is SwitchNode {
+  return node.kind === 'switch'
+}

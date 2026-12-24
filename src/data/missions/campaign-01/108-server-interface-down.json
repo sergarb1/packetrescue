@@ -1,0 +1,136 @@
+{
+  "schemaVersion": 1,
+  "id": "108",
+  "version": 1,
+  "title": "El servidor no responde",
+  "campaign": "campaign-01",
+  "sector": "Primeros pasos",
+  "difficulty": 1,
+  "estimatedMinutes": 4,
+  "description": "Nadie en la oficina puede acceder al servidor de archivos ni a la intranet. Los PCs tienen red entre ellos y llegan al router, pero el servidor no responde a ningún ping.",
+  "context": "Empresa Gestoría Norte. El servidor SRV-Archivos (192.168.10.10) está conectado al switch SW-Oficina y aloja el servicio DNS con el registro archivos.local. Tras una actualización, el servidor dejó de responder en la red.",
+  "symptoms": [
+    "PC-Recepción no alcanza SRV-Archivos 192.168.10.10.",
+    "PC-Recepción sí llega a su puerta de enlace 192.168.10.1.",
+    "El cable del servidor está conectado y su configuración IP parecía correcta."
+  ],
+  "objectives": [
+    "Conseguir que la interfaz de red de SRV-Archivos esté activa.",
+    "Recuperar la conectividad IP con el servidor de archivos.",
+    "Recuperar la resolución del nombre archivos.local."
+  ],
+  "curriculum": {
+    "topics": ["Interfaz de red", "Estado administrativo", "Capa 1 y 2"],
+    "unitIds": ["05"],
+    "learningOutcomes": []
+  },
+  "resources": {
+    "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/05-switching"
+  },
+  "hints": [
+    "El PC afectado llega al router, así que su red local funciona. El problema está en el otro extremo: revisa el propio servidor.",
+    "Un servidor también tiene interfaz de red y puede estar desactivada administrativamente. Aunque el cable esté conectado, no responde a ARP.",
+    "Selecciona SRV-Archivos, abre la pestaña Reparar y activa su interfaz eth0."
+  ],
+  "nodes": [
+    {
+      "kind": "pc",
+      "id": "pc1",
+      "name": "PC-Recepción",
+      "x": 60,
+      "y": 130,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.10.20",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.10.10"
+        }
+      ]
+    },
+    {
+      "kind": "switch",
+      "id": "sw1",
+      "name": "SW-Oficina",
+      "x": 180,
+      "y": 130,
+      "vlans": [{ "id": 1, "name": "DEFAULT" }],
+      "ports": [
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/2", "name": "Fa0/2", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/3", "name": "Fa0/3", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] }
+      ]
+    },
+    {
+      "kind": "server",
+      "id": "server1",
+      "name": "SRV-Archivos",
+      "x": 300,
+      "y": 66,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": false,
+          "ip": "192.168.10.10",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.10.10"
+        }
+      ],
+      "services": {
+        "dns": {
+          "enabled": true,
+          "records": [{ "name": "archivos.local", "type": "A", "ip": "192.168.10.10" }]
+        },
+        "web": { "enabled": true }
+      }
+    },
+    {
+      "kind": "router",
+      "id": "router1",
+      "name": "R-EDGE",
+      "x": 300,
+      "y": 194,
+      "interfaces": [
+        { "id": "G0/0", "name": "G0/0", "adminUp": true, "ip": "192.168.10.1", "prefix": 24, "subinterfaces": [] }
+      ],
+      "staticRoutes": []
+    }
+  ],
+  "links": [
+    { "id": "l1", "a": { "nodeId": "pc1", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/1" } },
+    { "id": "l2", "a": { "nodeId": "sw1", "interfaceId": "Fa0/2" }, "b": { "nodeId": "server1", "interfaceId": "eth0" } },
+    { "id": "l3", "a": { "nodeId": "sw1", "interfaceId": "Fa0/3" }, "b": { "nodeId": "router1", "interfaceId": "G0/0" } }
+  ],
+  "winConditions": {
+    "type": "all",
+    "conditions": [
+      { "type": "interfaceUp", "nodeId": "server1", "interfaceId": "eth0" },
+      { "type": "icmpReachable", "source": "pc1", "target": "server1" },
+      { "type": "dnsResolves", "client": "pc1", "name": "archivos.local", "expectedIp": "192.168.10.10" }
+    ]
+  },
+  "scoring": {
+    "threeStarsMaxMoves": 1,
+    "twoStarsMaxMoves": 3,
+    "hintPenalty": 1,
+    "xpBase": 90
+  },
+  "referenceSolution": [
+    { "type": "setAdmin", "nodeId": "server1", "interfaceId": "eth0", "up": true }
+  ],
+  "debrief": {
+    "cause": "La interfaz eth0 de SRV-Archivos estaba desactivada administrativamente, así que el servidor no respondía a ARP ni ofrecía DNS.",
+    "why": "PC-Recepción llegaba al router porque su enlace y su puerta de enlace funcionaban. Sin embargo, al preguntar por ARP quién tenía 192.168.10.10, el servidor no contestaba porque su interfaz estaba apagada. El DNS también dejaba de responder.",
+    "concept": "Antes de cambiar IPs o rutas, comprueba el estado administrativo de la interfaz del equipo afectado, aunque sea un servidor y el cable esté conectado.",
+    "commonMistakes": [
+      "Cambiar la IP del PC o del servidor cuando la interfaz del servidor está apagada.",
+      "Pensar que el switch está mal porque el PC sí llega al router.",
+      "Tocar la configuración DNS del cliente cuando el servidor entero está caído."
+    ]
+  }
+}

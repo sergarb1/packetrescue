@@ -9,7 +9,7 @@ import { formatPingOutput, runDiagnostic } from '@/engine/diagnostics/diagnostic
 import { evaluateWinConditions, type LeafResult, type WinEvaluation } from '@/engine/validation/winConditions'
 import { buildFeedback } from '@/engine/scoring/feedback'
 import { computeStars, computeXp, rankForXp, type Rank, type Stars } from '@/engine/scoring/scoring'
-import { isHostNode, type Mission, type MissionLink, type MissionNode, type Repair } from '@/schemas/mission'
+import { isHostNode, type Mission, type MissionLink, type MissionNode, type Repair } from '@/schemas/mission-types'
 import {
   defaultSave,
   clearSave,
@@ -23,6 +23,7 @@ import {
 import { setSoundEnabled, sfx } from '@/services/audio/sound'
 import { setHapticsEnabled, vibrate } from '@/services/haptics/haptics'
 import { applyTheme } from '@/services/theme/theme'
+import { lessonForRepair } from '@/utils/lessons'
 
 export type ViewName = 'home' | 'campaign' | 'game' | 'results'
 
@@ -57,6 +58,7 @@ export interface GameSession {
   diagnosticsCount: number
   feedback: string | null
   feedbackKind: 'info' | 'warn'
+  feedbackLesson: string | null
   lastPing: { target: string; result: SimulationResult } | null
   pingToken: number
   canUndo: boolean
@@ -203,6 +205,7 @@ export const useGameStore = defineStore('game', {
         diagnosticsCount: 0,
         feedback: null,
         feedbackKind: 'info',
+        feedbackLesson: null,
         lastPing: null,
         pingToken: 0,
         canUndo: false,
@@ -328,6 +331,7 @@ export const useGameStore = defineStore('game', {
       // Siempre se muestra el cambio realizado; si hay una regla de feedback, se muestra esa
       this.session.feedback = feedback ?? outcome.message
       this.session.feedbackKind = broken.length > 0 ? 'warn' : 'info'
+      this.session.feedbackLesson = lessonForRepair(repair)
       sfx.apply()
       vibrate(15)
       return outcome
@@ -346,6 +350,7 @@ export const useGameStore = defineStore('game', {
       this.pushHistory('undo', 'Última intervención deshecha')
       this.session.feedback = 'Se ha restaurado la configuración anterior.'
       this.session.feedbackKind = 'info'
+      this.session.feedbackLesson = null
       sfx.select()
     },
 
@@ -369,6 +374,7 @@ export const useGameStore = defineStore('game', {
           ? `Todavía no se cumplen todos los objetivos: ${pending[0].label.toLowerCase()}.`
           : 'Todavía no se cumplen todos los objetivos.'
         this.session.feedbackKind = 'warn'
+        this.session.feedbackLesson = null
         sfx.error()
         vibrate([20, 40, 20])
         return evaluation
@@ -443,6 +449,7 @@ export const useGameStore = defineStore('game', {
     dismissFeedback(): void {
       if (!this.session) return
       this.session.feedback = null
+      this.session.feedbackLesson = null
     },
   },
 })

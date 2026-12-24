@@ -1,0 +1,136 @@
+{
+  "schemaVersion": 1,
+  "id": "107",
+  "version": 1,
+  "title": "Dirección de red en el PC",
+  "campaign": "campaign-01",
+  "sector": "Primeros pasos",
+  "difficulty": 1,
+  "estimatedMinutes": 3,
+  "description": "El PC de Administración no consigue comunicarse con nadie de la oficina. La interfaz está activa, el cable está bien y la puerta de enlace es correcta, pero el equipo no responde.",
+  "context": "Empresa Gestoría Norte. La red de la oficina es 192.168.10.0/24. El router R-EDGE tiene la dirección 192.168.10.1 y el servidor SRV-Archivos la 192.168.10.10. Alguien configuró a mano la IP del PC de Administración y dejó un valor que no es de host.",
+  "symptoms": [
+    "PC-Administración no alcanza el servidor SRV-Archivos 192.168.10.10.",
+    "Tampoco responde al ping a su puerta de enlace 192.168.10.1.",
+    "La interfaz aparece activa (UP) y el cable está conectado."
+  ],
+  "objectives": [
+    "Conseguir que PC-Administración tenga una dirección IP de host válida.",
+    "Recuperar la conectividad con el servidor de archivos.",
+    "Recuperar el acceso a la puerta de enlace."
+  ],
+  "curriculum": {
+    "topics": ["IPv4", "Dirección de red", "Dirección de difusión", "Máscara de subred"],
+    "unitIds": ["04"],
+    "learningOutcomes": []
+  },
+  "resources": {
+    "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/04-direccionamiento-ip"
+  },
+  "hints": [
+    "El cable y la interfaz están bien, así que no pierdas tiempo en la capa 1. Mira con calma la dirección IP que tiene configurada el PC.",
+    "Dentro de una subred, la primera dirección (la de red) y la última (la de difusión) no se pueden asignar a un equipo. Un host debe usar una dirección intermedia.",
+    "PC-Administración tiene 192.168.10.0/24, que es la dirección de red. Cámbiale la IP por una dirección de host libre, como 192.168.10.20."
+  ],
+  "nodes": [
+    {
+      "kind": "pc",
+      "id": "pc-admin",
+      "name": "PC-Administración",
+      "x": 60,
+      "y": 130,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.10.0",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.10.10"
+        }
+      ]
+    },
+    {
+      "kind": "switch",
+      "id": "sw1",
+      "name": "SW-Oficina",
+      "x": 180,
+      "y": 130,
+      "vlans": [{ "id": 1, "name": "DEFAULT" }],
+      "ports": [
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/2", "name": "Fa0/2", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/3", "name": "Fa0/3", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] }
+      ]
+    },
+    {
+      "kind": "server",
+      "id": "server1",
+      "name": "SRV-Archivos",
+      "x": 300,
+      "y": 66,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.10.10",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.10.10"
+        }
+      ],
+      "services": {
+        "dns": {
+          "enabled": true,
+          "records": [{ "name": "archivos.local", "type": "A", "ip": "192.168.10.10" }]
+        },
+        "web": { "enabled": true }
+      }
+    },
+    {
+      "kind": "router",
+      "id": "router1",
+      "name": "R-EDGE",
+      "x": 300,
+      "y": 194,
+      "interfaces": [
+        { "id": "G0/0", "name": "G0/0", "adminUp": true, "ip": "192.168.10.1", "prefix": 24, "subinterfaces": [] }
+      ],
+      "staticRoutes": []
+    }
+  ],
+  "links": [
+    { "id": "l1", "a": { "nodeId": "pc-admin", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/1" } },
+    { "id": "l2", "a": { "nodeId": "sw1", "interfaceId": "Fa0/2" }, "b": { "nodeId": "server1", "interfaceId": "eth0" } },
+    { "id": "l3", "a": { "nodeId": "sw1", "interfaceId": "Fa0/3" }, "b": { "nodeId": "router1", "interfaceId": "G0/0" } }
+  ],
+  "winConditions": {
+    "type": "all",
+    "conditions": [
+      { "type": "interfaceUp", "nodeId": "pc-admin", "interfaceId": "eth0" },
+      { "type": "icmpReachable", "source": "pc-admin", "target": "server1" },
+      { "type": "icmpReachable", "source": "pc-admin", "target": "router1" }
+    ]
+  },
+  "scoring": {
+    "threeStarsMaxMoves": 1,
+    "twoStarsMaxMoves": 3,
+    "hintPenalty": 1,
+    "xpBase": 70
+  },
+  "referenceSolution": [
+    { "type": "setIp", "nodeId": "pc-admin", "interfaceId": "eth0", "ip": "192.168.10.20" }
+  ],
+  "debrief": {
+    "cause": "PC-Administración tenía asignada la dirección 192.168.10.0/24, que es la dirección de red de su subred, no una dirección de host.",
+    "why": "El motor comprueba que la IP del equipo sea una dirección de host válida. Al ser la dirección de red, el PC ni siquiera puede enviar la petición ARP para su puerta de enlace, así que falla cualquier comunicación.",
+    "concept": "En IPv4, la dirección de red y la de difusión identifican a toda la subred y no se pueden asignar a un equipo. Los hosts usan las direcciones intermedias.",
+    "commonMistakes": [
+      "Confundir la dirección de red con una dirección de host válida.",
+      "Cambiar la puerta de enlace o la máscara cuando el problema es la propia IP.",
+      "Elegir otra dirección que ya usa otro equipo de la red."
+    ]
+  }
+}

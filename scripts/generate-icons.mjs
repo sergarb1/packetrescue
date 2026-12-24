@@ -65,14 +65,15 @@ function mix(a, b, t) {
   ]
 }
 
-function drawIcon(size) {
+function drawIcon(size, contentScale = 1) {
   const buf = Buffer.alloc(size * size * 4)
   const c = size / 2
-  const ringR = size * 0.33
+  const k = contentScale
+  const ringR = size * 0.33 * k
   const ringW = size * 0.03
-  const satR = size * 0.05
-  const dia = size * 0.17
-  const core = size * 0.07
+  const satR = size * 0.05 * k
+  const dia = size * 0.17 * k
+  const core = size * 0.07 * k
   const satellites = [
     [0, OK],
     [Math.PI, SRV],
@@ -120,9 +121,16 @@ function drawIcon(size) {
 
 const outDir = join(process.cwd(), 'public', 'icons')
 mkdirSync(outDir, { recursive: true })
-for (const size of [192, 512]) {
-  const png = encodePng(size, size, drawIcon(size))
-  const target = join(outDir, `icon-${size}.png`)
+const icons = [
+  { size: 180, file: 'icon-180.png', scale: 1 },
+  { size: 192, file: 'icon-192.png', scale: 1 },
+  { size: 512, file: 'icon-512.png', scale: 1 },
+  // Maskable: el contenido queda dentro de la zona segura central (80 %).
+  { size: 512, file: 'icon-maskable-512.png', scale: 0.72 },
+]
+for (const icon of icons) {
+  const png = encodePng(icon.size, icon.size, drawIcon(icon.size, icon.scale))
+  const target = join(outDir, icon.file)
   writeFileSync(target, png)
   console.log(`Generado ${target} (${png.length} bytes)`)
 }

@@ -1,36 +1,37 @@
-import { z } from 'zod'
+/**
+ * Persistencia local del progreso. La validación se hace a mano para no
+ * cargar Zod en el bundle del navegador (Zod solo se usa en los scripts de
+ * validación de misiones).
+ */
 
-const missionProgressSchema = z.object({
-  stars: z.number().int().min(1).max(3),
-  bestMoves: z.number().int().min(0),
-  bestXp: z.number().int().min(0),
-  attempts: z.number().int().min(0),
-  completedAt: z.string(),
-})
+export type ThemeName = 'dark' | 'light'
 
-const settingsSchema = z.object({
-  sound: z.boolean(),
-  haptics: z.boolean(),
-  animations: z.boolean(),
-  // Los guardados antiguos no tienen tema: se cargan en oscuro.
-  theme: z.enum(['dark', 'light']).default('dark'),
-})
+export interface MissionProgress {
+  stars: 1 | 2 | 3
+  bestMoves: number
+  bestXp: number
+  attempts: number
+  completedAt: string
+}
 
-export const saveSchema = z.object({
-  version: z.literal(1),
-  progress: z.object({
-    completed: z.record(z.string(), missionProgressSchema),
-    xp: z.number().int().min(0),
-    lastMissionId: z.string().nullable(),
-    streak: z.number().int().min(0),
-    bestStreak: z.number().int().min(0),
-  }),
-  settings: settingsSchema,
-})
+export interface Settings {
+  sound: boolean
+  haptics: boolean
+  animations: boolean
+  theme: ThemeName
+}
 
-export type SaveData = z.infer<typeof saveSchema>
-export type Settings = z.infer<typeof settingsSchema>
-export type MissionProgress = z.infer<typeof missionProgressSchema>
+export interface SaveData {
+  version: 1
+  progress: {
+    completed: Record<string, MissionProgress>
+    xp: number
+    lastMissionId: string | null
+    streak: number
+    bestStreak: number
+  }
+  settings: Settings
+}
 
 const STORAGE_KEY = 'packet-rescue:save'
 
@@ -52,15 +53,66 @@ export function defaultSave(): SaveData {
   }
 }
 
-/** Carga el guardado local validándolo con Zod. Si está corrupto o no existe, devuelve el estado inicial. */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isNonNegativeInt(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0
+}
+
+function parseMissionProgress(value: unknown): MissionProgress | null {
+  if (!isRecord(value)) return null
+  const { stars, bestMoves, bestXp, attempts, completedAt } = value
+  if (stars !== 1 && stars !== 2 && stars !== 3) return null
+  if (!isNonNegativeInt(bestMoves) || !isNonNegativeInt(bestXp) || !isNonNegativeInt(attempts)) return null
+  if (typeof completedAt !== 'string') return null
+  return { stars, bestMoves, bestXp, attempts, completedAt }
+}
+
+/** Valida y normaliza un guardado. Devuelve null si la estructura no es válida. */
+export function parseSaveData(value: unknown): SaveData | null {
+  if (!isRecord(value) || value.version !== 1) return null
+  const progressRaw = value.progress
+  const settingsRaw = value.settings
+  if (!isRecord(progressRaw) || !isRecord(settingsRaw)) return null
+  if (!isNonNegativeInt(progressRaw.xp)) return null
+  if (!isNonNegativeInt(progressRaw.streak) || !isNonNegativeInt(progressRaw.bestStreak)) return null
+  if (progressRaw.lastMissionId !== null && typeof progressRaw.lastMissionId !== 'string') return null
+  if (!isRecord(progressRaw.completed)) return null
+
+  const completed: Record<string, MissionProgress> = {}
+  for (const [id, entry] of Object.entries(progressRaw.completed)) {
+    const progress = parseMissionProgress(entry)
+    if (!progress) return null
+    completed[id] = progress
+  }
+
+  const { sound, haptics, animations, theme } = settingsRaw
+  if (typeof sound !== 'boolean' || typeof haptics !== 'boolean' || typeof animations !== 'boolean') return null
+  // Los guardados antiguos no tienen tema: se cargan en oscuro.
+  if (theme !== undefined && theme !== 'dark' && theme !== 'light') return null
+
+  return {
+    version: 1,
+    progress: {
+      completed,
+      xp: progressRaw.xp,
+      lastMissionId: (progressRaw.lastMissionId as string | null),
+      streak: progressRaw.streak,
+      bestStreak: progressRaw.bestStreak,
+    },
+    settings: { sound, haptics, animations, theme: (theme as ThemeName | undefined) ?? 'dark' },
+  }
+}
+
+/** Carga el guardado local. Si está corrupto o no existe, devuelve el estado inicial. */
 export function loadSave(): SaveData {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return defaultSave()
     const parsed: unknown = JSON.parse(raw)
-    const result = saveSchema.safeParse(parsed)
-    if (result.success) return result.data
-    return defaultSave()
+    return parseSaveData(parsed) ?? defaultSave()
   } catch {
     return defaultSave()
   }
@@ -90,8 +142,7 @@ export function serializeProgress(data: SaveData): string {
 export function parseProgress(text: string): SaveData | null {
   try {
     const parsed: unknown = JSON.parse(text)
-    const result = saveSchema.safeParse(parsed)
-    return result.success ? result.data : null
+    return parseSaveData(parsed)
   } catch {
     return null
   }

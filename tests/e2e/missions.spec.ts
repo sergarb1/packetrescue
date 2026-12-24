@@ -90,7 +90,7 @@ test('ticket 103: VLAN equivocada se resuelve asignando Fa0/3 a la VLAN 20', asy
 test('selector de misiones y capturas de verificación visual', async ({ page }) => {
   await seedProgress(page, { completed: { '100': done(60), '101': done(120), '102': done(130) } })
   await page.goto('./')
-  await expect(page.getByText('3/7 misiones')).toBeVisible()
+  await expect(page.getByText('3/11 misiones')).toBeVisible()
   await page.screenshot({ path: 'test-results/verificacion-inicio.png', fullPage: false })
 
   await page.getByRole('button', { name: 'Elegir misión' }).click()
@@ -118,9 +118,40 @@ test('selector de misiones y capturas de verificación visual', async ({ page })
   await dialog.getByRole('tab', { name: 'Trucos' }).click()
   await expect(dialog.getByText('Método en 5 pasos')).toBeVisible()
   await page.screenshot({ path: 'test-results/verificacion-trucos.png', fullPage: false })
+  await dialog.getByRole('tab', { name: 'Teoría' }).click()
+  await expect(dialog.getByText('Pista exprés (no resta estrellas)')).toBeVisible()
+  await expect(dialog.getByText('Interfaz de red')).toBeVisible()
+  await page.screenshot({ path: 'test-results/verificacion-teoria.png', fullPage: false })
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   expect(overflow).toBeLessThanOrEqual(1)
+})
+
+test('ticket 107: dirección de red en el PC se resuelve cambiando la IP', async ({ page }) => {
+  const completed: Record<string, ReturnType<typeof done>> = {}
+  for (const id of ['100', '101', '102', '103', '104', '105', '106']) completed[id] = done(100)
+  await seedProgress(page, { completed })
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Continuar campaña' }).click()
+  await expect(page.getByText('Ticket #107')).toBeVisible()
+
+  await page.getByLabel('Destino del ping').selectOption('192.168.10.10')
+  await page.getByRole('button', { name: 'Lanzar ping' }).click()
+  await expect(page.getByLabel('Salida de consola del dispositivo seleccionado')).toContainText('no es una dirección de host válida')
+
+  await page.getByRole('tab', { name: 'Reparar' }).click()
+  await page.getByRole('button', { name: /Cambiar dirección IP/ }).click()
+  const sheet = page.getByRole('dialog')
+  await sheet.getByRole('button', { name: '192.168.10.20', exact: true }).click()
+  await sheet.getByRole('button', { name: 'Aplicar cambio' }).click()
+  await expect(page.getByText('Mov. 1')).toBeVisible()
+  await expect(page.getByText('Lección:', { exact: false })).toBeVisible()
+
+  await page.getByRole('tab', { name: 'Ticket' }).click()
+  await expect(page.getByText('Teoría rápida')).toBeVisible()
+  await page.getByRole('button', { name: 'Verificar y cerrar ticket' }).click()
+  await expect(page.getByRole('heading', { name: '¡Ticket resuelto!' })).toBeVisible()
+  await expect(page.getByText('Ticket #107 · Dirección de red en el PC')).toBeVisible()
 })
 
 test('tema claro y oscuro: se cambia desde Inicio y se recuerda', async ({ page }) => {

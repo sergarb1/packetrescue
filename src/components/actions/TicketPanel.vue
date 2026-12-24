@@ -2,11 +2,14 @@
 import { computed } from 'vue'
 import { useGameStore } from '@/stores/game'
 import UiIcon from '@/components/common/UiIcon.vue'
+import { starterTip, theoryCards } from '@/utils/lessons'
 
 const store = useGameStore()
 const mission = computed(() => store.currentMission)
 const session = computed(() => store.session)
 const evaluation = computed(() => session.value?.lastEvaluation ?? null)
+const theory = computed(() => (mission.value ? theoryCards(mission.value.curriculum.topics).slice(0, 2) : []))
+const quickTip = computed(() => (mission.value ? starterTip(mission.value.curriculum.topics) : ''))
 
 const kindLabels: Record<string, string> = {
   diagnostic: 'Diagnóstico',
@@ -24,6 +27,19 @@ const kindLabels: Record<string, string> = {
         <UiIcon name="ticket" :size="14" /> Ticket #{{ mission.id }}
       </h3>
       <p class="text-sm leading-relaxed text-slate-200">{{ mission.description }}</p>
+    </section>
+
+    <section class="rounded-xl border border-accent/30 bg-accent/5 p-3">
+      <h3 class="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-accent">
+        <UiIcon name="guide" :size="14" /> Teoría rápida
+      </h3>
+      <p class="text-xs leading-snug text-slate-300">
+        <span class="font-semibold text-slate-100">Pista exprés:</span> {{ quickTip }}
+      </p>
+      <div v-for="card in theory" :key="card.title" class="mt-2.5 border-t border-line/40 pt-2.5">
+        <p class="text-xs font-semibold text-slate-100">{{ card.title }}</p>
+        <p class="mt-0.5 text-xs leading-relaxed text-slate-300">{{ card.text }}</p>
+      </div>
     </section>
 
     <section class="border-t border-line/40 pt-3">

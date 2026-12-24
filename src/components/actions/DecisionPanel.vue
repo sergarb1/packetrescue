@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useGameStore } from '@/stores/game'
 import { getDiagnosticOptions } from '@/engine/diagnostics/diagnostics'
-import { isHostNode, isSwitchNode, type Repair } from '@/schemas/mission'
+import { isHostNode, isSwitchNode, type Repair } from '@/schemas/mission-types'
 import { buildRepairOptions } from '@/utils/repairOptions'
 import type { SheetConfig } from '@/components/actions/repair-types'
 import RepairSheet from '@/components/actions/RepairSheet.vue'

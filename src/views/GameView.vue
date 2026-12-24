@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useGameStore } from '@/stores/game'
 import { computeStars } from '@/engine/scoring/scoring'
 import { tipForFailure } from '@/utils/tips'
+import { starterTip, theoryCards } from '@/utils/lessons'
 import TopologyView from '@/components/topology/TopologyView.vue'
 import InspectorPanel from '@/components/inspector/InspectorPanel.vue'
 import DecisionPanel from '@/components/actions/DecisionPanel.vue'
@@ -13,7 +14,7 @@ const store = useGameStore()
 const topology = ref<InstanceType<typeof TopologyView> | null>(null)
 const speed = ref(1)
 const showHints = ref(false)
-const hintTab = ref<'hints' | 'tricks'>('hints')
+const hintTab = ref<'hints' | 'tricks' | 'theory'>('hints')
 const caption = ref<string | null>(null)
 const captionTone = ref<'ok' | 'err' | 'info'>('info')
 
@@ -22,6 +23,8 @@ const session = computed(() => store.session)
 const hops = computed(() => session.value?.lastPing?.result.hops ?? [])
 const playToken = computed(() => session.value?.pingToken ?? 0)
 const tip = computed(() => tipForFailure(session.value?.lastPing?.result.failure))
+const theory = computed(() => (mission.value ? theoryCards(mission.value.curriculum.topics) : []))
+const quickTip = computed(() => (mission.value ? starterTip(mission.value.curriculum.topics) : ''))
 
 const potentialStars = computed(() => {
   if (!mission.value || !session.value) return 3
@@ -44,7 +47,7 @@ watch(
   },
 )
 
-function openHints(tab: 'hints' | 'tricks' = 'hints'): void {
+function openHints(tab: 'hints' | 'tricks' | 'theory' = 'hints'): void {
   hintTab.value = tab
   showHints.value = true
 }
@@ -131,7 +134,12 @@ function onFinished(): void {
           "
           role="status"
         >
-          <p class="min-w-0 flex-1 leading-snug">{{ session.feedback }}</p>
+          <div class="min-w-0 flex-1">
+            <p class="leading-snug">{{ session.feedback }}</p>
+            <div v-if="session.feedbackLesson" class="lesson mt-2 text-slate-200">
+              <span class="font-semibold text-accent">Lección:</span> {{ session.feedbackLesson }}
+            </div>
+          </div>
           <button
             type="button"
             class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-300"
@@ -266,7 +274,7 @@ function onFinished(): void {
             </button>
           </header>
 
-          <div class="mx-4 mb-3 grid grid-cols-2 gap-1 rounded-xl border border-line/50 bg-bg2/70 p-1" role="tablist" aria-label="Pistas y trucos">
+          <div class="mx-4 mb-3 grid grid-cols-3 gap-1 rounded-xl border border-line/50 bg-bg2/70 p-1" role="tablist" aria-label="Pistas, trucos y teoría">
             <button
               type="button"
               role="tab"
@@ -286,6 +294,16 @@ function onFinished(): void {
               @click="hintTab = 'tricks'"
             >
               <UiIcon name="spark" :size="16" /> Trucos
+            </button>
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="hintTab === 'theory'"
+              class="flex min-h-11 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold transition-colors"
+              :class="hintTab === 'theory' ? 'bg-accent text-slate-950' : 'text-slate-300'"
+              @click="hintTab = 'theory'"
+            >
+              <UiIcon name="guide" :size="16" /> Teoría
             </button>
           </div>
 
@@ -330,7 +348,24 @@ function onFinished(): void {
               </p>
               <p v-else class="mt-2 text-sm text-slate-400">Ya has visto todas las pistas de este ticket.</p>
             </template>
-            <TricksPanel v-else />
+            <TricksPanel v-else-if="hintTab === 'tricks'" />
+            <div v-else class="space-y-3">
+              <div class="rounded-xl border border-accent/35 bg-accent/10 p-3">
+                <p class="mb-1 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-accent">
+                  <UiIcon name="spark" :size="13" /> Pista exprés (no resta estrellas)
+                </p>
+                <p class="text-sm leading-relaxed text-slate-200">{{ quickTip }}</p>
+              </div>
+              <article v-for="card in theory" :key="card.title" class="surface-2 p-3">
+                <h3 class="mb-1 flex items-center gap-1.5 text-sm font-semibold text-slate-100">
+                  <UiIcon name="guide" :size="15" class="text-accent" /> {{ card.title }}
+                </h3>
+                <p class="text-sm leading-relaxed text-slate-300">{{ card.text }}</p>
+              </article>
+              <p class="text-xs leading-snug text-slate-400">
+                Al aplicar cada reparación verás una lección corta que explica la idea de red que has practicado.
+              </p>
+            </div>
           </div>
         </div>
       </div>

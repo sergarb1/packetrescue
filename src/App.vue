@@ -1,15 +1,19 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { defineAsyncComponent, onMounted } from 'vue'
 import { useGameStore } from '@/stores/game'
+import { initInstall } from '@/composables/useInstall'
 import HomeView from '@/views/HomeView.vue'
-import CampaignView from '@/views/CampaignView.vue'
-import GameView from '@/views/GameView.vue'
-import ResultsView from '@/views/ResultsView.vue'
+
+// Las vistas que no son la pantalla inicial se cargan bajo demanda.
+const CampaignView = defineAsyncComponent(() => import('@/views/CampaignView.vue'))
+const GameView = defineAsyncComponent(() => import('@/views/GameView.vue'))
+const ResultsView = defineAsyncComponent(() => import('@/views/ResultsView.vue'))
 
 const store = useGameStore()
 
 onMounted(() => {
   store.init()
+  initInstall()
 })
 </script>
 

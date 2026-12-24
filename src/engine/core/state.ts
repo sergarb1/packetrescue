@@ -1,5 +1,5 @@
-import type { MissionLink, MissionNode, RouterNode } from '../../schemas/mission'
-import { isHostNode, isRouterNode, isSwitchNode } from '../../schemas/mission'
+import type { MissionLink, MissionNode, RouterNode } from '../../schemas/mission-types'
+import { isHostNode, isRouterNode, isSwitchNode } from '../../schemas/mission-types'
 import type { NetworkState, RuntimeState } from './types'
 
 export function emptyRuntime(): RuntimeState {

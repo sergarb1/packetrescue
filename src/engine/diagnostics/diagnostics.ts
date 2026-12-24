@@ -1,9 +1,9 @@
-import { isHostNode, isRouterNode, isSwitchNode, type MissionNode } from '../../schemas/mission'
+import { isHostNode, isRouterNode, isSwitchNode, type MissionNode } from '../../schemas/mission-types'
 import { parse as parseIp } from '../addressing/ipv4-extra'
 import { getNode, hostUnit, routerUnits, unitKey } from '../core/state'
 import type { NetworkState, SimulationResult } from '../core/types'
 import { listRoutes } from '../routing/routing'
-import type { RouterNode, SwitchNode } from '../../schemas/mission'
+import type { RouterNode, SwitchNode } from '../../schemas/mission-types'
 
 export interface DiagnosticOption {
   id: string

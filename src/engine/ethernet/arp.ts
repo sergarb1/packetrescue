@@ -1,4 +1,4 @@
-import { isHostNode, isRouterNode } from '../../schemas/mission'
+import { isHostNode, isRouterNode } from '../../schemas/mission-types'
 import { findUnitsByIp, getNode, nodeName, unitKey, type L3Unit } from '../core/state'
 import type { HopKind } from '../core/types'
 import { deliverFrame, type L2Recipient, type PathStep } from './l2'

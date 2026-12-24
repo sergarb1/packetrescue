@@ -15,8 +15,8 @@ export const campaigns: Campaign[] = [
     id: 'campaign-01',
     title: 'Campaña 1 · Oficina básica',
     sector: 'Oficina',
-    description: 'Interfaces, direccionamiento IPv4, máscaras, puerta de enlace, IP duplicada, VLAN de acceso y resolución DNS.',
-    missionIds: ['100', '101', '102', '103', '104', '105', '106'],
+    description: 'Interfaces, direccionamiento IPv4, máscaras, puerta de enlace, IP duplicada, VLAN de acceso, DNS, rutas estáticas y trunks.',
+    missionIds: ['100', '101', '102', '103', '104', '105', '106', '107', '108', '109', '110'],
   },
 ]
 

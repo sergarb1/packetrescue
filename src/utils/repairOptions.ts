@@ -1,4 +1,4 @@
-import { isHostNode, isRouterNode, isSwitchNode, type MissionNode } from '@/schemas/mission'
+import { isHostNode, isRouterNode, isSwitchNode, type MissionNode } from '@/schemas/mission-types'
 import type { NetworkState } from '@/engine/core/types'
 import { allL3Units } from '@/engine/core/state'
 import { intToIpv4, ipv4ToInt, isValidIpv4, subnetInfo } from '@/engine/addressing/ipv4'

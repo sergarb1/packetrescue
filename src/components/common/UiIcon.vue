@@ -24,6 +24,7 @@ export type IconName =
   | 'spark'
   | 'sun'
   | 'moon'
+  | 'download'
   | 'device-pc'
   | 'device-switch'
   | 'device-router'
@@ -126,6 +127,9 @@ withDefaults(defineProps<{ name: IconName; size?: number }>(), { size: 20 })
     </template>
     <template v-else-if="name === 'moon'">
       <path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z" />
+    </template>
+    <template v-else-if="name === 'download'">
+      <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />
     </template>
     <template v-else-if="name === 'device-pc'">
       <rect x="3" y="4" width="18" height="12" rx="1.5" />

@@ -1,5 +1,5 @@
 import { isValidIpv4 } from '../addressing/ipv4'
-import { isHostNode } from '../../schemas/mission'
+import { isHostNode } from '../../schemas/mission-types'
 import { deliverFrame } from '../ethernet/l2'
 import { findUnitsByIp, getNode, hostUnit, nodeName, type L3Unit } from '../core/state'
 import type { FailureInfo, NetworkState, SimulationResult } from '../core/types'

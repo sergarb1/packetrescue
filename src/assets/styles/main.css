@@ -1,19 +1,19 @@
 @import "tailwindcss";
 
 @theme {
-  --color-bg: #07131f;
-  --color-bg2: #0a1b2b;
-  --color-panel: #0e2132;
-  --color-panel2: #15324a;
-  --color-line: #21415c;
-  --color-line2: #2f5a7c;
-  --color-accent: #34d9c3;
-  --color-accent2: #7dd3fc;
-  --color-ok: #4ade80;
-  --color-err: #fb7185;
-  --color-warn: #fbbf24;
-  --color-srv: #c4b5fd;
-  --color-console: #060f18;
+  --color-bg: #070b14;
+  --color-bg2: #0a1220;
+  --color-panel: #0d1626;
+  --color-panel2: #111e33;
+  --color-line: #223350;
+  --color-line2: #34496e;
+  --color-accent: #3ee9c4;
+  --color-accent2: #8b9dff;
+  --color-ok: #57e39b;
+  --color-err: #ff7a95;
+  --color-warn: #ffc46b;
+  --color-srv: #b7a6ff;
+  --color-console: #070c17;
   --font-sans: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-display: "Bahnschrift", "DIN Alternate", "Roboto Condensed", "Arial Narrow", "Segoe UI", sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
@@ -29,19 +29,19 @@
  */
 :root[data-theme="light"] {
   color-scheme: light;
-  --color-bg: #eef3f9;
-  --color-bg2: #e2ebf4;
+  --color-bg: #f2f5fb;
+  --color-bg2: #e8eef8;
   --color-panel: #ffffff;
-  --color-panel2: #e6eef6;
-  --color-line: #c3d3e3;
-  --color-line2: #9fb8cd;
-  --color-accent: #0b7a6d;
-  --color-accent2: #0369a1;
-  --color-ok: #15803d;
-  --color-err: #be123c;
-  --color-warn: #b45309;
-  --color-srv: #6d28d9;
-  --color-console: #f6f9fc;
+  --color-panel2: #eef2f9;
+  --color-line: #d3dcea;
+  --color-line2: #b3c2d9;
+  --color-accent: #0f9b85;
+  --color-accent2: #5b6ee0;
+  --color-ok: #15855a;
+  --color-err: #cf3555;
+  --color-warn: #a4700f;
+  --color-srv: #5b6ee0;
+  --color-console: #f8fafd;
   --color-slate-50: #0b1a26;
   --color-slate-100: #122736;
   --color-slate-200: #1d3446;
@@ -67,58 +67,62 @@
 
 :root {
   /* Colores de la topología (se usan con style="fill: var(...)" en el SVG). */
-  --topo-pc-fill: #11304a;
-  --topo-pc-stroke: #6aa9d4;
-  --topo-sw-fill: #0c2a3a;
-  --topo-sw-stroke: #34d9c3;
-  --topo-rt-fill: #102a4a;
-  --topo-rt-stroke: #7dd3fc;
-  --topo-sv-fill: #231d47;
+  --topo-pc-fill: #10233d;
+  --topo-pc-stroke: #7aa7d8;
+  --topo-sw-fill: #0c2430;
+  --topo-sw-stroke: #3ee9c4;
+  --topo-rt-fill: #111f3d;
+  --topo-rt-stroke: #8fa6ff;
+  --topo-sv-fill: #1e1b45;
   --topo-sv-stroke: #b9a6f7;
-  --topo-icon: #e8f2fc;
-  --topo-label: #d6e6f5;
-  --topo-label-halo: #0a1b2b;
-  --topo-link: #3e7196;
-  --topo-link-down: #fb7185;
-  --topo-led-ring: #07131f;
+  --topo-icon: #e8eefc;
+  --topo-label: #d6e2f8;
+  --topo-label-halo: #0a1220;
+  --topo-link: #35507a;
+  --topo-link-down: #ff7a95;
+  --topo-led-ring: #070b14;
   --overlay: rgba(0, 0, 0, 0.7);
+  --btn-primary-bg: linear-gradient(180deg, #5ff3d3, #34d3b0);
+  --btn-primary-ink: #04241f;
   --app-bg-image:
-    radial-gradient(700px 380px at 12% -8%, rgba(52, 217, 195, 0.16), transparent 62%),
-    radial-gradient(600px 320px at 105% 6%, rgba(125, 211, 252, 0.1), transparent 60%),
-    linear-gradient(180deg, #081724 0%, #07131f 55%, #06101a 100%);
-  --grid-line: rgba(47, 90, 124, 0.22);
-  --surface-bg: linear-gradient(180deg, rgba(21, 50, 74, 0.55), rgba(14, 33, 50, 0.94));
-  --surface-border: rgba(47, 90, 124, 0.5);
-  --surface2-bg: rgba(21, 50, 74, 0.6);
-  --surface2-border: rgba(47, 90, 124, 0.4);
-  --ghost-bg: rgba(14, 33, 50, 0.78);
+    radial-gradient(900px 500px at 15% -10%, rgba(62, 233, 196, 0.1), transparent 60%),
+    radial-gradient(800px 500px at 95% 0%, rgba(139, 157, 255, 0.12), transparent 55%),
+    #070b14;
+  --grid-line: rgba(62, 233, 196, 0.09);
+  --surface-bg: linear-gradient(180deg, #0d1626, #0a1220);
+  --surface-border: rgba(34, 51, 80, 0.9);
+  --surface2-bg: rgba(17, 30, 51, 0.9);
+  --surface2-border: rgba(34, 51, 80, 0.75);
+  --ghost-bg: rgba(13, 22, 38, 0.86);
 }
 
 :root[data-theme="light"] {
   --topo-pc-fill: #dbeafe;
   --topo-pc-stroke: #2f6f9f;
   --topo-sw-fill: #d5f3ef;
-  --topo-sw-stroke: #0b7a6d;
-  --topo-rt-fill: #dbeafe;
-  --topo-rt-stroke: #1d6fa5;
+  --topo-sw-stroke: #0f9b85;
+  --topo-rt-fill: #e0e5ff;
+  --topo-rt-stroke: #5b6ee0;
   --topo-sv-fill: #ede9fe;
   --topo-sv-stroke: #6d28d9;
-  --topo-icon: #12324a;
-  --topo-label: #0b1a26;
-  --topo-label-halo: #f4f8fc;
-  --topo-link: #5a86a8;
-  --topo-link-down: #be123c;
+  --topo-icon: #12243a;
+  --topo-label: #0f1a2b;
+  --topo-label-halo: #f2f5fb;
+  --topo-link: #6f86aa;
+  --topo-link-down: #cf3555;
   --topo-led-ring: #ffffff;
-  --overlay: rgba(15, 35, 52, 0.42);
+  --overlay: rgba(15, 26, 43, 0.36);
+  --btn-primary-bg: linear-gradient(180deg, #14b89c, #0f9b85);
+  --btn-primary-ink: #ffffff;
   --app-bg-image:
-    radial-gradient(700px 380px at 12% -8%, rgba(11, 122, 109, 0.1), transparent 62%),
-    radial-gradient(600px 320px at 105% 6%, rgba(3, 105, 161, 0.08), transparent 60%),
-    linear-gradient(180deg, #f5f9fc 0%, #eef3f9 55%, #e6eef6 100%);
-  --grid-line: rgba(80, 120, 160, 0.16);
-  --surface-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(240, 246, 252, 0.96));
-  --surface-border: rgba(150, 175, 200, 0.6);
-  --surface2-bg: rgba(230, 239, 247, 0.9);
-  --surface2-border: rgba(150, 175, 200, 0.55);
+    radial-gradient(900px 500px at 15% -10%, rgba(15, 155, 133, 0.1), transparent 60%),
+    radial-gradient(800px 500px at 95% 0%, rgba(91, 110, 224, 0.1), transparent 55%),
+    #f2f5fb;
+  --grid-line: rgba(91, 110, 224, 0.08);
+  --surface-bg: #ffffff;
+  --surface-border: #d3dcea;
+  --surface2-bg: #eef2f9;
+  --surface2-border: #d3dcea;
   --ghost-bg: rgba(255, 255, 255, 0.88);
 }
 
@@ -220,9 +224,9 @@
   }
 
   .btn-primary {
-    background: linear-gradient(180deg, #4ee7d2, #2cc7b2);
-    color: #04211d;
-    box-shadow: 0 8px 20px -10px rgba(52, 217, 195, 0.7);
+    background: var(--btn-primary-bg);
+    color: var(--btn-primary-ink);
+    box-shadow: 0 8px 20px -12px var(--color-accent);
   }
 
   .btn-ghost {
@@ -249,6 +253,16 @@
     font-size: 0.6875rem;
     font-weight: 600;
     line-height: 1.3;
+  }
+
+  /* Lección corta que acompaña al resultado de una reparación (estilo SQLab). */
+  .lesson {
+    border-radius: 0.65rem;
+    border-left: 2px solid var(--color-accent);
+    background: color-mix(in srgb, var(--color-accent) 8%, transparent);
+    padding: 0.5rem 0.75rem;
+    font-size: 0.8125rem;
+    line-height: 1.45;
   }
 
   /* Talón de ticket del selector de misiones. */

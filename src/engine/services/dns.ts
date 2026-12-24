@@ -1,4 +1,4 @@
-import { isHostNode } from '../../schemas/mission'
+import { isHostNode } from '../../schemas/mission-types'
 import { hostUnit, getNode, nodeName } from '../core/state'
 import type { FailureInfo } from '../core/types'
 import { pushEvent, type TraceContext } from '../simulation/context'

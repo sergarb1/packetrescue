@@ -1,4 +1,4 @@
-import type { Repair } from '@/schemas/mission'
+import type { Repair } from '@/schemas/mission-types'
 
 export interface VlanOption {
   id: number

@@ -1,6 +1,6 @@
 # Handoff · Estado del proyecto
 
-Última actualización: 2026-12-23 · Versión 0.3.0
+Última actualización: 2026-12-24 · Versión 0.4.0
 
 ## Resumen
 
@@ -29,7 +29,7 @@ declarativos en JSON.
 - Diagnósticos CLI de solo lectura, condiciones de victoria declarativas, puntuación (estrellas/XP/rangos).
 - Validación completa de misiones con `validateMission`.
 
-### Misiones (`src/data/missions/campaign-01/`) — 7 tickets
+### Misiones (`src/data/missions/campaign-01/`) — 11 tickets
 
 | ID | Título | Fallo | Reparación de referencia |
 | --- | --- | --- | --- |
@@ -40,6 +40,10 @@ declarativos en JSON.
 | 104 | Servidor DNS incorrecto | DNS apunta a una IP sin servidor | `setDns` |
 | 105 | Dirección IP duplicada | Dos PC con la misma IP | `setIp` |
 | 106 | Puerto del switch desactivado | Puerto Fa0/3 en `adminUp: false` | `setAdmin` |
+| 107 | Dirección de red en el PC | IP 192.168.10.0/24 (dirección de red) | `setIp` |
+| 108 | El servidor no responde | Interfaz eth0 del servidor en `adminUp: false` | `setAdmin` |
+| 109 | Ruta estática ausente | R-OFICINA sin ruta a 192.168.20.0/24 | `addStaticRoute` |
+| 110 | Trunk sin VLAN permitida | Trunk Fa0/24 solo permite VLAN 10 | `setTrunkAllowed` |
 
 Cada una tiene 3 pistas, debrief, solución de referencia, pings iniciales y reparaciones incorrectas
 probadas en `tests/missions/missions.test.ts`.
@@ -52,10 +56,19 @@ probadas en `tests/missions/missions.test.ts`.
 - Mobile-first (~360×800): objetivos táctiles ≥ 44 px, sin teclado obligatorio, sin desbordamiento.
 - **Inicio**: rango, estrellas, XP, racha, progreso, botones Continuar / Elegir misión / Guía rápida /
   Ajustes / cambio rápido de tema (claro u oscuro).
-- **Temas**: oscuro (por defecto) y luminoso, elegibles en Ajustes o con el botón de tema de Inicio.
-  Se guardan en `settings.theme` (`applyTheme` en `src/services/theme/theme.ts`). Los tokens viven
-  en `src/assets/styles/main.css` (`@theme` + `:root[data-theme="light"]`); los SVG usan variables
+- **Temas y estética**: oscuro (por defecto) y luminoso, con paleta y gradientes tomados de
+  SQLab (`github.com/sergarb1/sqlab`): tinta `#070b14`, acento `#3ee9c4`, violeta `#8b9dff`, claro
+  `#f2f5fb`. El tema se guarda en `settings.theme`, se aplica antes de pintar con un script en
+  `index.html` y con `applyTheme` (`src/services/theme/theme.ts`). Los tokens viven en
+  `src/assets/styles/main.css` (`@theme` + `:root[data-theme="light"]`); los SVG usan variables
   `--topo-*`.
+- **Instalación PWA**: botón «Instalar aplicación» en Inicio cuando el navegador lanza
+  `beforeinstallprompt` (`src/composables/useInstall.ts`); aviso de instalación en iPhone en Ajustes;
+  iconos 180 (apple-touch), 192, 512 y maskable 512; manifest con `id`, `display_override` y
+  `orientation: any`.
+- **Aprendizaje durante el juego**: cada reparación aplicada muestra una **Lección** corta
+  (`lessonForRepair` en `src/utils/lessons.ts`); el modal de ayuda tiene pestaña **Teoría** con
+  tarjetas por tema y una **Pista exprés** sin penalización; el ticket incluye «Teoría rápida».
 - **Usabilidad móvil**: áreas táctiles ≥ 44 px en todos los controles (incluidos Repetir, velocidad,
   cerrar aviso, Ver guía, puertos y hojas de reparación), pestañas con icono sobre texto a 360 px,
   selector de ping y botón a ancho completo, `select` a 16 px, y acción principal «Verificar y cerrar
@@ -72,6 +85,19 @@ probadas en `tests/missions/missions.test.ts`.
   `uxuiprinciples/agent-skills` (`interface-auditor`, `uxui-evaluator`, `vibe-coding-advisor`,
   `ai-interface-reviewer`; también de la lista de Kimi). Están ignoradas en git (`.agents/`, `.claude/`,
   `skills-lock.json`) y no son dependencia del proyecto.
+
+### Rendimiento y carga
+
+- `App.vue` carga Inicio de forma síncrona y Campaña, Juego y Resultados con `defineAsyncComponent`
+  (chunks separados).
+- Zod ya no está en el bundle del navegador: sus esquemas solo los usan `validateMission`,
+  `scripts/` y los tests. El código de la app importa tipos y guardas desde
+  `src/schemas/mission-types.ts` (sin dependencias) y el guardado se valida a mano en
+  `src/services/persistence/storage.ts` (`parseSaveData`).
+- Las misiones se validan en tiempo de desarrollo con `npm run validate:missions` y se importan
+  como JSON ya validado (`src/data/missions/index.ts`).
+- Bundle aproximado (v0.4.0, con 11 misiones y lecciones): JS inicial 210 KB (65 KB gzip),
+  GameView 49 KB (15 KB gzip), CSS 40 KB; precache PWA de 18 entradas (353 KiB).
 
 ### Desbloqueo de misiones
 
@@ -107,8 +133,9 @@ npm run test:e2e
 
 Las capturas quedan en `test-results/` (ignorado por git): `verificacion-inicio.png`,
 `verificacion-misiones.png`, `verificacion-juego-100.png`, `verificacion-pistas.png`,
-`verificacion-trucos.png`, `verificacion-103-juego.png`, `verificacion-103-resultados.png`,
-`verificacion-inicio-claro.png`, `verificacion-juego-100-claro.png`.
+`verificacion-trucos.png`, `verificacion-teoria.png`, `verificacion-103-juego.png`,
+`verificacion-103-resultados.png`, `verificacion-inicio-claro.png`,
+`verificacion-juego-100-claro.png`.
 
 ## Tema claro: qué revisar
 

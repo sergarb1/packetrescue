@@ -1,5 +1,5 @@
-import { isSwitchNode } from '../../schemas/mission'
-import type { PcNode, Repair, RouterNode, ServerNode, SwitchNode } from '../../schemas/mission'
+import { isSwitchNode } from '../../schemas/mission-types'
+import type { PcNode, Repair, RouterNode, ServerNode, SwitchNode } from '../../schemas/mission-types'
 import { getNode, resetRuntime } from './state'
 import type { NetworkState } from './types'
 

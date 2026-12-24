@@ -4,13 +4,16 @@ Simulador educativo de resolución de incidencias en redes para Formación Profe
 El alumno recibe un ticket, inspecciona una topología real, ejecuta diagnósticos, modifica la
 configuración y cierra el ticket cuando la red funciona de verdad.
 
-**Estado actual: versión 0.3 jugable.** Incluye el motor de simulación de red, la interfaz
-mobile-first rediseñada con tema oscuro y tema luminoso, la PWA offline y **7 tickets** de la campaña 1: **100 (interfaz
-desactivada)**, **101 (gateway incorrecto)**, **102 (máscara incorrecta)**, **103 (VLAN
-equivocada)**, **104 (servidor DNS incorrecto)**, **105 (dirección IP duplicada)** y
-**106 (puerto del switch desactivado)**. El resto de campañas y herramientas docentes están
-planificadas en las fases 4 a 9 (ver [Limitaciones conocidas](#limitaciones-conocidas)). El estado
-para retomar el trabajo está en [docs/HANDOFF.md](docs/HANDOFF.md).
+**Estado actual: versión 0.4 jugable.** Incluye el motor de simulación de red, la interfaz
+mobile-first con tema oscuro y tema luminoso (estética y sistema de temas inspirados en SQLab),
+la PWA instalable y offline, **11 tickets** de la campaña 1: **100 (interfaz desactivada)**,
+**101 (gateway incorrecto)**, **102 (máscara incorrecta)**, **103 (VLAN equivocada)**,
+**104 (servidor DNS incorrecto)**, **105 (dirección IP duplicada)**, **106 (puerto del switch
+desactivado)**, **107 (dirección de red en el PC)**, **108 (el servidor no responde)**,
+**109 (ruta estática ausente)** y **110 (trunk sin VLAN permitida)**. El resto de campañas y
+herramientas docentes están planificadas en las fases 4 a 9 (ver
+[Limitaciones conocidas](#limitaciones-conocidas)). El estado para retomar el trabajo está en
+[docs/HANDOFF.md](docs/HANDOFF.md).
 
 ## Qué incluye esta versión
 
@@ -26,11 +29,16 @@ para retomar el trabajo está en [docs/HANDOFF.md](docs/HANDOFF.md).
 - Puntuación por proceso (intervenciones, pistas), XP, rangos y progreso persistente.
 - Tres pistas escalonadas por ticket, trucos de diagnóstico según el fallo real del motor, guía
   rápida del técnico y enlace a ApuntesRedes.
+- Aprendizaje durante el juego: **pista exprés** sin penalización, pestaña **Teoría** con tarjetas
+  de concepto, **Teoría rápida** en el ticket y una **lección** corta tras cada reparación aplicada.
 - Selector de misiones con filtros (todas, pendientes, completadas, básicas), progreso por campaña,
   estrellas y misión recomendada.
 - Tema oscuro y tema luminoso (se cambia en Ajustes o con el botón de tema de Inicio) pensados para
-  usar el móvil con poca luz o al aire libre; la acción de cerrar ticket queda fija en la zona del pulgar.
-- PWA instalable y offline tras la primera carga; preparada para GitHub Pages en subdirectorio.
+  usar el móvil con poca luz o al aire libre, con el tema aplicado antes del primer pintado;
+  la acción de cerrar ticket queda fija en la zona del pulgar.
+- PWA instalable con botón «Instalar aplicación» (cuando el navegador lo permite), iconos 180/192/
+  512 y maskable, y funcionamiento offline tras la primera carga; preparada para GitHub Pages en
+  subdirectorio.
 
 ## Puesta en marcha
 
@@ -119,9 +127,9 @@ Diseño previsto en [docs/TEACHER_MODE.md](docs/TEACHER_MODE.md). No implementad
   interfaz desactivada, determinismo.
 - `tests/missions`: validación de cada JSON, fallo inicial real, solución de referencia,
   reparaciones incorrectas que no deben ganar, reinicio y estructura de la misión.
-- `tests/e2e`: flujo completo de los tickets 100, 102 y 103 en viewport móvil, selector de
-  misiones, panel de pistas y trucos, cambio y persistencia de tema claro/oscuro, reparación
-  incorrecta que no cierra el ticket, persistencia tras recarga y funcionamiento offline.
+- `tests/e2e`: flujo completo de los tickets 100, 102, 103 y 107 en viewport móvil, selector de
+  misiones, panel de pistas, trucos y teoría, cambio y persistencia de tema claro/oscuro,
+  reparación incorrecta que no cierra el ticket, persistencia tras recarga y funcionamiento offline.
 
 Detalle en [docs/TESTING.md](docs/TESTING.md).
 
@@ -141,8 +149,8 @@ dejan vacíos a propósito hasta incorporar el currículo oficial. Ver [docs/CUR
 
 ## Limitaciones conocidas
 
-- Solo está implementada la campaña 1 con los tickets 100–106. Las campañas 2–6 y las misiones
-  107–606 están planificadas.
+- Solo está implementada la campaña 1 con los tickets 100–110. Las campañas 2–6 y el resto de
+  misiones (201–606) están planificadas.
 - No implementados todavía: modo entrenamiento libre, modo examen, modo profesor/editor de
   misiones, constructor de evaluaciones, generador de variantes, estadísticas por resultado de
   aprendizaje, logros, DHCP, servicios web simulados, IPv6, Wi-Fi, STP.
