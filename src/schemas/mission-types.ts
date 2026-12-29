@@ -12,6 +12,7 @@ export interface HostInterface {
   prefix: number
   gateway: string
   dns?: string
+  wifiSsid?: string
 }
 
 export interface DnsService {
@@ -53,6 +54,7 @@ export interface SwitchPort {
   accessVlan: number | null
   allowedVlans: number[]
   nativeVlan?: number
+  stpBlocked?: boolean
 }
 
 export interface SwitchNode {
@@ -135,6 +137,8 @@ export interface MissionLink {
   id: string
   a: { nodeId: string; interfaceId: string }
   b: { nodeId: string; interfaceId: string }
+  down?: boolean
+  wireless?: { ssid: string }
 }
 
 export type Repair =
@@ -152,6 +156,9 @@ export type Repair =
   | { type: 'setNat'; nodeId: string; enabled: boolean }
   | { type: 'setAcl'; nodeId: string; interfaceId: string; rules: AclRule[] }
   | { type: 'setHsrp'; nodeId: string; interfaceId: string; virtualIp: string }
+  | { type: 'setLink'; linkId: string; up: boolean }
+  | { type: 'setWifi'; nodeId: string; interfaceId: string; ssid: string }
+  | { type: 'setStp'; nodeId: string; interfaceId: string; blocked: boolean }
 
 export type WinCondition =
   | { type: 'all'; conditions: WinCondition[] }

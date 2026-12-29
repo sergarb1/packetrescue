@@ -1,0 +1,158 @@
+{
+  "schemaVersion": 1,
+  "id": "121",
+  "version": 1,
+  "title": "Wi-Fi conectado a la red equivocada",
+  "campaign": "campaign-01",
+  "sector": "Soporte",
+  "difficulty": 2,
+  "estimatedMinutes": 7,
+  "description": "Un portátil conectado por Wi-Fi no alcanza el servidor de la oficina. Está asociado a una red inalámbrica distinta de la corporativa, así que sus tramas no entran en la LAN.",
+  "context": "Empresa Gestoría Norte. El portátil de Dirección usa Wi-Fi mediante el punto de acceso conectado al puerto Fa0/1 de SW-Oficina. La red corporativa tiene SSID «Oficina-WiFi»; el portátil está configurado con la red de invitados.",
+  "symptoms": [
+    "PC-Móvil no llega al servidor 192.168.10.10 ni a su puerta de enlace 192.168.10.1.",
+    "PC-Móvil muestra que está conectado a la red Wi-Fi «Invitados».",
+    "PC-Admin, conectado por cable, sí llega al servidor."
+  ],
+  "objectives": [
+    "Asociar PC-Móvil a la red Wi-Fi corporativa.",
+    "Recuperar la conectividad entre PC-Móvil y el servidor.",
+    "Recuperar la resolución del nombre archivos.local desde PC-Móvil."
+  ],
+  "curriculum": {
+    "topics": ["Redes inalámbricas", "Wi-Fi", "SSID", "802.11"],
+    "unitIds": ["12"],
+    "learningOutcomes": []
+  },
+  "resources": {
+    "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/12-redes-inalambricas"
+  },
+  "hints": [
+    "El cable de PC-Admin y el resto de la oficina funcionan. Mira el diagnóstico de PC-Móvil: aparece la red Wi-Fi a la que está conectado.",
+    "Un cliente Wi-Fi solo envía tráfico a la LAN si su SSID coincide con el de la red corporativa del punto de acceso.",
+    "En PC-Móvil cambia la red Wi-Fi de «Invitados» a «Oficina-WiFi»."
+  ],
+  "nodes": [
+    {
+      "kind": "pc",
+      "id": "pc-movil",
+      "name": "PC-Móvil",
+      "x": 34,
+      "y": 72,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "wlan0",
+          "adminUp": true,
+          "ip": "192.168.10.40",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.10.10",
+          "wifiSsid": "Invitados"
+        }
+      ]
+    },
+    {
+      "kind": "pc",
+      "id": "pc-admin",
+      "name": "PC-Admin",
+      "x": 34,
+      "y": 180,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.10.20",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.10.10"
+        }
+      ]
+    },
+    {
+      "kind": "switch",
+      "id": "sw1",
+      "name": "SW-Oficina",
+      "x": 125,
+      "y": 130,
+      "vlans": [{ "id": 1, "name": "DEFAULT" }],
+      "ports": [
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/2", "name": "Fa0/2", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/3", "name": "Fa0/3", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/4", "name": "Fa0/4", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] }
+      ]
+    },
+    {
+      "kind": "router",
+      "id": "router1",
+      "name": "R-EDGE",
+      "x": 215,
+      "y": 190,
+      "interfaces": [
+        { "id": "G0/0", "name": "G0/0", "adminUp": true, "ip": "192.168.10.1", "prefix": 24, "subinterfaces": [] }
+      ],
+      "staticRoutes": []
+    },
+    {
+      "kind": "server",
+      "id": "server1",
+      "name": "SRV-Archivos",
+      "x": 205,
+      "y": 70,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.10.10",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.10.10"
+        }
+      ],
+      "services": {
+        "dns": {
+          "enabled": true,
+          "records": [{ "name": "archivos.local", "type": "A", "ip": "192.168.10.10" }]
+        },
+        "web": { "enabled": true }
+      }
+    }
+  ],
+  "links": [
+    { "id": "l1", "a": { "nodeId": "pc-movil", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/1" }, "wireless": { "ssid": "Oficina-WiFi" } },
+    { "id": "l2", "a": { "nodeId": "pc-admin", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/2" } },
+    { "id": "l3", "a": { "nodeId": "sw1", "interfaceId": "Fa0/3" }, "b": { "nodeId": "server1", "interfaceId": "eth0" } },
+    { "id": "l4", "a": { "nodeId": "sw1", "interfaceId": "Fa0/4" }, "b": { "nodeId": "router1", "interfaceId": "G0/0" } }
+  ],
+  "winConditions": {
+    "type": "all",
+    "conditions": [
+      { "type": "icmpReachable", "source": "pc-movil", "target": "server1" },
+      { "type": "icmpReachable", "source": "server1", "target": "pc-movil" },
+      { "type": "icmpReachable", "source": "pc-movil", "target": "pc-admin" },
+      { "type": "dnsResolves", "client": "pc-movil", "name": "archivos.local", "expectedIp": "192.168.10.10" }
+    ]
+  },
+  "scoring": {
+    "threeStarsMaxMoves": 1,
+    "twoStarsMaxMoves": 3,
+    "hintPenalty": 1,
+    "xpBase": 160
+  },
+  "referenceSolution": [
+    { "type": "setWifi", "nodeId": "pc-movil", "interfaceId": "eth0", "ssid": "Oficina-WiFi" }
+  ],
+  "debrief": {
+    "cause": "PC-Móvil estaba asociado al SSID «Invitados» en lugar de a la red corporativa «Oficina-WiFi», así que el punto de acceso no entregaba sus tramas a la LAN.",
+    "why": "En Wi-Fi la asociación al SSID correcto es el equivalente a conectar el cable al puerto correcto. Con otro SSID, el cliente queda en otra red y no puede resolver ARP ni alcanzar la puerta de enlace.",
+    "concept": "Un cliente inalámbrico debe asociarse al SSID de la red corporativa para entrar en la LAN. La configuración IP es la misma que por cable, pero sin la asociación correcta no hay capa 2.",
+    "commonMistakes": [
+      "Revisar IP y DNS cuando el cliente está conectado a una red Wi-Fi distinta.",
+      "Confundir «estar conectado al Wi-Fi» con «estar en la red correcta».",
+      "Cambiar la puerta de enlace en lugar de cambiar el SSID."
+    ]
+  }
+}

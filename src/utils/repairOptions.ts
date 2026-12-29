@@ -1,6 +1,6 @@
 import { isHostNode, isRouterNode, isSwitchNode, type MissionNode } from '@/schemas/mission-types'
 import type { NetworkState } from '@/engine/core/types'
-import { allL3Units } from '@/engine/core/state'
+import { allL3Units, getNode } from '@/engine/core/state'
 import { intToIpv4, ipv4ToInt, isValidIpv4, subnetInfo } from '@/engine/addressing/ipv4'
 import { sortIps } from '@/engine/addressing/ipv4-extra'
 import {
@@ -11,6 +11,7 @@ import {
   maskCandidates,
   staticRouteCandidates,
   switchVlans,
+  wifiCandidates,
 } from '@/engine/diagnostics/candidates'
 import type { SheetConfig } from '@/components/actions/repair-types'
 
@@ -51,6 +52,25 @@ function routerIpCandidates(state: NetworkState, nodeId: string, ifaceId: string
  * Todas las opciones se presentan mediante selectores táctiles (sin campo de texto).
  */
 export function buildRepairOptions(state: NetworkState, node: MissionNode, switchPortId: string | null): RepairOption[] {
+  const linkOptions: RepairOption[] = []
+  for (const link of state.links) {
+    if (!link.down) continue
+    if (link.a.nodeId !== node.id && link.b.nodeId !== node.id) continue
+    const otherId = link.a.nodeId === node.id ? link.b.nodeId : link.a.nodeId
+    const otherName = getNode(state, otherId)?.name ?? otherId
+    linkOptions.push({
+      key: `link-${link.id}`,
+      label: `Revisar cable hacia ${otherName}`,
+      hint: 'Enlace caído',
+      sheet: {
+        kind: 'confirm',
+        title: 'Revisar cableado',
+        message: `Se revisará y reconectará el cable entre ${node.name} y ${otherName}.`,
+        make: () => ({ type: 'setLink', linkId: link.id, up: true }),
+      },
+    })
+  }
+
   if (isHostNode(node)) {
     const iface = node.interfaces[0]
     const options: RepairOption[] = [
@@ -118,7 +138,24 @@ export function buildRepairOptions(state: NetworkState, node: MissionNode, switc
         },
       },
     ]
-    return options
+    if (iface.wifiSsid !== undefined) {
+      const current = iface.wifiSsid
+      const candidates = [...new Set([current, ...wifiCandidates(state)].filter(Boolean))]
+      options.push({
+        key: 'wifi',
+        label: 'Cambiar red Wi-Fi',
+        hint: `Actual: ${current || 'sin asociar'}`,
+        sheet: {
+          kind: 'wifi',
+          title: 'Red Wi-Fi',
+          subtitle: `${node.name} · ${iface.name}`,
+          current,
+          candidates,
+          make: (value) => ({ type: 'setWifi', nodeId: node.id, interfaceId: iface.id, ssid: value }),
+        },
+      })
+    }
+    return [...linkOptions, ...options]
   }
 
   if (isSwitchNode(node)) {
@@ -170,7 +207,20 @@ export function buildRepairOptions(state: NetworkState, node: MissionNode, switc
         },
       })
     }
-    return options
+    if (port.stpBlocked) {
+      options.push({
+        key: 'stp',
+        label: `Desbloquear puerto ${port.name} (STP)`,
+        hint: 'Estado STP: blocking',
+        sheet: {
+          kind: 'confirm',
+          title: 'Desbloquear puerto (STP)',
+          message: `El puerto ${port.name} de ${node.name} pasará a estado forwarding y podrá reenviar tráfico.`,
+          make: () => ({ type: 'setStp', nodeId: node.id, interfaceId: port.id, blocked: false }),
+        },
+      })
+    }
+    return [...linkOptions, ...options]
   }
 
   if (isRouterNode(node)) {
@@ -324,8 +374,8 @@ export function buildRepairOptions(state: NetworkState, node: MissionNode, switc
         },
       })
     }
-    return options
+    return [...linkOptions, ...options]
   }
 
-  return []
+  return linkOptions
 }

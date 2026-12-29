@@ -19,6 +19,9 @@ import ospfDisabled from './campaign-01/116-ospf-disabled.json'
 import natDisabled from './campaign-01/117-nat-disabled.json'
 import aclBlocksGuests from './campaign-01/118-acl-blocks-guests.json'
 import hsrpWrongVirtualIp from './campaign-01/119-hsrp-wrong-virtual-ip.json'
+import cableUnplugged from './campaign-01/120-cable-unplugged.json'
+import wifiWrongSsid from './campaign-01/121-wifi-wrong-ssid.json'
+import stpBlockedPort from './campaign-01/122-stp-blocked-port.json'
 
 /**
  * Índice de misiones. Cada misión vive en su propio archivo JSON dentro de
@@ -47,6 +50,9 @@ const rawMissions: Mission[] = [
   natDisabled as unknown as Mission,
   aclBlocksGuests as unknown as Mission,
   hsrpWrongVirtualIp as unknown as Mission,
+  cableUnplugged as unknown as Mission,
+  wifiWrongSsid as unknown as Mission,
+  stpBlockedPort as unknown as Mission,
 ]
 
 export const missions: Mission[] = rawMissions

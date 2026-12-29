@@ -22,7 +22,9 @@ total y hosts utilizables, pertenencia a subred, solapamientos, validación de g
 
 `deliverFrame(estado, origen, trama)` recorre la topología en anchura desde el extremo emisor:
 
-- **Switch**: exige puerto activo; en acceso la trama debe llegar sin etiqueta y se asigna la
+- **Enlaces**: un enlace con `down: true` no transporta tramas. Un enlace con `wireless.ssid`
+  solo funciona si la interfaz del host conectado tiene ese mismo `wifiSsid`.
+- **Switch**: exige puerto activo y no bloqueado por STP (`stpBlocked`); en acceso la trama debe llegar sin etiqueta y se asigna la
   VLAN del puerto (debe existir); en trunk se usa la etiqueta recibida (o la VLAN nativa) y la
   VLAN debe estar permitida y existir. Aprende la MAC origen por VLAN/puerto. Si la MAC destino
   está aprendida en otro puerto, solo reenvía allí; si está en el mismo, filtra; si no se conoce
@@ -86,9 +88,10 @@ Un ping por IP puede funcionar mientras uno por nombre falla: es el caso típico
 ## Reparaciones (`core/repairs.ts`)
 
 Tipos soportados: `setIp`, `setPrefix`, `setGateway`, `setDns`, `setAdmin`, `setAccessVlan`,
-`setPortMode`, `setTrunkAllowed`, `addStaticRoute`, `removeStaticRoute`. Validan el dispositivo y
-la interfaz, aplican el cambio y reinician las cachés. Devuelven `{ ok, message }` con texto en
-español para el historial.
+`setPortMode`, `setTrunkAllowed`, `addStaticRoute`, `removeStaticRoute`, `setOspf`, `setNat`,
+`setAcl`, `setHsrp`, `setLink`, `setWifi`, `setStp`. Validan el dispositivo y la interfaz,
+aplican el cambio y reinician las cachés. Devuelven `{ ok, message }` con texto en español para
+el historial.
 
 ## Condiciones de victoria (`validation/winConditions.ts`)
 
@@ -106,6 +109,8 @@ solución de referencia la resuelva de verdad.
 ## Limitaciones actuales
 
 - DHCP, HTTP, NTP y archivos están reservados en el modelo (servicios) pero sin simulación todavía.
-- No hay STP, EtherChannel, IPv6, Wi-Fi ni congestión/latencia.
+- No hay EtherChannel, IPv6, congestión/latencia ni Wi-Fi avanzado (canales, cobertura, seguridad WLAN).
+- Wi-Fi y STP son modelos educativos simplificados: el Wi-Fi comprueba el SSID del enlace y STP se
+  representa con puertos en estado blocking/forwarding, sin cálculo de bucles ni convergencia.
 - La IP duplicada se detecta en el dominio de difusión del origen del ping.
 - El ping simula un intercambio lógico (no 4 paquetes reales).

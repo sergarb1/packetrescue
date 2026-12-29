@@ -54,6 +54,9 @@ const initialFailingPings: Record<string, { source: string; target: string; code
   '117': { source: 'pc1', target: '198.51.100.10', code: 'replyPathFailed' },
   '118': { source: 'pc-invitados', target: '192.168.10.20', code: 'aclDenied' },
   '119': { source: 'pc1', target: '192.168.20.10', code: 'arpNoReply' },
+  '120': { source: 'pc-contabilidad', target: '192.168.10.10', code: 'arpNoReply' },
+  '121': { source: 'pc-movil', target: '192.168.10.10', code: 'arpNoReply' },
+  '122': { source: 'pc1', target: '192.168.10.10', code: 'arpNoReply' },
 }
 
 /** Reparaciones incorrectas que NO deben resolver la misión. */
@@ -156,6 +159,21 @@ const wrongRepairs: Record<string, Repair[]> = {
     { type: 'setHsrp', nodeId: 'router2', interfaceId: 'G0/0', virtualIp: '192.168.10.254' },
     { type: 'setAdmin', nodeId: 'router2', interfaceId: 'G0/0', up: false },
     { type: 'setIp', nodeId: 'pc1', interfaceId: 'eth0', ip: '192.168.10.12' },
+  ],
+  '120': [
+    { type: 'setLink', linkId: 'l1', up: false },
+    { type: 'setIp', nodeId: 'pc-contabilidad', interfaceId: 'eth0', ip: '192.168.10.31' },
+    { type: 'setAdmin', nodeId: 'sw1', interfaceId: 'Fa0/1', up: false },
+  ],
+  '121': [
+    { type: 'setWifi', nodeId: 'pc-movil', interfaceId: 'eth0', ssid: 'Invitados' },
+    { type: 'setIp', nodeId: 'pc-movil', interfaceId: 'eth0', ip: '192.168.10.41' },
+    { type: 'setAdmin', nodeId: 'sw1', interfaceId: 'Fa0/1', up: false },
+  ],
+  '122': [
+    { type: 'setStp', nodeId: 'sw2', interfaceId: 'Fa0/24', blocked: true },
+    { type: 'setAccessVlan', nodeId: 'sw2', interfaceId: 'Fa0/24', vlan: 1 },
+    { type: 'setAdmin', nodeId: 'sw2', interfaceId: 'Fa0/1', up: false },
   ],
 }
 

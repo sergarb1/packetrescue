@@ -19,6 +19,18 @@ function isHostish(node: { kind: string }): node is Hostish {
  * Las reparaciones no simulan conectividad: eso lo hace el motor al comprobar.
  */
 export function applyRepair(state: NetworkState, repair: Repair): RepairOutcome {
+  if (repair.type === 'setLink') {
+    const link = state.links.find((l) => l.id === repair.linkId)
+    if (!link) return { ok: false, message: `No existe el enlace ${repair.linkId}.` }
+    link.down = !repair.up
+    resetRuntime(state)
+    const nameA = getNode(state, link.a.nodeId)?.name ?? link.a.nodeId
+    const nameB = getNode(state, link.b.nodeId)?.name ?? link.b.nodeId
+    return {
+      ok: true,
+      message: `Cable entre ${nameA} y ${nameB} ${repair.up ? 'reconectado' : 'desconectado'}.`,
+    }
+  }
   const node = getNode(state, repair.nodeId)
   if (!node) {
     return { ok: false, message: `No existe el dispositivo "${repair.nodeId}".` }
@@ -212,6 +224,28 @@ function applyInner(
         message: `IP virtual HSRP de ${node.name} ${iface.name} cambiada a ${repair.virtualIp}.`,
       }
     }
+
+    case 'setWifi': {
+      if (!isHostish(node)) return { ok: false, message: 'Solo un equipo cliente puede conectarse a una red Wi-Fi.' }
+      const iface = node.interfaces.find((i) => i.id === repair.interfaceId) ?? node.interfaces[0]
+      if (!iface) return { ok: false, message: 'El equipo no tiene interfaz.' }
+      iface.wifiSsid = repair.ssid
+      return {
+        ok: true,
+        message: `${node.name} (${iface.name}) conectado a la red Wi-Fi «${repair.ssid}».`,
+      }
+    }
+
+    case 'setStp': {
+      if (!isSwitchNode(node)) return { ok: false, message: 'Solo un switch puede cambiar el estado STP de un puerto.' }
+      const port = node.ports.find((p) => p.id === repair.interfaceId)
+      if (!port) return { ok: false, message: `No existe el puerto ${repair.interfaceId} en ${node.name}.` }
+      port.stpBlocked = repair.blocked
+      return {
+        ok: true,
+        message: `Puerto ${port.name} de ${node.name} ${repair.blocked ? 'bloqueado' : 'desbloqueado'} por STP.`,
+      }
+    }
   }
   void state
   return { ok: false, message: 'Reparación no soportada.' }
@@ -228,6 +262,7 @@ function nextRouteId(router: RouterNode): string {
 
 /** Descripción legible de una reparación (para el historial del ticket). */
 export function describeRepair(state: NetworkState, repair: Repair): string {
+  if (repair.type === 'setLink') return `Enlace ${repair.linkId}: ${repair.up ? 'reconectado' : 'desconectado'}`
   const node = getNode(state, repair.nodeId)
   if (!node) return `Reparación sobre dispositivo inexistente (${repair.nodeId}).`
   switch (repair.type) {
@@ -259,6 +294,10 @@ export function describeRepair(state: NetworkState, repair: Repair): string {
       return `${node.name}: ACL entrante de ${repair.interfaceId} ${repair.rules.length === 0 ? 'eliminada' : 'actualizada'}`
     case 'setHsrp':
       return `${node.name}: HSRP ${repair.interfaceId} → IP virtual ${repair.virtualIp}`
+    case 'setWifi':
+      return `${node.name}: red Wi-Fi → ${repair.ssid}`
+    case 'setStp':
+      return `${node.name}: puerto ${repair.interfaceId} STP → ${repair.blocked ? 'blocking' : 'forwarding'}`
   }
 }
 

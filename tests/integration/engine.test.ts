@@ -495,6 +495,64 @@ describe('Integración: OSPF, NAT, ACL y HSRP', () => {
   })
 })
 
+describe('Integración: cableado, Wi-Fi y STP', () => {
+  it('enlace caído: sin capa 1 no hay conectividad hasta revisar el cable', () => {
+    const state = stateOf(
+      [pcNode('pc1', '192.168.10.10', 24, '192.168.10.1'), switchNode('sw1', [{ id: 'Fa0/1' }, { id: 'Fa0/2' }]), serverNode('srv1', '192.168.10.20', 24, '192.168.10.1')],
+      [ln('l1', 'pc1', 'eth0', 'sw1', 'Fa0/1'), ln('l2', 'sw1', 'Fa0/2', 'srv1', 'eth0')],
+    )
+    state.links[0].down = true
+    const before = ping(state, 'pc1', '192.168.10.20')
+    expect(before.success).toBe(false)
+    expect(before.failure?.reasonCode).toBe('arpNoReply')
+
+    const fixed = applyRepair(state, { type: 'setLink', linkId: 'l1', up: true })
+    expect(fixed.ok).toBe(true)
+    expect(ping(state, 'pc1', '192.168.10.20').success).toBe(true)
+  })
+
+  it('Wi-Fi: un SSID distinto impide entrar en la LAN', () => {
+    const state = stateOf(
+      [pcNode('pc1', '192.168.10.10', 24, '192.168.10.1'), switchNode('sw1', [{ id: 'Fa0/1' }, { id: 'Fa0/2' }]), serverNode('srv1', '192.168.10.20', 24, '192.168.10.1')],
+      [ln('l1', 'pc1', 'eth0', 'sw1', 'Fa0/1'), ln('l2', 'sw1', 'Fa0/2', 'srv1', 'eth0')],
+    )
+    const pc = state.nodes[0]
+    if (pc.kind !== 'pc') throw new Error('fixture')
+    pc.interfaces[0].wifiSsid = 'Invitados'
+    state.links[0].wireless = { ssid: 'Corporativa' }
+    expect(ping(state, 'pc1', '192.168.10.20').success).toBe(false)
+
+    applyRepair(state, { type: 'setWifi', nodeId: 'pc1', interfaceId: 'eth0', ssid: 'Corporativa' })
+    const after = ping(state, 'pc1', '192.168.10.20')
+    expect(after.success).toBe(true)
+  })
+
+  it('STP: un puerto en blocking no reenvía tráfico', () => {
+    const state = stateOf(
+      [
+        pcNode('pc1', '192.168.10.10', 24, '192.168.10.1'),
+        switchNode('sw2', [{ id: 'Fa0/1', vlan: 1 }, { id: 'Fa0/24', mode: 'trunk', allowed: [1], nativeVlan: 1 }]),
+        switchNode('sw1', [{ id: 'Fa0/24', mode: 'trunk', allowed: [1], nativeVlan: 1 }, { id: 'Fa0/1', vlan: 1 }]),
+        serverNode('srv1', '192.168.10.20', 24, '192.168.10.1'),
+      ],
+      [
+        ln('l1', 'pc1', 'eth0', 'sw2', 'Fa0/1'),
+        ln('l2', 'sw2', 'Fa0/24', 'sw1', 'Fa0/24'),
+        ln('l3', 'sw1', 'Fa0/1', 'srv1', 'eth0'),
+      ],
+    )
+    const sw2 = state.nodes[1]
+    if (sw2.kind !== 'switch') throw new Error('fixture')
+    sw2.ports[1].stpBlocked = true
+    const before = ping(state, 'pc1', '192.168.10.20')
+    expect(before.success).toBe(false)
+    expect(before.failure?.reasonCode).toBe('arpNoReply')
+
+    applyRepair(state, { type: 'setStp', nodeId: 'sw2', interfaceId: 'Fa0/24', blocked: false })
+    expect(ping(state, 'pc1', '192.168.10.20').success).toBe(true)
+  })
+})
+
 describe('Integración: DNS y servicios', () => {
   function dnsScenario(opts: { dnsIp?: string; dnsEnabled?: boolean; records?: { name: string; ip: string }[] } = {}) {
     return stateOf(

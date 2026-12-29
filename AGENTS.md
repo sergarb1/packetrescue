@@ -67,8 +67,9 @@ npm run build
   **108** el servidor no responde, **109** ruta estática ausente, **110** trunk sin VLAN permitida,
   **111** ruta por defecto ausente, **112** enlace al router en modo acceso, **113** subinterfaz del
   router desactivada, **114** DNS que no conoce el nombre, **115** IP de otra subred,
-  **116** OSPF desactivado, **117** sin NAT hacia Internet, **118** ACL bloquea a invitados y
-  **119** HSRP con IP virtual equivocada.
+  **116** OSPF desactivado, **117** sin NAT hacia Internet, **118** ACL bloquea a invitados,
+  **119** HSRP con IP virtual equivocada, **120** cable de red desconectado, **121** Wi-Fi conectado
+  a la red equivocada y **122** puerto bloqueado por STP.
 - Desbloqueo (`store.isUnlocked`): todas las misiones están disponibles desde el inicio. El chip
   «Siguiente» sigue marcando la primera pendiente, pero no bloquea ninguna. No rompas partidas guardadas.
 - Los candidatos táctiles de reparación se generan en `src/engine/diagnostics/candidates.ts`; si

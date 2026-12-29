@@ -55,6 +55,7 @@ function hostIpConfig(node: MissionNode): DiagnosticOutput {
   lines.push(`  inet ${iface.ip}/${iface.prefix}`)
   lines.push(`  gateway ${iface.gateway}`)
   lines.push(`  dns ${iface.dns ?? '(no configurado)'}`)
+  if (iface.wifiSsid !== undefined) lines.push(`  wifi ${iface.wifiSsid || '(sin asociar)'}`)
   return { command: `$ ip a`, text: lines.join('\n') }
 }
 
@@ -143,7 +144,8 @@ function switchPorts(node: MissionNode): DiagnosticOutput {
   lines.push(`${pad('Port', 8)}${pad('Mode', 8)}${pad('VLAN', 16)}Status`)
   for (const port of node.ports) {
     const vlanText = port.mode === 'trunk' ? (port.allowedVlans.length > 0 ? port.allowedVlans.join(',') : '(ninguna)') : String(port.accessVlan ?? '-')
-    lines.push(`${pad(port.name, 8)}${pad(port.mode, 8)}${pad(vlanText, 16)}${port.adminUp ? 'up' : 'administratively down'}`)
+    const status = port.adminUp ? (port.stpBlocked ? 'up (STP blocking)' : 'up') : 'administratively down'
+    lines.push(`${pad(port.name, 8)}${pad(port.mode, 8)}${pad(vlanText, 16)}${status}`)
   }
   return { command: '$ show interfaces status', text: lines.join('\n') }
 }

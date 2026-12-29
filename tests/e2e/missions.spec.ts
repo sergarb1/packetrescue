@@ -92,7 +92,7 @@ test('ticket 103: VLAN equivocada se resuelve asignando Fa0/3 a la VLAN 20', asy
 test('selector de misiones y capturas de verificación visual', async ({ page }) => {
   await seedProgress(page, { completed: { '100': done(60), '101': done(120), '102': done(130) } })
   await page.goto('./')
-  await expect(page.getByText('3/20 misiones')).toBeVisible()
+  await expect(page.getByText('3/23 misiones')).toBeVisible()
   await page.screenshot({ path: 'test-results/verificacion-inicio.png', fullPage: false })
 
   await page.getByRole('button', { name: 'Elegir misión' }).click()
@@ -176,7 +176,7 @@ test('inicio: la instalación es opcional y las misiones se eligen con un toque'
   // Elección rápida de misión desde el inicio: todos los tickets están disponibles sin completar los anteriores
   await expect(page.getByRole('button', { name: /Ir al ticket 102/ })).toBeEnabled()
   await expect(page.getByRole('button', { name: /Ir al ticket 105/ })).toBeEnabled()
-  await expect(page.getByRole('button', { name: /bloqueado/ })).toHaveCount(0)
+  await expect(page.getByText('Bloqueado', { exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: /Ir al ticket 102/ }).click()
   await expect(page.getByRole('heading', { name: 'Ticket #102' })).toBeVisible()
 
@@ -205,6 +205,23 @@ test('ticket 116: OSPF desactivado se resuelve activándolo en R-DATACENTER', as
   await expect(page.getByRole('heading', { name: '¡Ticket resuelto!' })).toBeVisible()
   await expect(page.getByText('Ticket #116 · OSPF desactivado en un router')).toBeVisible()
   await page.screenshot({ path: 'test-results/verificacion-116-resultados.png', fullPage: false })
+})
+
+test('ticket 120: cable desconectado se resuelve revisando el enlace', async ({ page }) => {
+  await page.goto('./')
+  await page.getByRole('button', { name: /Ir al ticket 120: Cable de red desconectado/ }).click()
+  await expect(page.getByRole('heading', { name: 'Ticket #120' })).toBeVisible()
+
+  await page.getByRole('button', { name: /^PC-Contabilidad, PC/ }).click()
+  await page.getByRole('tab', { name: 'Reparar' }).click()
+  await page.getByRole('button', { name: /Revisar cable hacia SW-Oficina/ }).click()
+  const sheet = page.getByRole('dialog')
+  await sheet.getByRole('button', { name: 'Aplicar cambio' }).click()
+  await expect(page.getByText('Cable entre PC-Contabilidad y SW-Oficina reconectado.')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Verificar y cerrar ticket' }).click()
+  await expect(page.getByRole('heading', { name: '¡Ticket resuelto!' })).toBeVisible()
+  await expect(page.getByText('Ticket #120 · Cable de red desconectado')).toBeVisible()
 })
 
 test('tema claro y oscuro: se cambia desde Inicio y se recuerda', async ({ page }) => {

@@ -54,6 +54,14 @@ export type SheetConfig =
       make: (route: { network: string; prefix: number; nextHop: string }) => Repair
     }
   | {
+      kind: 'wifi'
+      title: string
+      subtitle?: string
+      current: string
+      candidates: string[]
+      make: (value: string) => Repair
+    }
+  | {
       kind: 'confirm'
       title: string
       message: string

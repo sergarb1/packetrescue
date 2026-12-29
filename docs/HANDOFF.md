@@ -26,12 +26,15 @@ declarativos en JSON.
 - Rutas estáticas, ruta por defecto, prefijo más largo, TTL, bucles, ping de ida y vuelta, DNS (registros A).
 - OSPF educativo (vecinos directos del mismo área, rutas `O`), NAT/PAT de salida con vuelta,
   ACL entrantes (`permit`/`deny`, `ip`/`icmp`) y HSRP (IP virtual, prioridad, router activo).
+- Enlaces caídos (`link.down`), Wi-Fi por SSID (`host.wifiSsid` frente a `link.wireless.ssid`) y
+  puertos de switch bloqueados por STP (`port.stpBlocked`).
 - Reparaciones: `setIp`, `setPrefix`, `setGateway`, `setDns`, `setAdmin`, `setAccessVlan`, `setPortMode`,
-  `setTrunkAllowed`, `addStaticRoute`, `removeStaticRoute`, `setOspf`, `setNat`, `setAcl`, `setHsrp`.
+  `setTrunkAllowed`, `addStaticRoute`, `removeStaticRoute`, `setOspf`, `setNat`, `setAcl`, `setHsrp`,
+  `setLink`, `setWifi`, `setStp`.
 - Diagnósticos CLI de solo lectura, condiciones de victoria declarativas, puntuación (estrellas/XP/rangos).
 - Validación completa de misiones con `validateMission`.
 
-### Misiones (`src/data/missions/campaign-01/`) — 20 tickets
+### Misiones (`src/data/missions/campaign-01/`) — 23 tickets
 
 | ID | Título | Fallo | Reparación de referencia |
 | --- | --- | --- | --- |
@@ -55,6 +58,9 @@ declarativos en JSON.
 | 117 | Sin NAT hacia Internet | R-EDGE sin NAT/PAT: la respuesta privada no vuelve | `setNat` |
 | 118 | ACL bloquea a invitados | ACL entrante en G0/0 deniega VLAN 30 al servidor | `setAcl` |
 | 119 | HSRP con IP virtual equivocada | R-RESPALDO con IP virtual .254 en vez de .1 | `setHsrp` |
+| 120 | Cable de red desconectado | Enlace PC-Contabilidad ↔ switch con `down: true` | `setLink` |
+| 121 | Wi-Fi conectado a la red equivocada | PC-Móvil con SSID «Invitados» en vez de «Oficina-WiFi» | `setWifi` |
+| 122 | Puerto bloqueado por STP | Fa0/24 de SW-Planta en `stpBlocked: true` | `setStp` |
 
 Cada una tiene 3 pistas, debrief, solución de referencia, pings iniciales y reparaciones incorrectas
 probadas en `tests/missions/missions.test.ts`.
@@ -67,7 +73,7 @@ probadas en `tests/missions/missions.test.ts`.
 - Mobile-first (~360×800): objetivos táctiles ≥ 44 px, sin teclado obligatorio, sin desbordamiento.
 - **Inicio**: rango, estrellas, XP, racha, progreso, botones Continuar / Elegir misión / Guía rápida /
   Ajustes / cambio rápido de tema (claro u oscuro), tarjeta de instalación discreta y rejilla
-  «Elige misión» con los 20 tickets para entrar en un toque (estrellas, «Siguiente» o «Abrir»).
+  «Elige misión» con los 23 tickets para entrar en un toque (estrellas, «Siguiente» o «Abrir»).
   En el pie de Inicio, «ApuntesRedes» enlaza a https://sergarb1.github.io/ApuntesRedes/.
 - **Temas y estética**: oscuro (por defecto) y luminoso, con paleta y gradientes tomados de
   SQLab (`github.com/sergarb1/sqlab`): tinta `#070b14`, acento `#3ee9c4`, violeta `#8b9dff`, claro
@@ -150,7 +156,7 @@ Las capturas quedan en `test-results/` (ignorado por git): `verificacion-inicio.
 `verificacion-misiones.png`, `verificacion-juego-100.png`, `verificacion-pistas.png`,
 `verificacion-trucos.png`, `verificacion-teoria.png`, `verificacion-103-juego.png`,
 `verificacion-103-resultados.png`, `verificacion-inicio-claro.png`,
-`verificacion-juego-100-claro.png`.
+`verificacion-juego-100-claro.png`, `verificacion-116-resultados.png`.
 
 ## Tema claro: qué revisar
 
@@ -161,7 +167,7 @@ Si añades un componente, comprueba que se lee en ambos temas: usa tokens (`bg-p
 
 ## Pendiente / próximos pasos
 
-1. **Pendiente del temario**: cableado físico (fallos de enlace), redes inalámbricas y STP/EtherChannel.
+1. **Pendiente del temario**: EtherChannel/stacking, DHCP/NTP y Wi-Fi avanzado (canales, cobertura y seguridad WLAN).
 2. **Fase 5 — Servicios**: DHCP, web simulada, campañas 4 y 5.
 3. **Fase 6 — Incidencias integradas**: campaña 6.
 4. **Fase 7 — Generador procedural** de variantes usando `src/engine/core/prng.ts` y `seed`.

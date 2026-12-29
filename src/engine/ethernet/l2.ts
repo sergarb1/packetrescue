@@ -1,5 +1,6 @@
 import { isHostNode, isRouterNode, isSwitchNode, type SwitchNode, type SwitchPort } from '../../schemas/mission-types'
 import { getNode, linksFromInterface, otherEnd } from '../core/state'
+import type { MissionLink } from '../../schemas/mission-types'
 import type { NetworkState } from '../core/types'
 
 export interface PathStep {
@@ -56,6 +57,21 @@ function vlanExists(sw: SwitchNode, vlan: number): boolean {
   return sw.vlans.some((v) => v.id === vlan)
 }
 
+/** Un enlace es usable si no está caído y, en Wi-Fi, el cliente usa el mismo SSID. */
+function linkUsable(state: NetworkState, link: MissionLink): boolean {
+  if (link.down) return false
+  if (link.wireless) {
+    for (const end of [link.a, link.b]) {
+      const node = getNode(state, end.nodeId)
+      if (node && isHostNode(node)) {
+        const iface = node.interfaces.find((i) => i.id === end.interfaceId)
+        if (!iface || iface.wifiSsid !== link.wireless.ssid) return false
+      }
+    }
+  }
+  return true
+}
+
 /**
  * Entrega una trama二层 (Ethernet/802.1Q) desde un extremo emisor.
  * Modelo educativo: aprende MAC, reenvía o inunda según la tabla de conmutación,
@@ -68,6 +84,7 @@ export function deliverFrame(state: NetworkState, origin: L2Origin, frame: OutFr
   const queue: QueueItem[] = []
 
   for (const link of linksFromInterface(state, origin.nodeId, origin.physicalInterfaceId)) {
+    if (!linkUsable(state, link)) continue
     const peer = otherEnd(link, origin.nodeId, origin.physicalInterfaceId)
     queue.push({
       nodeId: peer.nodeId,
@@ -91,8 +108,8 @@ export function deliverFrame(state: NetworkState, origin: L2Origin, frame: OutFr
 
     if (isSwitchNode(node)) {
       const ingress = node.ports.find((p) => p.id === item.inIfId)
-      if (!ingress || !ingress.adminUp) {
-        dropped.push({ nodeId: node.id, interfaceId: item.inIfId, reason: 'Puerto desactivado o inexistente.' })
+      if (!ingress || !ingress.adminUp || ingress.stpBlocked) {
+        dropped.push({ nodeId: node.id, interfaceId: item.inIfId, reason: 'Puerto desactivado o bloqueado por STP.' })
         continue
       }
 
@@ -139,7 +156,7 @@ export function deliverFrame(state: NetworkState, origin: L2Origin, frame: OutFr
       }
 
       for (const egress of egressPorts) {
-        if (!egress.adminUp) continue
+        if (!egress.adminUp || egress.stpBlocked) continue
         let outTag: number | null
         if (egress.mode === 'access') {
           if (egress.accessVlan !== vlan) continue
@@ -149,6 +166,7 @@ export function deliverFrame(state: NetworkState, origin: L2Origin, frame: OutFr
           outTag = egress.nativeVlan === vlan ? null : vlan
         }
         for (const link of linksFromInterface(state, node.id, egress.id)) {
+          if (!linkUsable(state, link)) continue
           const peer = otherEnd(link, node.id, egress.id)
           queue.push({
             nodeId: peer.nodeId,

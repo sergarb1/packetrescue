@@ -20,6 +20,7 @@ export const hostInterfaceSchema = z.object({
   prefix: prefixNumber,
   gateway: ipv4String,
   dns: ipv4String.optional(),
+  wifiSsid: z.string().optional(),
 })
 
 export const dnsServiceSchema = z.object({
@@ -69,6 +70,7 @@ export const switchPortSchema = z.object({
   accessVlan: vlanIdNumber.nullable(),
   allowedVlans: z.array(vlanIdNumber),
   nativeVlan: vlanIdNumber.optional(),
+  stpBlocked: z.boolean().optional(),
 })
 
 export const switchSchema = z.object({
@@ -155,6 +157,8 @@ export const linkSchema = z.object({
   id: z.string().min(1),
   a: linkEndSchema,
   b: linkEndSchema,
+  down: z.boolean().optional(),
+  wireless: z.object({ ssid: z.string().min(1) }).optional(),
 })
 
 /* -------------------------------------------------------------------------- */
@@ -202,6 +206,9 @@ export const repairSchema = z.discriminatedUnion('type', [
     interfaceId: z.string(),
     virtualIp: ipv4String,
   }),
+  z.object({ type: z.literal('setLink'), linkId: z.string(), up: z.boolean() }),
+  z.object({ type: z.literal('setWifi'), nodeId: z.string(), interfaceId: z.string(), ssid: z.string().min(1) }),
+  z.object({ type: z.literal('setStp'), nodeId: z.string(), interfaceId: z.string(), blocked: z.boolean() }),
 ])
 
 /* -------------------------------------------------------------------------- */

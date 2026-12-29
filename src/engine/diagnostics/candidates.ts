@@ -171,6 +171,15 @@ export function staticRouteCandidates(state: NetworkState, routerId: string): St
   return routes.slice(0, 48)
 }
 
+/** Redes Wi-Fi visibles (SSID de los enlaces inalámbricos de la misión). */
+export function wifiCandidates(state: NetworkState): string[] {
+  const set = new Set<string>()
+  for (const link of state.links) {
+    if (link.wireless?.ssid) set.add(link.wireless.ssid)
+  }
+  return [...set].sort((a, b) => a.localeCompare(b))
+}
+
 /** Candidatos de IP virtual HSRP: extremos de la subred, gateways de hosts y otros routers. */
 export function hsrpVirtualCandidates(state: NetworkState, routerId: string, interfaceId: string): string[] {
   const node = getNode(state, routerId)

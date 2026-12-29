@@ -6,16 +6,17 @@ configuración y cierra el ticket cuando la red funciona de verdad.
 
 **Estado actual: versión 0.4 jugable.** Incluye el motor de simulación de red, la interfaz
 mobile-first con tema oscuro y tema luminoso (estética y sistema de temas inspirados en SQLab),
-la PWA instalable y offline, **20 tickets** de la campaña 1: **100 (interfaz desactivada)**,
+la PWA instalable y offline, **23 tickets** de la campaña 1: **100 (interfaz desactivada)**,
 **101 (gateway incorrecto)**, **102 (máscara incorrecta)**, **103 (VLAN equivocada)**,
 **104 (servidor DNS incorrecto)**, **105 (dirección IP duplicada)**, **106 (puerto del switch
 desactivado)**, **107 (dirección de red en el PC)**, **108 (el servidor no responde)**,
 **109 (ruta estática ausente)**, **110 (trunk sin VLAN permitida)**, **111 (ruta por defecto
 ausente)**, **112 (enlace al router en modo acceso)**, **113 (subinterfaz del router
 desactivada)**, **114 (DNS que no conoce el nombre)**, **115 (IP de otra subred)**, **116 (OSPF desactivado en
-un router)**, **117 (sin NAT hacia Internet)**, **118 (ACL bloquea a invitados)** y **119 (HSRP
-con IP virtual equivocada)**. Todas las misiones están disponibles desde el inicio. El resto de
-campañas y
+un router)**, **117 (sin NAT hacia Internet)**, **118 (ACL bloquea a invitados)**, **119 (HSRP
+con IP virtual equivocada)**, **120 (cable de red desconectado)**, **121 (Wi-Fi conectado a la
+red equivocada)** y **122 (puerto bloqueado por STP)**. Todas las misiones están disponibles
+desde el inicio. El resto de campañas y
 herramientas docentes están planificadas en las fases 4 a 9 (ver
 [Limitaciones conocidas](#limitaciones-conocidas)). El estado para retomar el trabajo está en
 [docs/HANDOFF.md](docs/HANDOFF.md).
@@ -28,6 +29,7 @@ herramientas docentes están planificadas en las fases 4 a 9 (ver
   caché ARP, router-on-a-stick, rutas estáticas, ruta por defecto, prefijo más largo, TTL y bucles.
 - OSPF educativo entre routers vecinos de la misma área, NAT/PAT de salida con traducción de
   vuelta, ACL entrantes (permit/deny) y HSRP con IP virtual y prioridad.
+- Enlaces caídos a propósito, asociación Wi-Fi por SSID y puertos de switch bloqueados por STP.
 - ICMP (ping de ida y vuelta), DNS educativo (registros A, servidor detenido, NXDOMAIN).
 - Diagnósticos de solo lectura con salida tipo CLI (`ip a`, `ip route`, `arp -a`, `show vlan brief`,
   `show interfaces status`, `show mac address-table`, `show ip interface brief`, `show ip route`, `show arp`).
@@ -131,10 +133,10 @@ Diseño previsto en [docs/TEACHER_MODE.md](docs/TEACHER_MODE.md). No implementad
 - `tests/unit`: IPv4/CIDR/VLSM, puntuación, feedback, PRNG.
 - `tests/integration`: ping en subred y entre subredes, gateway, máscara, VLAN, trunks,
   router-on-a-stick, ruta ausente/retorno/prefijo más largo, bucle TTL, DNS, IP duplicada,
-  interfaz desactivada, determinismo.
+  interfaz desactivada, OSPF, NAT/PAT, ACL, HSRP, enlace caído, Wi-Fi, STP y determinismo.
 - `tests/missions`: validación de cada JSON, fallo inicial real, solución de referencia,
   reparaciones incorrectas que no deben ganar, reinicio y estructura de la misión.
-- `tests/e2e`: flujo completo de los tickets 100, 102, 103 y 107 en viewport móvil, selector de
+- `tests/e2e`: flujo completo de los tickets 100, 102, 103, 107, 116 y 120 en viewport móvil, selector de
   misiones, panel de pistas, trucos y teoría, cambio y persistencia de tema claro/oscuro,
   reparación incorrecta que no cierra el ticket, persistencia tras recarga y funcionamiento offline.
 
@@ -156,14 +158,14 @@ dejan vacíos a propósito hasta incorporar el currículo oficial. Ver [docs/CUR
 
 ## Limitaciones conocidas
 
-- Solo está implementada la campaña 1 con los tickets 100–119. Las campañas 2–6 y el resto de
-  misiones (201–606) están planificadas. Del temario de ApuntesRedes quedan pendientes el cableado
-  físico, las redes inalámbricas y STP/EtherChannel, porque el motor aún no los simula. OSPF se
-  modela entre routers vecinos directos del mismo área; NAT/PAT y ACL usan un modelo educativo
-  simplificado.
+- Solo está implementada la campaña 1 con los tickets 100–122. Las campañas 2–6 y el resto de
+  misiones (201–606) están planificadas. Del temario de ApuntesRedes quedan pendientes
+  EtherChannel/stacking, DHCP/NTP y Wi-Fi avanzado (canales, cobertura y seguridad WLAN). OSPF
+  se modela entre routers vecinos directos del mismo área; NAT/PAT, ACL, Wi-Fi por SSID y STP
+  usan un modelo educativo simplificado.
 - No implementados todavía: modo entrenamiento libre, modo examen, modo profesor/editor de
   misiones, constructor de evaluaciones, generador de variantes, estadísticas por resultado de
-  aprendizaje, logros, DHCP, servicios web simulados, IPv6, Wi-Fi, STP.
+  aprendizaje, logros, DHCP, servicios web simulados, IPv6, EtherChannel.
 - La animación de paquetes ofrece velocidad ×1/×2, repetición y respeto a `prefers-reduced-motion`;
   no incluye pausa ni modo paso a paso.
 - El DNS se simula a nivel educativo; el ping usa 1 paquete lógico por prueba.

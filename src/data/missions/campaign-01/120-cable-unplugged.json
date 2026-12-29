@@ -1,0 +1,157 @@
+{
+  "schemaVersion": 1,
+  "id": "120",
+  "version": 1,
+  "title": "Cable de red desconectado",
+  "campaign": "campaign-01",
+  "sector": "Soporte",
+  "difficulty": 2,
+  "estimatedMinutes": 6,
+  "description": "El PC de Contabilidad no llega ni a la puerta de enlace. El resto de equipos de la oficina funciona con normalidad, pero el enlace físico de este puesto no está operativo.",
+  "context": "Empresa Gestoría Norte. En la oficina hay dos PCs, un switch, el router y el servidor de archivos en la red 192.168.10.0/24. Alguien movió mobiliario y el latiguillo del PC de Contabilidad quedó suelto en el switch.",
+  "symptoms": [
+    "PC-Contabilidad no responde al ping desde el servidor.",
+    "PC-Contabilidad tampoco llega a su puerta de enlace 192.168.10.1.",
+    "PC-Admin y el servidor se comunican sin problema por el mismo switch."
+  ],
+  "objectives": [
+    "Recuperar el enlace físico entre PC-Contabilidad y el switch.",
+    "Recuperar la conectividad entre PC-Contabilidad y el servidor.",
+    "Recuperar la resolución del nombre archivos.local desde PC-Contabilidad."
+  ],
+  "curriculum": {
+    "topics": ["Medios y cableado", "Cableado", "Capa física", "Enlace"],
+    "unitIds": ["02"],
+    "learningOutcomes": []
+  },
+  "resources": {
+    "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/02-medios-y-cableado"
+  },
+  "hints": [
+    "Otros equipos del mismo switch sí funcionan. Compara el enlace del PC de Contabilidad con el de PC-Admin.",
+    "Si ni siquiera responde la puerta de enlace, sospecha de la capa 1: el cable entre el PC y el switch.",
+    "Selecciona PC-Contabilidad o SW-Oficina y revisa el cable hacia el otro extremo: está caído."
+  ],
+  "nodes": [
+    {
+      "kind": "pc",
+      "id": "pc-contabilidad",
+      "name": "PC-Contabilidad",
+      "x": 34,
+      "y": 72,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.10.30",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.10.10"
+        }
+      ]
+    },
+    {
+      "kind": "pc",
+      "id": "pc-admin",
+      "name": "PC-Admin",
+      "x": 34,
+      "y": 180,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.10.20",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.10.10"
+        }
+      ]
+    },
+    {
+      "kind": "switch",
+      "id": "sw1",
+      "name": "SW-Oficina",
+      "x": 125,
+      "y": 130,
+      "vlans": [{ "id": 1, "name": "DEFAULT" }],
+      "ports": [
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/2", "name": "Fa0/2", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/3", "name": "Fa0/3", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/4", "name": "Fa0/4", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] }
+      ]
+    },
+    {
+      "kind": "router",
+      "id": "router1",
+      "name": "R-EDGE",
+      "x": 215,
+      "y": 190,
+      "interfaces": [
+        { "id": "G0/0", "name": "G0/0", "adminUp": true, "ip": "192.168.10.1", "prefix": 24, "subinterfaces": [] }
+      ],
+      "staticRoutes": []
+    },
+    {
+      "kind": "server",
+      "id": "server1",
+      "name": "SRV-Archivos",
+      "x": 205,
+      "y": 70,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.10.10",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.10.10"
+        }
+      ],
+      "services": {
+        "dns": {
+          "enabled": true,
+          "records": [{ "name": "archivos.local", "type": "A", "ip": "192.168.10.10" }]
+        },
+        "web": { "enabled": true }
+      }
+    }
+  ],
+  "links": [
+    { "id": "l1", "a": { "nodeId": "pc-contabilidad", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/1" }, "down": true },
+    { "id": "l2", "a": { "nodeId": "pc-admin", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/2" } },
+    { "id": "l3", "a": { "nodeId": "sw1", "interfaceId": "Fa0/3" }, "b": { "nodeId": "server1", "interfaceId": "eth0" } },
+    { "id": "l4", "a": { "nodeId": "sw1", "interfaceId": "Fa0/4" }, "b": { "nodeId": "router1", "interfaceId": "G0/0" } }
+  ],
+  "winConditions": {
+    "type": "all",
+    "conditions": [
+      { "type": "icmpReachable", "source": "pc-contabilidad", "target": "server1" },
+      { "type": "icmpReachable", "source": "server1", "target": "pc-contabilidad" },
+      { "type": "icmpReachable", "source": "pc-contabilidad", "target": "pc-admin" },
+      { "type": "dnsResolves", "client": "pc-contabilidad", "name": "archivos.local", "expectedIp": "192.168.10.10" }
+    ]
+  },
+  "scoring": {
+    "threeStarsMaxMoves": 1,
+    "twoStarsMaxMoves": 3,
+    "hintPenalty": 1,
+    "xpBase": 160
+  },
+  "referenceSolution": [
+    { "type": "setLink", "linkId": "l1", "up": true }
+  ],
+  "debrief": {
+    "cause": "El cable entre PC-Contabilidad y el puerto Fa0/1 del switch estaba desconectado, así que el enlace de capa 1 estaba caído.",
+    "why": "Sin enlace físico, la tarjeta del PC no puede enviar tramas al switch. Aunque la IP, la máscara y la puerta de enlace son correctas, el ping ni siquiera sale y ARP no obtiene respuesta.",
+    "concept": "Antes de revisar IPs o rutas hay que comprobar la capa física: cable, conectores y estado del enlace. Si el cable está caído, la configuración lógica no puede funcionar.",
+    "commonMistakes": [
+      "Cambiar la IP o la puerta de enlace cuando el fallo está en el cable.",
+      "Pensar que el switch está mal porque otros puertos del mismo switch sí funcionan.",
+      "Olvidar revisar el enlace físico antes de tocar capas superiores."
+    ]
+  }
+}

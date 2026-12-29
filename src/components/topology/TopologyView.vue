@@ -42,8 +42,32 @@ function interfaceUp(nodeId: string, interfaceId: string): boolean {
   return false
 }
 
+function portStpBlocked(nodeId: string, interfaceId: string): boolean {
+  const node = nodeMap.value.get(nodeId)
+  if (!node || !isSwitchNode(node)) return false
+  return node.ports.find((p) => p.id === interfaceId)?.stpBlocked ?? false
+}
+
+function wifiMatches(link: MissionLink): boolean {
+  if (!link.wireless) return true
+  for (const end of [link.a, link.b]) {
+    const node = nodeMap.value.get(end.nodeId)
+    if (node && isHostNode(node)) {
+      const iface = node.interfaces.find((i) => i.id === end.interfaceId)
+      if (!iface || iface.wifiSsid !== link.wireless.ssid) return false
+    }
+  }
+  return true
+}
+
 function linkUp(link: MissionLink): boolean {
-  return interfaceUp(link.a.nodeId, link.a.interfaceId) && interfaceUp(link.b.nodeId, link.b.interfaceId)
+  if (link.down || !wifiMatches(link)) return false
+  return (
+    interfaceUp(link.a.nodeId, link.a.interfaceId) &&
+    interfaceUp(link.b.nodeId, link.b.interfaceId) &&
+    !portStpBlocked(link.a.nodeId, link.a.interfaceId) &&
+    !portStpBlocked(link.b.nodeId, link.b.interfaceId)
+  )
 }
 
 function kindLabel(node: MissionNode): string {
@@ -56,7 +80,7 @@ function kindLabel(node: MissionNode): string {
 /** Indicador LED del dispositivo: ámbar si alguna interfaz o puerto está desactivado. */
 function nodeHasDownInterface(node: MissionNode): boolean {
   if (isHostNode(node)) return node.interfaces.some((i) => !i.adminUp)
-  if (isSwitchNode(node)) return node.ports.some((p) => !p.adminUp)
+  if (isSwitchNode(node)) return node.ports.some((p) => !p.adminUp || p.stpBlocked)
   if (isRouterNode(node)) {
     return node.interfaces.some((i) => !i.adminUp || i.subinterfaces.some((s) => !s.adminUp))
   }

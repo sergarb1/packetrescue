@@ -34,6 +34,12 @@ export function lessonForRepair(repair: Repair): string {
       return 'Una ACL filtra el tráfico por interfaz y en un sentido. Las reglas se leen en orden y la primera que coincide decide.'
     case 'setHsrp':
       return 'HSRP da a dos routers una IP virtual común como puerta de enlace. El router activo responde por ella y el de respaldo toma el relevo.'
+    case 'setLink':
+      return 'Un cable caído o mal conectado deja el enlace en capa 1 sin servicio: sin enlace físico no hay tramas, aunque las IPs estén bien.'
+    case 'setWifi':
+      return 'En una red Wi-Fi el cliente debe asociarse al SSID correcto de la red corporativa para poder enviar tráfico a la LAN.'
+    case 'setStp':
+      return 'STP bloquea puertos para evitar bucles en enlaces redundantes. Un puerto bloqueado no reenvía tráfico hasta que pasa a forwarding.'
   }
 }
 
@@ -43,6 +49,11 @@ export interface TheoryCard {
 }
 
 const THEORY: { match: RegExp; title: string; text: string }[] = [
+  {
+    match: /cableado|medios|enlace caído|capa física/i,
+    title: 'Medios y cableado',
+    text: 'Antes de cualquier configuración, el enlace físico debe existir y estar en buen estado. Un cable caído impide que las tramas salgan del equipo.',
+  },
   {
     match: /interfaz|estado administrativo|capa 1/i,
     title: 'Interfaz de red',
@@ -89,6 +100,16 @@ const THEORY: { match: RegExp; title: string; text: string }[] = [
     text: 'Una ACL es una lista ordenada de reglas permit o deny aplicada a una interfaz y a un sentido del tráfico. La primera regla que coincide decide y, si nada coincide, se deniega.',
   },
   {
+    match: /wi-fi|wifi|inalámbricas|ssid|802\.11/i,
+    title: 'Redes inalámbricas',
+    text: 'Un cliente Wi-Fi solo se comunica con la red si se asocia al SSID correcto. Un SSID equivocado es como estar conectado a otra red: no llega ni a la puerta de enlace.',
+  },
+  {
+    match: /stp|spanning|bucle|alta disponibilidad|redundancia/i,
+    title: 'STP y redundancia',
+    text: 'STP evita bucles en enlaces redundantes bloqueando algunos puertos. Un puerto en estado blocking no reenvía tramas; debe pasar a forwarding para dar servicio.',
+  },
+  {
     match: /hsrp|alta disponibilidad|redundancia|ip virtual/i,
     title: 'HSRP',
     text: 'HSRP da a varios routers una IP virtual común que usan los equipos como puerta de enlace. El router activo (mayor prioridad) responde por ella y el de respaldo la asume si el activo falla.',
@@ -117,6 +138,18 @@ export function theoryCards(topics: string[] | undefined): TheoryCard[] {
 }
 
 const STARTER_TIPS: { match: RegExp; text: string }[] = [
+  {
+    match: /cableado|medios|enlace caído|capa física/i,
+    text: 'Empieza por la capa 1: revisa que el cable del equipo hasta el switch siga conectado y activo.',
+  },
+  {
+    match: /wi-fi|wifi|inalámbricas|ssid|802\.11/i,
+    text: 'Mira a qué red Wi-Fi está asociado el equipo y compárala con el SSID de la red corporativa.',
+  },
+  {
+    match: /stp|spanning|bucle/i,
+    text: 'Revisa el estado STP de los puertos del switch: un puerto en blocking no reenvía tráfico.',
+  },
   {
     match: /ospf|vecinos|enrutamiento dinámico/i,
     text: 'Mira la tabla de rutas y los vecinos OSPF de cada router: un vecino que no llega a FULL explica que falten rutas aprendidas.',

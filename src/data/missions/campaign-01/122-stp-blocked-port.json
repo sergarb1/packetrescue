@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 1,
+  "id": "122",
+  "version": 1,
+  "title": "Puerto bloqueado por STP",
+  "campaign": "campaign-01",
+  "sector": "Alta disponibilidad",
+  "difficulty": 3,
+  "estimatedMinutes": 8,
+  "description": "Los PCs de la planta no llegan al servidor del núcleo. El enlace entre los dos switches está activo y bien configurado, pero el puerto de subida del switch de planta está en estado blocking por STP.",
+  "context": "Empresa Gestoría Norte. SW-Planta se une a SW-Core con un trunk Fa0/24. El puerto Fa0/24 de SW-Planta quedó bloqueado por STP tras un cambio de configuración, de modo que no reenvía tráfico hacia el núcleo.",
+  "symptoms": [
+    "PC-Planta no llega al servidor 192.168.10.10 ni a su puerta de enlace 192.168.10.1.",
+    "El enlace entre SW-Planta y SW-Core aparece con el puerto en estado STP blocking.",
+    "Los puertos de acceso hacia el PC están activos y en la VLAN 1."
+  ],
+  "objectives": [
+    "Pasar el puerto Fa0/24 de SW-Planta a estado forwarding.",
+    "Recuperar la conectividad entre PC-Planta y el servidor.",
+    "Recuperar la resolución del nombre archivos.local desde PC-Planta."
+  ],
+  "curriculum": {
+    "topics": ["STP", "Spanning Tree", "Alta disponibilidad", "Redundancia"],
+    "unitIds": ["05", "13"],
+    "learningOutcomes": []
+  },
+  "resources": {
+    "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/13-alta-disponibilidad"
+  },
+  "hints": [
+    "El PC y el servidor están en la misma VLAN y sus puertos de acceso están activos. Mira el estado de los puertos del switch de planta.",
+    "STP bloquea puertos para evitar bucles, pero un puerto en blocking no reenvía tráfico. Si el enlace es el único hacia el núcleo, debe estar en forwarding.",
+    "Selecciona SW-Planta, el puerto Fa0/24 y desbloquéalo por STP."
+  ],
+  "nodes": [
+    {
+      "kind": "pc",
+      "id": "pc1",
+      "name": "PC-Planta",
+      "x": 34,
+      "y": 130,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.10.30",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.10.10"
+        }
+      ]
+    },
+    {
+      "kind": "switch",
+      "id": "sw2",
+      "name": "SW-Planta",
+      "x": 115,
+      "y": 130,
+      "vlans": [{ "id": 1, "name": "DEFAULT" }],
+      "ports": [
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/24", "name": "Fa0/24", "adminUp": true, "mode": "trunk", "accessVlan": null, "allowedVlans": [1], "nativeVlan": 1, "stpBlocked": true }
+      ]
+    },
+    {
+      "kind": "switch",
+      "id": "sw1",
+      "name": "SW-Core",
+      "x": 205,
+      "y": 130,
+      "vlans": [{ "id": 1, "name": "DEFAULT" }],
+      "ports": [
+        { "id": "Fa0/24", "name": "Fa0/24", "adminUp": true, "mode": "trunk", "accessVlan": null, "allowedVlans": [1], "nativeVlan": 1 },
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/2", "name": "Fa0/2", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] }
+      ]
+    },
+    {
+      "kind": "server",
+      "id": "server1",
+      "name": "SRV-Archivos",
+      "x": 290,
+      "y": 55,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.10.10",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.10.10"
+        }
+      ],
+      "services": {
+        "dns": {
+          "enabled": true,
+          "records": [{ "name": "archivos.local", "type": "A", "ip": "192.168.10.10" }]
+        },
+        "web": { "enabled": true }
+      }
+    },
+    {
+      "kind": "router",
+      "id": "router1",
+      "name": "R-EDGE",
+      "x": 290,
+      "y": 200,
+      "interfaces": [
+        { "id": "G0/0", "name": "G0/0", "adminUp": true, "ip": "192.168.10.1", "prefix": 24, "subinterfaces": [] }
+      ],
+      "staticRoutes": []
+    }
+  ],
+  "links": [
+    { "id": "l1", "a": { "nodeId": "pc1", "interfaceId": "eth0" }, "b": { "nodeId": "sw2", "interfaceId": "Fa0/1" } },
+    { "id": "l2", "a": { "nodeId": "sw2", "interfaceId": "Fa0/24" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/24" } },
+    { "id": "l3", "a": { "nodeId": "sw1", "interfaceId": "Fa0/1" }, "b": { "nodeId": "server1", "interfaceId": "eth0" } },
+    { "id": "l4", "a": { "nodeId": "sw1", "interfaceId": "Fa0/2" }, "b": { "nodeId": "router1", "interfaceId": "G0/0" } }
+  ],
+  "winConditions": {
+    "type": "all",
+    "conditions": [
+      { "type": "icmpReachable", "source": "pc1", "target": "server1" },
+      { "type": "icmpReachable", "source": "server1", "target": "pc1" },
+      { "type": "icmpReachable", "source": "pc1", "target": "router1" },
+      { "type": "dnsResolves", "client": "pc1", "name": "archivos.local", "expectedIp": "192.168.10.10" }
+    ]
+  },
+  "scoring": {
+    "threeStarsMaxMoves": 1,
+    "twoStarsMaxMoves": 3,
+    "hintPenalty": 1,
+    "xpBase": 180
+  },
+  "referenceSolution": [
+    { "type": "setStp", "nodeId": "sw2", "interfaceId": "Fa0/24", "blocked": false }
+  ],
+  "debrief": {
+    "cause": "El puerto Fa0/24 de SW-Planta estaba bloqueado por STP, así que las tramas de los PCs de la planta no se reenviaban hacia SW-Core.",
+    "why": "Los puertos de acceso y el direccionamiento IP eran correctos, pero el uplink en estado blocking descarta el tráfico en capa 2. El ping ni siquiera llega a pedir ARP para la puerta de enlace.",
+    "concept": "STP evita bucles en enlaces redundantes poniendo algunos puertos en blocking. Si un enlace es el único camino hacia el núcleo, su puerto debe estar en forwarding. Un puerto bloqueado no reenvía tramas hasta que cambia de estado.",
+    "commonMistakes": [
+      "Cambiar la IP o la VLAN del PC cuando el fallo está en el uplink entre switches.",
+      "Confundir «puerto activo» con «puerto en forwarding»: STP puede bloquear un puerto administrativamente activo.",
+      "Desactivar el puerto de acceso del PC, que solo empeora el problema."
+    ]
+  }
+}

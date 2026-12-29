@@ -177,12 +177,34 @@
     },
     {
       "id": "high-availability",
-      "title": "Alta disponibilidad con HSRP",
+      "title": "Alta disponibilidad: HSRP y STP",
       "module": "Redes locales (borrador)",
       "unitIds": ["13"],
-      "topics": ["HSRP", "IP virtual", "Redundancia"],
+      "topics": ["HSRP", "IP virtual", "STP", "Redundancia"],
       "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/13-alta-disponibilidad",
-      "relatedMissionIds": ["119"],
+      "relatedMissionIds": ["119", "122"],
+      "learningOutcomes": [],
+      "evaluationCriteria": []
+    },
+    {
+      "id": "cableado-fisico",
+      "title": "Medios y cableado",
+      "module": "Redes locales (borrador)",
+      "unitIds": ["02"],
+      "topics": ["Medios guiados", "Cableado", "Capa física", "Enlace"],
+      "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/02-medios-y-cableado",
+      "relatedMissionIds": ["120"],
+      "learningOutcomes": [],
+      "evaluationCriteria": []
+    },
+    {
+      "id": "redes-inalambricas",
+      "title": "Redes inalámbricas",
+      "module": "Redes locales (borrador)",
+      "unitIds": ["12"],
+      "topics": ["Wi-Fi", "802.11", "SSID", "WLAN"],
+      "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/12-redes-inalambricas",
+      "relatedMissionIds": ["121"],
       "learningOutcomes": [],
       "evaluationCriteria": []
     }

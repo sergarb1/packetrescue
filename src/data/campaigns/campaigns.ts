@@ -15,10 +15,11 @@ export const campaigns: Campaign[] = [
     id: 'campaign-01',
     title: 'Campaña 1 · Oficina básica',
     sector: 'Oficina',
-    description: 'Interfaces, direccionamiento IPv4, máscaras, puerta de enlace, IP duplicada, VLAN de acceso, DNS, rutas estáticas, ruta por defecto, trunks, OSPF, NAT/PAT, ACL y HSRP.',
+    description: 'Interfaces, direccionamiento IPv4, máscaras, puerta de enlace, IP duplicada, VLAN de acceso, DNS, rutas estáticas, ruta por defecto, trunks, OSPF, NAT/PAT, ACL, HSRP, cableado, Wi-Fi y STP.',
     missionIds: [
       '100', '101', '102', '103', '104', '105', '106', '107', '108', '109',
       '110', '111', '112', '113', '114', '115', '116', '117', '118', '119',
+      '120', '121', '122',
     ],
   },
 ]
