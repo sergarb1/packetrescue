@@ -10,7 +10,14 @@ export function pcNode(
   ip: string,
   prefix: number,
   gateway: string,
-  extra: { dns?: string; adminUp?: boolean; dhcp?: boolean } = {},
+  extra: {
+    dns?: string
+    adminUp?: boolean
+    dhcp?: boolean
+    wifiSsid?: string
+    wifiSecurity?: 'abierta' | 'WPA2' | 'WPA3'
+    wifiChannel?: number
+  } = {},
 ): PcNode {
   return {
     kind: 'pc',
@@ -28,6 +35,9 @@ export function pcNode(
         gateway,
         ...(extra.dns ? { dns: extra.dns } : {}),
         ...(extra.dhcp ? { dhcp: true } : {}),
+        ...(extra.wifiSsid !== undefined ? { wifiSsid: extra.wifiSsid } : {}),
+        ...(extra.wifiSecurity !== undefined ? { wifiSecurity: extra.wifiSecurity } : {}),
+        ...(extra.wifiChannel !== undefined ? { wifiChannel: extra.wifiChannel } : {}),
       },
     ],
   }
@@ -110,9 +120,15 @@ export interface PortSpec {
   allowed?: number[]
   adminUp?: boolean
   nativeVlan?: number
+  channelGroup?: number
 }
 
-export function switchNode(id: string, ports: PortSpec[], vlans: { id: number; name: string }[] = [{ id: 1, name: 'DEFAULT' }]): SwitchNode {
+export function switchNode(
+  id: string,
+  ports: PortSpec[],
+  vlans: { id: number; name: string }[] = [{ id: 1, name: 'DEFAULT' }],
+  stack?: { enabled: boolean; member: number },
+): SwitchNode {
   return {
     kind: 'switch',
     id,
@@ -130,8 +146,10 @@ export function switchNode(id: string, ports: PortSpec[], vlans: { id: number; n
         accessVlan: mode === 'access' ? (p.vlan ?? 1) : null,
         allowedVlans: mode === 'trunk' ? (p.allowed ?? vlans.map((v) => v.id)) : [],
         ...(p.nativeVlan !== undefined ? { nativeVlan: p.nativeVlan } : {}),
+        ...(p.channelGroup !== undefined ? { channelGroup: p.channelGroup } : {}),
       }
     }),
+    ...(stack ? { stack } : {}),
   }
 }
 

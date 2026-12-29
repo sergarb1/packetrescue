@@ -186,6 +186,13 @@ export function validateMission(raw: unknown): MissionValidationResult {
       usedEnds.set(key, link.id)
     }
     if (link.a.nodeId === link.b.nodeId) errors.push(`Enlace ${link.id}: conecta un nodo consigo mismo.`)
+    if (link.stack) {
+      const a = mission.nodes.find((n) => n.id === link.a.nodeId)
+      const b = mission.nodes.find((n) => n.id === link.b.nodeId)
+      if (!a || !b || !isSwitchNode(a) || !isSwitchNode(b)) {
+        errors.push(`Enlace ${link.id}: un enlace de stack debe unir dos switches.`)
+      }
+    }
   }
 
   checkConditionReferences(mission, errors)

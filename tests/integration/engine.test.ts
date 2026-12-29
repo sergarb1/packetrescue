@@ -692,6 +692,125 @@ describe('Integración: DHCP y NTP', () => {
   })
 })
 
+describe('Integración: EtherChannel, stacking y Wi-Fi avanzado', () => {
+  function etherChannelScenario() {
+    const trunk = { mode: 'trunk' as const, allowed: [1], nativeVlan: 1 }
+    return stateOf(
+      [
+        pcNode('pc1', '192.168.10.10', 24, '192.168.10.1'),
+        switchNode('sw2', [
+          { id: 'Fa0/1' },
+          { id: 'Fa0/23', ...trunk, channelGroup: 1 },
+          { id: 'Fa0/24', ...trunk, channelGroup: 1 },
+        ]),
+        switchNode('sw1', [
+          { id: 'Fa0/23', ...trunk, channelGroup: 1 },
+          { id: 'Fa0/24', ...trunk, channelGroup: 2 },
+          { id: 'Fa0/1' },
+        ]),
+        serverNode('srv1', '192.168.10.20', 24, '192.168.10.1'),
+      ],
+      [
+        ln('l1', 'pc1', 'eth0', 'sw2', 'Fa0/1'),
+        ln('l2', 'sw2', 'Fa0/23', 'sw1', 'Fa0/23'),
+        ln('l3', 'sw2', 'Fa0/24', 'sw1', 'Fa0/24'),
+        ln('l4', 'sw1', 'Fa0/1', 'srv1', 'eth0'),
+      ],
+    )
+  }
+
+  it('EtherChannel: un miembro con otro grupo suspende el port-channel completo', () => {
+    const state = etherChannelScenario()
+    const before = ping(state, 'pc1', '192.168.10.20')
+    expect(before.success).toBe(false)
+    expect(before.failure?.reasonCode).toBe('arpNoReply')
+
+    // Cambiar Fa0/24 al grupo 2 en sw1 deja los dos miembros en grupos distintos: sigue suspendido
+    applyRepair(state, { type: 'setEtherChannel', nodeId: 'sw1', interfaceId: 'Fa0/24', group: 2 })
+    expect(ping(state, 'pc1', '192.168.10.20').success).toBe(false)
+
+    // Mismo grupo en todos los extremos y miembros: el port-channel pasa a up
+    const fixed = applyRepair(state, { type: 'setEtherChannel', nodeId: 'sw1', interfaceId: 'Fa0/24', group: 1 })
+    expect(fixed.ok).toBe(true)
+    expect(ping(state, 'pc1', '192.168.10.20').success).toBe(true)
+  })
+
+  function stackScenario() {
+    const trunk = { mode: 'trunk' as const, allowed: [1], nativeVlan: 1 }
+    return stateOf(
+      [
+        pcNode('pc1', '192.168.10.10', 24, '192.168.10.1'),
+        switchNode('sw2', [{ id: 'Fa0/1' }, { id: 'Fa0/24', ...trunk }], undefined, { enabled: false, member: 2 }),
+        switchNode('sw1', [{ id: 'Fa0/24', ...trunk }, { id: 'Fa0/1' }], undefined, { enabled: true, member: 1 }),
+        serverNode('srv1', '192.168.10.20', 24, '192.168.10.1'),
+      ],
+      [
+        ln('l1', 'pc1', 'eth0', 'sw2', 'Fa0/1'),
+        { ...ln('l2', 'sw2', 'Fa0/24', 'sw1', 'Fa0/24'), stack: true },
+        ln('l3', 'sw1', 'Fa0/1', 'srv1', 'eth0'),
+      ],
+    )
+  }
+
+  it('Stacking: un switch en modo autónomo no reenvía por el enlace de stack', () => {
+    const state = stackScenario()
+    const before = ping(state, 'pc1', '192.168.10.20')
+    expect(before.success).toBe(false)
+    expect(before.failure?.reasonCode).toBe('arpNoReply')
+
+    // Desactivar el stacking en el otro extremo tampoco lo arregla
+    applyRepair(state, { type: 'setStack', nodeId: 'sw1', enabled: false })
+    expect(ping(state, 'pc1', '192.168.10.20').success).toBe(false)
+
+    applyRepair(state, { type: 'setStack', nodeId: 'sw1', enabled: true })
+    applyRepair(state, { type: 'setStack', nodeId: 'sw2', enabled: true })
+    expect(ping(state, 'pc1', '192.168.10.20').success).toBe(true)
+  })
+
+  function wifiScenario(extra: { wifiSecurity?: 'abierta' | 'WPA2' | 'WPA3'; wifiChannel?: number }) {
+    const state = stateOf(
+      [
+        pcNode('pc1', '192.168.10.10', 24, '192.168.10.1', {
+          wifiSsid: 'Corporativa',
+          wifiSecurity: extra.wifiSecurity,
+          wifiChannel: extra.wifiChannel,
+        }),
+        switchNode('sw1', [{ id: 'Fa0/1' }, { id: 'Fa0/2' }]),
+        serverNode('srv1', '192.168.10.20', 24, '192.168.10.1'),
+      ],
+      [ln('l1', 'pc1', 'eth0', 'sw1', 'Fa0/1'), ln('l2', 'sw1', 'Fa0/2', 'srv1', 'eth0')],
+    )
+    state.links[0].wireless = { ssid: 'Corporativa', security: 'WPA3', channel: 6 }
+    return state
+  }
+
+  it('Wi-Fi: una seguridad distinta a la del punto de acceso impide asociarse', () => {
+    const state = wifiScenario({ wifiSecurity: 'WPA2', wifiChannel: 6 })
+    const before = ping(state, 'pc1', '192.168.10.20')
+    expect(before.success).toBe(false)
+    expect(before.failure?.reasonCode).toBe('arpNoReply')
+
+    applyRepair(state, { type: 'setWifiSecurity', nodeId: 'pc1', interfaceId: 'eth0', security: 'abierta' })
+    expect(ping(state, 'pc1', '192.168.10.20').success).toBe(false)
+
+    applyRepair(state, { type: 'setWifiSecurity', nodeId: 'pc1', interfaceId: 'eth0', security: 'WPA3' })
+    expect(ping(state, 'pc1', '192.168.10.20').success).toBe(true)
+  })
+
+  it('Wi-Fi: un canal distinto al del punto de acceso impide recibir la red', () => {
+    const state = wifiScenario({ wifiSecurity: 'WPA3', wifiChannel: 11 })
+    const before = ping(state, 'pc1', '192.168.10.20')
+    expect(before.success).toBe(false)
+    expect(before.failure?.reasonCode).toBe('arpNoReply')
+
+    applyRepair(state, { type: 'setWifiChannel', nodeId: 'pc1', interfaceId: 'eth0', channel: 1 })
+    expect(ping(state, 'pc1', '192.168.10.20').success).toBe(false)
+
+    applyRepair(state, { type: 'setWifiChannel', nodeId: 'pc1', interfaceId: 'eth0', channel: 6 })
+    expect(ping(state, 'pc1', '192.168.10.20').success).toBe(true)
+  })
+})
+
 describe('Determinismo y evaluación de condiciones', () => {
   it('dos ejecuciones idénticas producen el mismo resultado', () => {
     const a = ping(simpleRouterScenario(), 'pc1', '10.0.1.10')

@@ -23,6 +23,8 @@ export const hostInterfaceSchema = z.object({
   ntp: ipv4String.optional(),
   dhcp: z.boolean().optional(),
   wifiSsid: z.string().optional(),
+  wifiSecurity: z.enum(['abierta', 'WPA2', 'WPA3']).optional(),
+  wifiChannel: z.number().int().min(1).max(14).optional(),
 })
 
 export const dnsServiceSchema = z.object({
@@ -88,6 +90,7 @@ export const switchPortSchema = z.object({
   allowedVlans: z.array(vlanIdNumber),
   nativeVlan: vlanIdNumber.optional(),
   stpBlocked: z.boolean().optional(),
+  channelGroup: z.number().int().min(1).optional(),
 })
 
 export const switchSchema = z.object({
@@ -98,6 +101,12 @@ export const switchSchema = z.object({
   y: z.number(),
   vlans: z.array(z.object({ id: vlanIdNumber, name: z.string().min(1) })).min(1),
   ports: z.array(switchPortSchema).min(1),
+  stack: z
+    .object({
+      enabled: z.boolean(),
+      member: z.number().int().min(1).max(9),
+    })
+    .optional(),
 })
 
 export const subinterfaceSchema = z.object({
@@ -175,7 +184,14 @@ export const linkSchema = z.object({
   a: linkEndSchema,
   b: linkEndSchema,
   down: z.boolean().optional(),
-  wireless: z.object({ ssid: z.string().min(1) }).optional(),
+  wireless: z
+    .object({
+      ssid: z.string().min(1),
+      security: z.enum(['abierta', 'WPA2', 'WPA3']).optional(),
+      channel: z.number().int().min(1).max(14).optional(),
+    })
+    .optional(),
+  stack: z.boolean().optional(),
 })
 
 /* -------------------------------------------------------------------------- */
@@ -233,6 +249,25 @@ export const repairSchema = z.discriminatedUnion('type', [
     enabled: z.boolean(),
   }),
   z.object({ type: z.literal('setNtp'), nodeId: z.string(), interfaceId: z.string(), ntp: ipv4String }),
+  z.object({
+    type: z.literal('setWifiSecurity'),
+    nodeId: z.string(),
+    interfaceId: z.string(),
+    security: z.enum(['abierta', 'WPA2', 'WPA3']),
+  }),
+  z.object({
+    type: z.literal('setWifiChannel'),
+    nodeId: z.string(),
+    interfaceId: z.string(),
+    channel: z.number().int().min(1).max(14),
+  }),
+  z.object({
+    type: z.literal('setEtherChannel'),
+    nodeId: z.string(),
+    interfaceId: z.string(),
+    group: z.number().int().min(1).nullable(),
+  }),
+  z.object({ type: z.literal('setStack'), nodeId: z.string(), enabled: z.boolean() }),
 ])
 
 /* -------------------------------------------------------------------------- */

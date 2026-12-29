@@ -62,6 +62,15 @@ export type SheetConfig =
       make: (value: string) => Repair
     }
   | {
+      kind: 'option'
+      title: string
+      subtitle?: string
+      prompt?: string
+      current: string
+      candidates: { value: string; label: string }[]
+      make: (value: string) => Repair
+    }
+  | {
       kind: 'confirm'
       title: string
       message: string

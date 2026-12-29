@@ -1,4 +1,4 @@
-import { isHostNode, isRouterNode, isSwitchNode, type MissionNode } from '@/schemas/mission-types'
+import { isHostNode, isRouterNode, isSwitchNode, type MissionNode, type WifiSecurity } from '@/schemas/mission-types'
 import type { NetworkState } from '@/engine/core/types'
 import { allL3Units, getNode } from '@/engine/core/state'
 import { intToIpv4, ipv4ToInt, isValidIpv4, subnetInfo } from '@/engine/addressing/ipv4'
@@ -12,7 +12,9 @@ import {
   ntpCandidates,
   staticRouteCandidates,
   switchVlans,
+  WIFI_SECURITY_OPTIONS,
   wifiCandidates,
+  wifiChannelCandidates,
 } from '@/engine/diagnostics/candidates'
 import type { SheetConfig } from '@/components/actions/repair-types'
 
@@ -160,6 +162,53 @@ export function buildRepairOptions(state: NetworkState, node: MissionNode, switc
         },
       })
     }
+    if (iface.wifiSsid !== undefined && iface.wifiSecurity !== undefined) {
+      const current = iface.wifiSecurity
+      options.push({
+        key: 'wifi-security',
+        label: 'Cambiar seguridad Wi-Fi',
+        hint: `Actual: ${current}`,
+        sheet: {
+          kind: 'option',
+          title: 'Seguridad Wi-Fi',
+          subtitle: `${node.name} · ${iface.name}`,
+          prompt: 'Selecciona el tipo de seguridad:',
+          current,
+          candidates: WIFI_SECURITY_OPTIONS.map((value) => ({ value, label: value })),
+          make: (value) => ({
+            type: 'setWifiSecurity',
+            nodeId: node.id,
+            interfaceId: iface.id,
+            security: value as WifiSecurity,
+          }),
+        },
+      })
+    }
+    if (iface.wifiSsid !== undefined && iface.wifiChannel !== undefined) {
+      const current = String(iface.wifiChannel)
+      options.push({
+        key: 'wifi-channel',
+        label: 'Cambiar canal Wi-Fi',
+        hint: `Actual: canal ${current}`,
+        sheet: {
+          kind: 'option',
+          title: 'Canal Wi-Fi',
+          subtitle: `${node.name} · ${iface.name}`,
+          prompt: 'Selecciona el canal (2,4 GHz):',
+          current,
+          candidates: wifiChannelCandidates(state).map((channel) => ({
+            value: String(channel),
+            label: `Canal ${channel}`,
+          })),
+          make: (value) => ({
+            type: 'setWifiChannel',
+            nodeId: node.id,
+            interfaceId: iface.id,
+            channel: Number(value),
+          }),
+        },
+      })
+    }
     if (iface.ntp !== undefined) {
       const current = iface.ntp
       options.push({
@@ -270,6 +319,49 @@ export function buildRepairOptions(state: NetworkState, node: MissionNode, switc
           title: 'Desbloquear puerto (STP)',
           message: `El puerto ${port.name} de ${node.name} pasará a estado forwarding y podrá reenviar tráfico.`,
           make: () => ({ type: 'setStp', nodeId: node.id, interfaceId: port.id, blocked: false }),
+        },
+      })
+    }
+    const channelCurrent = port.channelGroup === undefined ? '0' : String(port.channelGroup)
+    options.push({
+      key: 'etherchannel',
+      label:
+        port.channelGroup === undefined
+          ? 'Asignar puerto a EtherChannel'
+          : `Cambiar grupo EtherChannel (Po${port.channelGroup})`,
+      hint: port.channelGroup === undefined ? 'Actual: sin EtherChannel' : `Actual: grupo ${port.channelGroup}`,
+      sheet: {
+        kind: 'option',
+        title: `EtherChannel · ${port.name}`,
+        subtitle: node.name,
+        prompt: 'Selecciona el grupo EtherChannel (el mismo en los dos extremos):',
+        current: channelCurrent,
+        candidates: [
+          { value: '1', label: 'Grupo 1 (Po1)' },
+          { value: '2', label: 'Grupo 2 (Po2)' },
+          { value: '3', label: 'Grupo 3 (Po3)' },
+          { value: '0', label: 'Sin EtherChannel' },
+        ],
+        make: (value) => ({
+          type: 'setEtherChannel',
+          nodeId: node.id,
+          interfaceId: port.id,
+          group: value === '0' ? null : Number(value),
+        }),
+      },
+    })
+    if (node.stack) {
+      const enabled = node.stack.enabled
+      options.push({
+        key: 'stack',
+        label: enabled ? 'Desactivar stacking (modo autónomo)' : `Activar stacking (miembro ${node.stack.member})`,
+        hint: enabled ? `Stacking activado · miembro ${node.stack.member}` : 'Stacking desactivado',
+        sheet: {
+          kind: 'confirm',
+          title: enabled ? 'Desactivar stacking' : 'Activar stacking',
+          message: `El stacking de ${node.name} quedará ${enabled ? 'desactivado (modo autónomo)' : `activado como miembro ${node.stack.member}`}.`,
+          danger: enabled,
+          make: () => ({ type: 'setStack', nodeId: node.id, enabled: !node.stack?.enabled }),
         },
       })
     }

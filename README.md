@@ -6,7 +6,7 @@ configuración y cierra el ticket cuando la red funciona de verdad.
 
 **Estado actual: versión 0.4 jugable.** Incluye el motor de simulación de red, la interfaz
 mobile-first con tema oscuro y tema luminoso (estética y sistema de temas inspirados en SQLab),
-la PWA instalable y offline, **25 tickets** de la campaña 1: **100 (interfaz desactivada)**,
+la PWA instalable y offline, **29 tickets** de la campaña 1: **100 (interfaz desactivada)**,
 **101 (gateway incorrecto)**, **102 (máscara incorrecta)**, **103 (VLAN equivocada)**,
 **104 (servidor DNS incorrecto)**, **105 (dirección IP duplicada)**, **106 (puerto del switch
 desactivado)**, **107 (dirección de red en el PC)**, **108 (el servidor no responde)**,
@@ -15,8 +15,10 @@ ausente)**, **112 (enlace al router en modo acceso)**, **113 (subinterfaz del ro
 desactivada)**, **114 (DNS que no conoce el nombre)**, **115 (IP de otra subred)**, **116 (OSPF desactivado en
 un router)**, **117 (sin NAT hacia Internet)**, **118 (ACL bloquea a invitados)**, **119 (HSRP
 con IP virtual equivocada)**, **120 (cable de red desconectado)**, **121 (Wi-Fi conectado a la
-red equivocada)**, **122 (puerto bloqueado por STP)**, **123 (el PC no recibe dirección DHCP)**
-y **124 (reloj sin sincronizar por NTP)**. Todas las misiones están disponibles
+red equivocada)**, **122 (puerto bloqueado por STP)**, **123 (el PC no recibe dirección DHCP)**,
+**124 (reloj sin sincronizar por NTP)**, **125 (EtherChannel con extremos incompatibles)**,
+**126 (switch de planta fuera de la pila)**, **127 (Wi-Fi con seguridad incompatible)** y
+**128 (Wi-Fi en el canal equivocado)**. Todas las misiones están disponibles
 desde el inicio. El resto de campañas y
 herramientas docentes están planificadas en las fases 4 a 9 (ver
 [Limitaciones conocidas](#limitaciones-conocidas)). El estado para retomar el trabajo está en
@@ -30,11 +32,14 @@ herramientas docentes están planificadas en las fases 4 a 9 (ver
   caché ARP, router-on-a-stick, rutas estáticas, ruta por defecto, prefijo más largo, TTL y bucles.
 - OSPF educativo entre routers vecinos de la misma área, NAT/PAT de salida con traducción de
   vuelta, ACL entrantes (permit/deny) y HSRP con IP virtual y prioridad.
-- Enlaces caídos a propósito, asociación Wi-Fi por SSID y puertos de switch bloqueados por STP.
+- Enlaces caídos a propósito, asociación Wi-Fi por SSID, seguridad (WPA2/WPA3/abierta) y canal,
+  puertos de switch bloqueados por STP, EtherChannel (port-channel con detección de desajuste entre
+  extremos) y stacking de switches.
 - ICMP (ping de ida y vuelta), DNS educativo (registros A, servidor detenido, NXDOMAIN),
   DHCP con concesión determinista desde un pool y NTP con servicio de hora.
 - Diagnósticos de solo lectura con salida tipo CLI (`ip a`, `ip route`, `arp -a`, `show vlan brief`,
-  `show interfaces status`, `show mac address-table`, `show ip interface brief`, `show ip route`, `show arp`).
+  `show interfaces status`, `show mac address-table`, `show etherchannel summary`, `show stack`,
+  `show dot11`, `show ip interface brief`, `show ip route`, `show arp`).
 - Reparaciones mediante selectores táctiles (sin teclado, sin escribir IPs) y deshacer de un nivel.
 - Condiciones de victoria declarativas (JSON) evaluadas contra la red simulada.
 - Puntuación por proceso (intervenciones, pistas), XP, rangos y progreso persistente.
@@ -135,10 +140,11 @@ Diseño previsto en [docs/TEACHER_MODE.md](docs/TEACHER_MODE.md). No implementad
 - `tests/unit`: IPv4/CIDR/VLSM, puntuación, feedback, PRNG.
 - `tests/integration`: ping en subred y entre subredes, gateway, máscara, VLAN, trunks,
   router-on-a-stick, ruta ausente/retorno/prefijo más largo, bucle TTL, DNS, IP duplicada,
-  interfaz desactivada, OSPF, NAT/PAT, ACL, HSRP, enlace caído, Wi-Fi, STP, DHCP, NTP y determinismo.
+  interfaz desactivada, OSPF, NAT/PAT, ACL, HSRP, enlace caído, Wi-Fi (SSID, seguridad y canal),
+  STP, EtherChannel, stacking, DHCP, NTP y determinismo.
 - `tests/missions`: validación de cada JSON, fallo inicial real, solución de referencia,
   reparaciones incorrectas que no deben ganar, reinicio y estructura de la misión.
-- `tests/e2e`: flujo completo de los tickets 100, 102, 103, 107, 116, 120 y 123 en viewport móvil, selector de
+- `tests/e2e`: flujo completo de los tickets 100, 102, 103, 107, 116, 120, 123, 125 y 127 en viewport móvil, selector de
   misiones, panel de pistas, trucos y teoría, cambio y persistencia de tema claro/oscuro,
   reparación incorrecta que no cierra el ticket, persistencia tras recarga y funcionamiento offline.
 
@@ -160,14 +166,15 @@ dejan vacíos a propósito hasta incorporar el currículo oficial. Ver [docs/CUR
 
 ## Limitaciones conocidas
 
-- Solo está implementada la campaña 1 con los tickets 100–124. Las campañas 2–6 y el resto de
-  misiones (201–606) están planificadas. Del temario de ApuntesRedes quedan pendientes
-  EtherChannel/stacking y Wi-Fi avanzado (canales, cobertura y seguridad WLAN). OSPF
-  se modela entre routers vecinos directos del mismo área; NAT/PAT, ACL, Wi-Fi por SSID, STP,
-  DHCP (concesión sin temporizador de arrendamiento) y NTP usan un modelo educativo simplificado.
+- Solo está implementada la campaña 1 con los tickets 100–128. Las campañas 2–6 y el resto de
+  misiones (201–606) están planificadas. OSPF se modela entre routers vecinos directos del mismo
+  área; NAT/PAT, ACL, Wi-Fi (SSID, seguridad y canal sin cobertura ni interferencias), STP,
+  EtherChannel (grupo y suspensión del bundle), stacking (enlace de pila activo si ambos switches
+  tienen stacking), DHCP (concesión sin temporizador de arrendamiento) y NTP usan un modelo
+  educativo simplificado.
 - No implementados todavía: modo entrenamiento libre, modo examen, modo profesor/editor de
   misiones, constructor de evaluaciones, generador de variantes, estadísticas por resultado de
-  aprendizaje, logros, servicios web simulados, IPv6, EtherChannel.
+  aprendizaje, logros, servicios web simulados, IPv6 ni cobertura/interferencias Wi-Fi.
 - La animación de paquetes ofrece velocidad ×1/×2, repetición y respeto a `prefers-reduced-motion`;
   no incluye pausa ni modo paso a paso.
 - El DNS se simula a nivel educativo; el ping usa 1 paquete lógico por prueba.

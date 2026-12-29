@@ -7,6 +7,7 @@ import type { RouterNode, ServerNode, SwitchNode } from '../../schemas/mission-t
 import { resolveDhcpLease } from '../services/dhcp'
 import { syncTime } from '../services/ntp'
 import { createContext } from '../simulation/context'
+import { switchEtherChannelGroups } from '../ethernet/l2'
 
 export interface DiagnosticOption {
   id: string
@@ -34,6 +35,9 @@ export function getDiagnosticOptions(node: MissionNode): DiagnosticOption[] {
       { id: 'vlans', label: 'Ver VLANs' },
       { id: 'ports', label: 'Ver puertos' },
       { id: 'mac', label: 'Ver tabla MAC' },
+      { id: 'etherchannel', label: 'Ver EtherChannel' },
+      { id: 'stack', label: 'Ver stack' },
+      { id: 'wireless', label: 'Ver Wi-Fi' },
     ]
   }
   if (isRouterNode(node)) {
@@ -78,7 +82,11 @@ function hostIpConfig(state: NetworkState, node: MissionNode): DiagnosticOutput 
     lines.push(`  dns ${iface.dns ?? '(no configurado)'}`)
   }
   if (iface.ntp !== undefined) lines.push(`  ntp ${iface.ntp || '(no configurado)'}`)
-  if (iface.wifiSsid !== undefined) lines.push(`  wifi ${iface.wifiSsid || '(sin asociar)'}`)
+  if (iface.wifiSsid !== undefined) {
+    const security = iface.wifiSecurity ?? 'abierta'
+    const channel = iface.wifiChannel !== undefined ? `canal ${iface.wifiChannel}` : 'canal auto'
+    lines.push(`  wifi ${iface.wifiSsid || '(sin asociar)'} · seguridad ${security} · ${channel}`)
+  }
   return { command: `$ ip a`, text: lines.join('\n') }
 }
 
@@ -208,13 +216,76 @@ function switchVlans(node: MissionNode): DiagnosticOutput {
 function switchPorts(node: MissionNode): DiagnosticOutput {
   if (!isSwitchNode(node)) return { command: '$ show interfaces status', text: '' }
   const lines = ['$ show interfaces status', '']
-  lines.push(`${pad('Port', 8)}${pad('Mode', 8)}${pad('VLAN', 16)}Status`)
+  lines.push(`${pad('Port', 8)}${pad('Mode', 8)}${pad('VLAN', 16)}${pad('Channel', 10)}Status`)
   for (const port of node.ports) {
     const vlanText = port.mode === 'trunk' ? (port.allowedVlans.length > 0 ? port.allowedVlans.join(',') : '(ninguna)') : String(port.accessVlan ?? '-')
+    const channelText = port.channelGroup !== undefined ? `Po${port.channelGroup}` : '-'
     const status = port.adminUp ? (port.stpBlocked ? 'up (STP blocking)' : 'up') : 'administratively down'
-    lines.push(`${pad(port.name, 8)}${pad(port.mode, 8)}${pad(vlanText, 16)}${status}`)
+    lines.push(`${pad(port.name, 8)}${pad(port.mode, 8)}${pad(vlanText, 16)}${pad(channelText, 10)}${status}`)
   }
   return { command: '$ show interfaces status', text: lines.join('\n') }
+}
+
+function switchEtherChannel(state: NetworkState, node: MissionNode): DiagnosticOutput {
+  const lines = ['$ show etherchannel summary', '']
+  if (!isSwitchNode(node)) return { command: '$ show etherchannel summary', text: '' }
+  const groups = switchEtherChannelGroups(state, node.id)
+  if (groups.length === 0) {
+    lines.push('(sin grupos EtherChannel)')
+  } else {
+    for (const group of groups) {
+      lines.push(`Po${group.group} (L2)  ${group.status === 'up' ? 'up' : 'suspended'}`)
+      lines.push(`  miembros: ${group.members.join(', ')}`)
+      if (group.status === 'suspended') {
+        lines.push('  ! configuración incompatible con el otro extremo: el port-channel no reenvía tráfico')
+      }
+    }
+  }
+  return { command: '$ show etherchannel summary', text: lines.join('\n') }
+}
+
+function switchStack(state: NetworkState, node: MissionNode): DiagnosticOutput {
+  const lines = ['$ show stack', '']
+  if (!isSwitchNode(node)) return { command: '$ show stack', text: '' }
+  const sw = node
+  if (!sw.stack) {
+    lines.push('Stacking: no configurado (modo autónomo)')
+  } else {
+    lines.push(`Stacking: ${sw.stack.enabled ? 'activado' : 'desactivado (modo autónomo)'} · miembro ${sw.stack.member}`)
+  }
+  const stackLinks = state.links.filter((l) => l.stack && (l.a.nodeId === sw.id || l.b.nodeId === sw.id))
+  if (stackLinks.length === 0) {
+    lines.push('(sin enlaces de stack)')
+  } else {
+    for (const link of stackLinks) {
+      const local = link.a.nodeId === sw.id ? link.a : link.b
+      const remote = link.a.nodeId === sw.id ? link.b : link.a
+      const peer = getNode(state, remote.nodeId)
+      const peerName = peer?.name ?? remote.nodeId
+      const active = peer !== undefined && isSwitchNode(peer) && sw.stack?.enabled === true && peer.stack?.enabled === true
+      lines.push(`  ${local.interfaceId} → ${peerName}: ${active ? 'activo' : 'inactivo (stacking desactivado en algún extremo)'}`)
+    }
+  }
+  return { command: '$ show stack', text: lines.join('\n') }
+}
+
+function switchWireless(state: NetworkState, node: MissionNode): DiagnosticOutput {
+  const lines = ['$ show dot11', '']
+  if (!isSwitchNode(node)) return { command: '$ show dot11', text: '' }
+  const wirelessLinks = state.links.filter((l) => l.wireless && (l.a.nodeId === node.id || l.b.nodeId === node.id))
+  if (wirelessLinks.length === 0) {
+    lines.push('(sin enlaces inalámbricos)')
+  } else {
+    for (const link of wirelessLinks) {
+      const w = link.wireless
+      if (!w) continue
+      const local = link.a.nodeId === node.id ? link.a : link.b
+      lines.push(
+        `SSID ${w.ssid} · puerto ${local.interfaceId} · seguridad ${w.security ?? 'abierta'} · canal ${w.channel ?? 'auto'}`,
+      )
+    }
+  }
+  return { command: '$ show dot11', text: lines.join('\n') }
 }
 
 function switchMacTable(state: NetworkState, node: MissionNode): DiagnosticOutput {
@@ -351,6 +422,9 @@ export function runDiagnostic(state: NetworkState, nodeId: string, diagnosticId:
     if (diagnosticId === 'vlans') return switchVlans(node)
     if (diagnosticId === 'ports') return switchPorts(node)
     if (diagnosticId === 'mac') return switchMacTable(state, node)
+    if (diagnosticId === 'etherchannel') return switchEtherChannel(state, node)
+    if (diagnosticId === 'stack') return switchStack(state, node)
+    if (diagnosticId === 'wireless') return switchWireless(state, node)
   }
   if (isRouterNode(node)) {
     if (diagnosticId === 'ipconfig') return routerInterfaces(node)

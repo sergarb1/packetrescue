@@ -92,7 +92,7 @@ test('ticket 103: VLAN equivocada se resuelve asignando Fa0/3 a la VLAN 20', asy
 test('selector de misiones y capturas de verificación visual', async ({ page }) => {
   await seedProgress(page, { completed: { '100': done(60), '101': done(120), '102': done(130) } })
   await page.goto('./')
-  await expect(page.getByText('3/25 misiones')).toBeVisible()
+  await expect(page.getByText('3/29 misiones')).toBeVisible()
   await page.screenshot({ path: 'test-results/verificacion-inicio.png', fullPage: false })
 
   await page.getByRole('button', { name: 'Elegir misión' }).click()
@@ -250,6 +250,48 @@ test('ticket 123: servicio DHCP detenido se resuelve activándolo en el servidor
   await page.getByRole('button', { name: 'Verificar y cerrar ticket' }).click()
   await expect(page.getByRole('heading', { name: '¡Ticket resuelto!' })).toBeVisible()
   await expect(page.getByText('Ticket #123 · El PC no recibe dirección DHCP')).toBeVisible()
+})
+
+test('ticket 125: EtherChannel incompatible se resuelve igualando el grupo de Fa0/24', async ({ page }) => {
+  await page.goto('./')
+  await page.getByRole('button', { name: /Ir al ticket 125: EtherChannel con extremos incompatibles/ }).click()
+  await expect(page.getByRole('heading', { name: 'Ticket #125' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'SW-Core, Switch', exact: true }).click()
+  await page.getByRole('tab', { name: 'Diagnóstico' }).click()
+  await page.getByRole('button', { name: 'Ver EtherChannel' }).click()
+  const consoleArea = page.getByLabel('Salida de consola del dispositivo seleccionado')
+  await expect(consoleArea).toContainText('Po1 (L2)')
+  await expect(consoleArea).toContainText('suspended')
+
+  await page.getByRole('tab', { name: 'Reparar' }).click()
+  await page.getByRole('button', { name: 'Fa0/24', exact: true }).click()
+  await page.getByRole('button', { name: /Cambiar grupo EtherChannel/ }).click()
+  const sheet = page.getByRole('dialog')
+  await sheet.getByRole('button', { name: 'Grupo 1 (Po1)' }).click()
+  await sheet.getByRole('button', { name: 'Aplicar cambio' }).click()
+  await expect(page.getByText('Puerto Fa0/24 de SW-Core asignado al grupo EtherChannel 1.')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Verificar y cerrar ticket' }).click()
+  await expect(page.getByRole('heading', { name: '¡Ticket resuelto!' })).toBeVisible()
+  await expect(page.getByText('Ticket #125 · EtherChannel con extremos incompatibles')).toBeVisible()
+})
+
+test('ticket 127: seguridad Wi-Fi incompatible se resuelve cambiando a WPA3', async ({ page }) => {
+  await page.goto('./')
+  await page.getByRole('button', { name: /Ir al ticket 127: Wi-Fi con seguridad incompatible/ }).click()
+  await expect(page.getByRole('heading', { name: 'Ticket #127' })).toBeVisible()
+
+  await page.getByRole('tab', { name: 'Reparar' }).click()
+  await page.getByRole('button', { name: /Cambiar seguridad Wi-Fi/ }).click()
+  const sheet = page.getByRole('dialog')
+  await sheet.getByRole('button', { name: 'WPA3', exact: true }).click()
+  await sheet.getByRole('button', { name: 'Aplicar cambio' }).click()
+  await expect(page.getByText('Seguridad Wi-Fi de PC-Móvil (wlan0) cambiada a WPA3.')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Verificar y cerrar ticket' }).click()
+  await expect(page.getByRole('heading', { name: '¡Ticket resuelto!' })).toBeVisible()
+  await expect(page.getByText('Ticket #127 · Wi-Fi con seguridad incompatible (WPA3)')).toBeVisible()
 })
 
 test('tema claro y oscuro: se cambia desde Inicio y se recuerda', async ({ page }) => {

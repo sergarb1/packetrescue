@@ -273,6 +273,55 @@ function applyInner(
       iface.ntp = repair.ntp
       return { ok: true, message: `Servidor NTP de ${node.name} (${iface.name}) cambiado a ${repair.ntp}.` }
     }
+
+    case 'setWifiSecurity': {
+      if (!isHostish(node)) return { ok: false, message: 'Solo un equipo cliente puede cambiar la seguridad Wi-Fi.' }
+      const iface = node.interfaces.find((i) => i.id === repair.interfaceId) ?? node.interfaces[0]
+      if (!iface) return { ok: false, message: 'El equipo no tiene interfaz.' }
+      if (iface.wifiSsid === undefined) return { ok: false, message: `${node.name} (${iface.name}) no es una interfaz Wi-Fi.` }
+      iface.wifiSecurity = repair.security
+      return {
+        ok: true,
+        message: `Seguridad Wi-Fi de ${node.name} (${iface.name}) cambiada a ${repair.security}.`,
+      }
+    }
+
+    case 'setWifiChannel': {
+      if (!isHostish(node)) return { ok: false, message: 'Solo un equipo cliente puede cambiar el canal Wi-Fi.' }
+      const iface = node.interfaces.find((i) => i.id === repair.interfaceId) ?? node.interfaces[0]
+      if (!iface) return { ok: false, message: 'El equipo no tiene interfaz.' }
+      if (iface.wifiSsid === undefined) return { ok: false, message: `${node.name} (${iface.name}) no es una interfaz Wi-Fi.` }
+      iface.wifiChannel = repair.channel
+      return {
+        ok: true,
+        message: `Canal Wi-Fi de ${node.name} (${iface.name}) cambiado al canal ${repair.channel}.`,
+      }
+    }
+
+    case 'setEtherChannel': {
+      if (!isSwitchNode(node)) return { ok: false, message: 'Solo un switch puede configurar EtherChannel.' }
+      const port = node.ports.find((p) => p.id === repair.interfaceId)
+      if (!port) return { ok: false, message: `No existe el puerto ${repair.interfaceId} en ${node.name}.` }
+      if (repair.group === null) {
+        delete port.channelGroup
+        return { ok: true, message: `Puerto ${port.name} de ${node.name} retirado del EtherChannel.` }
+      }
+      port.channelGroup = repair.group
+      return {
+        ok: true,
+        message: `Puerto ${port.name} de ${node.name} asignado al grupo EtherChannel ${repair.group}.`,
+      }
+    }
+
+    case 'setStack': {
+      if (!isSwitchNode(node)) return { ok: false, message: 'Solo un switch puede usar stacking.' }
+      if (!node.stack) return { ok: false, message: `${node.name} no tiene stacking configurado.` }
+      node.stack.enabled = repair.enabled
+      return {
+        ok: true,
+        message: `Stacking ${repair.enabled ? 'activado' : 'desactivado'} en ${node.name} (miembro ${node.stack.member}).`,
+      }
+    }
   }
   void state
   return { ok: false, message: 'Reparación no soportada.' }
@@ -329,6 +378,14 @@ export function describeRepair(state: NetworkState, repair: Repair): string {
       return `${node.name}: servicio ${repair.service.toUpperCase()} ${repair.enabled ? 'activado' : 'detenido'}`
     case 'setNtp':
       return `${node.name}: servidor NTP → ${repair.ntp}`
+    case 'setWifiSecurity':
+      return `${node.name}: seguridad Wi-Fi → ${repair.security}`
+    case 'setWifiChannel':
+      return `${node.name}: canal Wi-Fi → ${repair.channel}`
+    case 'setEtherChannel':
+      return `${node.name}: puerto ${repair.interfaceId} → ${repair.group === null ? 'sin EtherChannel' : `EtherChannel ${repair.group}`}`
+    case 'setStack':
+      return `${node.name}: stacking ${repair.enabled ? 'activado' : 'desactivado'}`
   }
 }
 

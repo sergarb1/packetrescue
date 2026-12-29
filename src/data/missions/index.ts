@@ -24,6 +24,10 @@ import wifiWrongSsid from './campaign-01/121-wifi-wrong-ssid.json'
 import stpBlockedPort from './campaign-01/122-stp-blocked-port.json'
 import dhcpServiceDown from './campaign-01/123-dhcp-service-down.json'
 import ntpWrongServer from './campaign-01/124-ntp-wrong-server.json'
+import etherChannelMismatch from './campaign-01/125-etherchannel-mismatch.json'
+import stackDisabled from './campaign-01/126-stack-disabled.json'
+import wifiSecurityMismatch from './campaign-01/127-wifi-security-mismatch.json'
+import wifiWrongChannel from './campaign-01/128-wifi-wrong-channel.json'
 
 /**
  * Índice de misiones. Cada misión vive en su propio archivo JSON dentro de
@@ -57,6 +61,10 @@ const rawMissions: Mission[] = [
   stpBlockedPort as unknown as Mission,
   dhcpServiceDown as unknown as Mission,
   ntpWrongServer as unknown as Mission,
+  etherChannelMismatch as unknown as Mission,
+  stackDisabled as unknown as Mission,
+  wifiSecurityMismatch as unknown as Mission,
+  wifiWrongChannel as unknown as Mission,
 ]
 
 export const missions: Mission[] = rawMissions

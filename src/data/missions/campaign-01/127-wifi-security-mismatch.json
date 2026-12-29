@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 1,
+  "id": "127",
+  "version": 1,
+  "title": "Wi-Fi con seguridad incompatible (WPA3)",
+  "campaign": "campaign-01",
+  "sector": "Soporte",
+  "difficulty": 2,
+  "estimatedMinutes": 7,
+  "description": "Un portátil no alcanza el servidor de la oficina por Wi-Fi. Está en el SSID correcto, pero el punto de acceso exige WPA3 y el portátil está configurado con WPA2, así que no completa la asociación.",
+  "context": "Empresa Gestoría Norte. El punto de acceso de SW-Oficina anuncia la red «Oficina-WiFi» con seguridad WPA3. El portátil de Dirección tiene guardada esa red, pero con seguridad WPA2.",
+  "symptoms": [
+    "PC-Móvil no llega al servidor 192.168.10.10 ni a su puerta de enlace 192.168.10.1.",
+    "PC-Móvil muestra la red «Oficina-WiFi» con seguridad WPA2, pero no completa la asociación.",
+    "El punto de acceso anuncia «Oficina-WiFi» con seguridad WPA3."
+  ],
+  "objectives": [
+    "Configurar en PC-Móvil la misma seguridad Wi-Fi que anuncia el punto de acceso.",
+    "Recuperar la conectividad entre PC-Móvil y el servidor.",
+    "Recuperar la resolución del nombre archivos.local desde PC-Móvil."
+  ],
+  "curriculum": {
+    "topics": ["Redes inalámbricas", "Wi-Fi", "Seguridad WLAN", "WPA2", "WPA3"],
+    "unitIds": ["12"],
+    "learningOutcomes": []
+  },
+  "resources": {
+    "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/12-redes-inalambricas"
+  },
+  "hints": [
+    "PC-Móvil ya está en el SSID «Oficina-WiFi». Mira la seguridad que tiene configurada y compárala con la que anuncia el punto de acceso.",
+    "Un cliente no se asocia a una red Wi-Fi protegida si su tipo de seguridad (WPA2, WPA3 o abierta) no coincide con el del punto de acceso.",
+    "En PC-Móvil cambia la seguridad Wi-Fi de WPA2 a WPA3."
+  ],
+  "nodes": [
+    {
+      "kind": "pc",
+      "id": "pc-movil",
+      "name": "PC-Móvil",
+      "x": 34,
+      "y": 72,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "wlan0",
+          "adminUp": true,
+          "ip": "192.168.10.40",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.10.10",
+          "wifiSsid": "Oficina-WiFi",
+          "wifiSecurity": "WPA2"
+        }
+      ]
+    },
+    {
+      "kind": "pc",
+      "id": "pc-admin",
+      "name": "PC-Admin",
+      "x": 34,
+      "y": 180,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.10.20",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.10.10"
+        }
+      ]
+    },
+    {
+      "kind": "switch",
+      "id": "sw1",
+      "name": "SW-Oficina",
+      "x": 125,
+      "y": 130,
+      "vlans": [{ "id": 1, "name": "DEFAULT" }],
+      "ports": [
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/2", "name": "Fa0/2", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/3", "name": "Fa0/3", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/4", "name": "Fa0/4", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] }
+      ]
+    },
+    {
+      "kind": "router",
+      "id": "router1",
+      "name": "R-EDGE",
+      "x": 215,
+      "y": 190,
+      "interfaces": [
+        { "id": "G0/0", "name": "G0/0", "adminUp": true, "ip": "192.168.10.1", "prefix": 24, "subinterfaces": [] }
+      ],
+      "staticRoutes": []
+    },
+    {
+      "kind": "server",
+      "id": "server1",
+      "name": "SRV-Archivos",
+      "x": 205,
+      "y": 70,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.10.10",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.10.10"
+        }
+      ],
+      "services": {
+        "dns": {
+          "enabled": true,
+          "records": [{ "name": "archivos.local", "type": "A", "ip": "192.168.10.10" }]
+        },
+        "web": { "enabled": true }
+      }
+    }
+  ],
+  "links": [
+    { "id": "l1", "a": { "nodeId": "pc-movil", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/1" }, "wireless": { "ssid": "Oficina-WiFi", "security": "WPA3", "channel": 6 } },
+    { "id": "l2", "a": { "nodeId": "pc-admin", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/2" } },
+    { "id": "l3", "a": { "nodeId": "sw1", "interfaceId": "Fa0/3" }, "b": { "nodeId": "server1", "interfaceId": "eth0" } },
+    { "id": "l4", "a": { "nodeId": "sw1", "interfaceId": "Fa0/4" }, "b": { "nodeId": "router1", "interfaceId": "G0/0" } }
+  ],
+  "winConditions": {
+    "type": "all",
+    "conditions": [
+      { "type": "icmpReachable", "source": "pc-movil", "target": "server1" },
+      { "type": "icmpReachable", "source": "server1", "target": "pc-movil" },
+      { "type": "icmpReachable", "source": "pc-movil", "target": "pc-admin" },
+      { "type": "dnsResolves", "client": "pc-movil", "name": "archivos.local", "expectedIp": "192.168.10.10" }
+    ]
+  },
+  "scoring": {
+    "threeStarsMaxMoves": 1,
+    "twoStarsMaxMoves": 3,
+    "hintPenalty": 1,
+    "xpBase": 160
+  },
+  "referenceSolution": [
+    { "type": "setWifiSecurity", "nodeId": "pc-movil", "interfaceId": "eth0", "security": "WPA3" }
+  ],
+  "debrief": {
+    "cause": "PC-Móvil estaba configurado con seguridad WPA2 para la red «Oficina-WiFi», pero el punto de acceso exige WPA3. Al no coincidir el método de seguridad, la asociación no se completa.",
+    "why": "En una WLAN protegida, cliente y punto de acceso negocian el mismo tipo de cifrado. Con tipos distintos (WPA2 frente a WPA3, o abierta frente a protegida) el intercambio de asociación falla y no hay capa 2.",
+    "concept": "La seguridad WLAN forma parte de la asociación Wi-Fi: SSID, tipo de seguridad y canal deben encajar entre cliente y punto de acceso. Un desajuste de seguridad produce el mismo síntoma que un SSID equivocado.",
+    "commonMistakes": [
+      "Cambiar la IP o la puerta de enlace cuando el fallo está en la asociación Wi-Fi.",
+      "Pensar que el SSID correcto basta: la seguridad también debe coincidir.",
+      "Dejar la red como abierta, que tampoco coincide con WPA3."
+    ]
+  }
+}

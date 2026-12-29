@@ -1,4 +1,13 @@
-import { isHostNode, isRouterNode, isSwitchNode, type HostNode, type MissionNode, type RouterNode, type SwitchNode } from '../../schemas/mission-types'
+import {
+  isHostNode,
+  isRouterNode,
+  isSwitchNode,
+  type HostNode,
+  type MissionNode,
+  type RouterNode,
+  type SwitchNode,
+  type WifiSecurity,
+} from '../../schemas/mission-types'
 import { firstHostOf, intToIpv4, ipv4ToInt, isValidIpv4, lastHostOf, networkOf, sameSubnet, subnetInfo } from '../addressing/ipv4'
 import { sortIps } from '../addressing/ipv4-extra'
 import { allL3Units, getNode, hostUnit, routerUnits } from '../core/state'
@@ -192,6 +201,17 @@ export function wifiCandidates(state: NetworkState): string[] {
     if (link.wireless?.ssid) set.add(link.wireless.ssid)
   }
   return [...set].sort((a, b) => a.localeCompare(b))
+}
+
+export const WIFI_SECURITY_OPTIONS: WifiSecurity[] = ['abierta', 'WPA2', 'WPA3']
+
+/** Canales 2,4 GHz habituales (sin solape: 1, 6 y 11) y los que usan los enlaces de la misión. */
+export function wifiChannelCandidates(state: NetworkState): number[] {
+  const set = new Set<number>([1, 6, 11])
+  for (const link of state.links) {
+    if (link.wireless?.channel !== undefined) set.add(link.wireless.channel)
+  }
+  return [...set].sort((a, b) => a - b)
 }
 
 /** Candidatos de IP virtual HSRP: extremos de la subred, gateways de hosts y otros routers. */

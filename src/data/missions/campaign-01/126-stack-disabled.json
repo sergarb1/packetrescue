@@ -1,0 +1,152 @@
+{
+  "schemaVersion": 1,
+  "id": "126",
+  "version": 1,
+  "title": "Switch de planta fuera de la pila (stacking)",
+  "campaign": "campaign-01",
+  "sector": "Alta disponibilidad",
+  "difficulty": 3,
+  "estimatedMinutes": 7,
+  "description": "Los PCs de la planta no llegan al servidor. SW-Planta se une a SW-Core mediante un enlace de stack, pero su modo stacking está desactivado y el enlace de pila no reenvía tráfico hacia el núcleo.",
+  "context": "Empresa Gestoría Norte. SW-Planta (miembro 2) y SW-Core (miembro 1) forman una pila de switches mediante un cable de stack. Tras un reinicio, SW-Planta arrancó en modo autónomo con el stacking desactivado.",
+  "symptoms": [
+    "PC-Planta no llega al servidor 192.168.10.10 ni a su puerta de enlace 192.168.10.1.",
+    "El enlace de stack entre SW-Planta y SW-Core aparece como no disponible.",
+    "Los puertos de acceso de SW-Planta están activos y en la VLAN 1."
+  ],
+  "objectives": [
+    "Activar el stacking en SW-Planta para que vuelva a formar parte de la pila.",
+    "Recuperar la conectividad entre PC-Planta y el servidor.",
+    "Recuperar la resolución del nombre archivos.local desde PC-Planta."
+  ],
+  "curriculum": {
+    "topics": ["Alta disponibilidad", "Stacking", "Pila de switches", "Redundancia"],
+    "unitIds": ["13"],
+    "learningOutcomes": []
+  },
+  "resources": {
+    "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/13-alta-disponibilidad"
+  },
+  "hints": [
+    "El PC y sus puertos de acceso funcionan. Mira el estado del enlace que une los dos switches y el modo del switch de planta.",
+    "Un miembro de una pila con el stacking desactivado queda en modo autónomo y su enlace de stack no reenvía tráfico.",
+    "Selecciona SW-Planta y activa el stacking como miembro 2."
+  ],
+  "nodes": [
+    {
+      "kind": "pc",
+      "id": "pc1",
+      "name": "PC-Planta",
+      "x": 34,
+      "y": 130,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.10.30",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.10.10"
+        }
+      ]
+    },
+    {
+      "kind": "switch",
+      "id": "sw2",
+      "name": "SW-Planta",
+      "x": 115,
+      "y": 130,
+      "vlans": [{ "id": 1, "name": "DEFAULT" }],
+      "ports": [
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/24", "name": "Fa0/24", "adminUp": true, "mode": "trunk", "accessVlan": null, "allowedVlans": [1], "nativeVlan": 1 }
+      ],
+      "stack": { "enabled": false, "member": 2 }
+    },
+    {
+      "kind": "switch",
+      "id": "sw1",
+      "name": "SW-Core",
+      "x": 205,
+      "y": 130,
+      "vlans": [{ "id": 1, "name": "DEFAULT" }],
+      "ports": [
+        { "id": "Fa0/24", "name": "Fa0/24", "adminUp": true, "mode": "trunk", "accessVlan": null, "allowedVlans": [1], "nativeVlan": 1 },
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/2", "name": "Fa0/2", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] }
+      ],
+      "stack": { "enabled": true, "member": 1 }
+    },
+    {
+      "kind": "server",
+      "id": "server1",
+      "name": "SRV-Archivos",
+      "x": 290,
+      "y": 55,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.10.10",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.10.10"
+        }
+      ],
+      "services": {
+        "dns": {
+          "enabled": true,
+          "records": [{ "name": "archivos.local", "type": "A", "ip": "192.168.10.10" }]
+        },
+        "web": { "enabled": true }
+      }
+    },
+    {
+      "kind": "router",
+      "id": "router1",
+      "name": "R-EDGE",
+      "x": 290,
+      "y": 200,
+      "interfaces": [
+        { "id": "G0/0", "name": "G0/0", "adminUp": true, "ip": "192.168.10.1", "prefix": 24, "subinterfaces": [] }
+      ],
+      "staticRoutes": []
+    }
+  ],
+  "links": [
+    { "id": "l1", "a": { "nodeId": "pc1", "interfaceId": "eth0" }, "b": { "nodeId": "sw2", "interfaceId": "Fa0/1" } },
+    { "id": "l2", "a": { "nodeId": "sw2", "interfaceId": "Fa0/24" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/24" }, "stack": true },
+    { "id": "l4", "a": { "nodeId": "sw1", "interfaceId": "Fa0/1" }, "b": { "nodeId": "server1", "interfaceId": "eth0" } },
+    { "id": "l5", "a": { "nodeId": "sw1", "interfaceId": "Fa0/2" }, "b": { "nodeId": "router1", "interfaceId": "G0/0" } }
+  ],
+  "winConditions": {
+    "type": "all",
+    "conditions": [
+      { "type": "icmpReachable", "source": "pc1", "target": "server1" },
+      { "type": "icmpReachable", "source": "server1", "target": "pc1" },
+      { "type": "icmpReachable", "source": "pc1", "target": "router1" },
+      { "type": "dnsResolves", "client": "pc1", "name": "archivos.local", "expectedIp": "192.168.10.10" }
+    ]
+  },
+  "scoring": {
+    "threeStarsMaxMoves": 1,
+    "twoStarsMaxMoves": 3,
+    "hintPenalty": 1,
+    "xpBase": 180
+  },
+  "referenceSolution": [
+    { "type": "setStack", "nodeId": "sw2", "enabled": true }
+  ],
+  "debrief": {
+    "cause": "SW-Planta tenía el stacking desactivado (modo autónomo), así que su enlace de stack hacia SW-Core no reenviaba tráfico y la planta quedaba aislada.",
+    "why": "El enlace físico de stack solo funciona si los dos switches están en modo pila. Con uno en modo autónomo, el otro no lo reconoce como miembro y el puerto de stack queda inactivo.",
+    "concept": "El stacking agrupa varios switches en una sola pila lógica mediante enlaces dedicados. Todos los miembros deben tener el stacking activado para compartir la conmutación y la configuración.",
+    "commonMistakes": [
+      "Confundir el stacking con un trunk normal: el enlace de pila exige que ambos switches estén en modo pila.",
+      "Desactivar el stacking en SW-Core, que también aísla la pila.",
+      "Cambiar la IP del PC cuando el fallo está en el switch de planta."
+    ]
+  }
+}

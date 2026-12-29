@@ -55,13 +55,61 @@ function wifiMatches(link: MissionLink): boolean {
     if (node && isHostNode(node)) {
       const iface = node.interfaces.find((i) => i.id === end.interfaceId)
       if (!iface || iface.wifiSsid !== link.wireless.ssid) return false
+      if (link.wireless.security !== undefined && (iface.wifiSecurity ?? 'abierta') !== link.wireless.security) return false
+      if (link.wireless.channel !== undefined && iface.wifiChannel !== undefined && iface.wifiChannel !== link.wireless.channel) {
+        return false
+      }
     }
   }
   return true
 }
 
+function stackMatches(link: MissionLink): boolean {
+  if (!link.stack) return true
+  for (const end of [link.a, link.b]) {
+    const node = nodeMap.value.get(end.nodeId)
+    if (!node || !isSwitchNode(node) || node.stack?.enabled !== true) return false
+  }
+  return true
+}
+
+/** Enlaces cuyo port-channel está suspendido por grupos EtherChannel incompatibles. */
+const suspendedChannelLinks = computed(() => {
+  const bundles = new Map<string, { linkId: string; a?: number; b?: number }[]>()
+  for (const link of props.links) {
+    const a = nodeMap.value.get(link.a.nodeId)
+    const b = nodeMap.value.get(link.b.nodeId)
+    if (!a || !b || !isSwitchNode(a) || !isSwitchNode(b)) continue
+    const aGroup = a.ports.find((p) => p.id === link.a.interfaceId)?.channelGroup
+    const bGroup = b.ports.find((p) => p.id === link.b.interfaceId)?.channelGroup
+    if (aGroup === undefined && bGroup === undefined) continue
+    const key = [link.a.nodeId, link.b.nodeId].sort().join('|')
+    const list = bundles.get(key) ?? []
+    list.push({ linkId: link.id, a: aGroup, b: bGroup })
+    bundles.set(key, list)
+  }
+  const out = new Set<string>()
+  for (const entries of bundles.values()) {
+    let group: number | undefined
+    let bad = false
+    for (const entry of entries) {
+      if (entry.a === undefined || entry.b === undefined || entry.a !== entry.b) {
+        bad = true
+        break
+      }
+      if (group === undefined) group = entry.a
+      else if (group !== entry.a) {
+        bad = true
+        break
+      }
+    }
+    if (bad) for (const entry of entries) out.add(entry.linkId)
+  }
+  return out
+})
+
 function linkUp(link: MissionLink): boolean {
-  if (link.down || !wifiMatches(link)) return false
+  if (link.down || !wifiMatches(link) || !stackMatches(link) || suspendedChannelLinks.value.has(link.id)) return false
   return (
     interfaceUp(link.a.nodeId, link.a.interfaceId) &&
     interfaceUp(link.b.nodeId, link.b.interfaceId) &&

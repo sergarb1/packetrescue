@@ -31,13 +31,20 @@ declarativos en JSON.
 - DHCP determinista: hosts con `dhcp: true` reciben la primera dirección libre del rango del
   servidor DHCP de su red local (`services.dhcp`). NTP: el cliente sincroniza con un servidor
   accesible que tenga `services.ntp.enabled`.
+- EtherChannel educativo: puertos de switch con `channelGroup`; si los dos extremos o los miembros
+  del mismo par de switches no coinciden en el grupo, el port-channel se suspende entero y no
+  reenvía tráfico. Stacking: enlaces `stack: true` solo activos si los dos switches tienen
+  `stack.enabled`. Wi-Fi avanzado: `wifiSecurity` (abierta/WPA2/WPA3) y `wifiChannel` del host
+  deben coincidir con la `wireless` del enlace. Diagnósticos nuevos: `show etherchannel summary`,
+  `show stack` y `show dot11` en switches (además de `ip a` con seguridad y canal Wi-Fi).
 - Reparaciones: `setIp`, `setPrefix`, `setGateway`, `setDns`, `setAdmin`, `setAccessVlan`, `setPortMode`,
   `setTrunkAllowed`, `addStaticRoute`, `removeStaticRoute`, `setOspf`, `setNat`, `setAcl`, `setHsrp`,
-  `setLink`, `setWifi`, `setStp`, `setService`, `setNtp`.
+  `setLink`, `setWifi`, `setStp`, `setService`, `setNtp`, `setWifiSecurity`, `setWifiChannel`,
+  `setEtherChannel`, `setStack`.
 - Diagnósticos CLI de solo lectura, condiciones de victoria declarativas, puntuación (estrellas/XP/rangos).
 - Validación completa de misiones con `validateMission`.
 
-### Misiones (`src/data/missions/campaign-01/`) — 25 tickets
+### Misiones (`src/data/missions/campaign-01/`) — 29 tickets
 
 | ID | Título | Fallo | Reparación de referencia |
 | --- | --- | --- | --- |
@@ -66,6 +73,10 @@ declarativos en JSON.
 | 122 | Puerto bloqueado por STP | Fa0/24 de SW-Planta en `stpBlocked: true` | `setStp` |
 | 123 | El PC no recibe dirección DHCP | Servicio DHCP de SRV-Intranet detenido (`services.dhcp.enabled: false`) | `setService` |
 | 124 | Reloj sin sincronizar por NTP | PC-Recepción apunta al servidor NTP 192.168.10.99, que no existe | `setNtp` |
+| 125 | EtherChannel con extremos incompatibles | Fa0/24 de SW-Core en grupo 2 en vez de 1: Po1 suspendido | `setEtherChannel` |
+| 126 | Switch de planta fuera de la pila (stacking) | SW-Planta con `stack.enabled: false`: enlace de stack inactivo | `setStack` |
+| 127 | Wi-Fi con seguridad incompatible (WPA3) | PC-Móvil con WPA2 en una red WPA3 | `setWifiSecurity` |
+| 128 | Wi-Fi en el canal equivocado | PC-Móvil fijado al canal 11 y el AP emite en el canal 6 | `setWifiChannel` |
 
 Cada una tiene 3 pistas, debrief, solución de referencia, pings iniciales y reparaciones incorrectas
 probadas en `tests/missions/missions.test.ts`.
@@ -172,13 +183,13 @@ Si añades un componente, comprueba que se lee en ambos temas: usa tokens (`bg-p
 
 ## Pendiente / próximos pasos
 
-1. **Pendiente del temario**: EtherChannel/stacking y Wi-Fi avanzado (canales, cobertura y seguridad WLAN).
-2. **Fase 5 — Servicios**: web simulada, campañas 4 y 5.
-3. **Fase 6 — Incidencias integradas**: campaña 6.
-4. **Fase 7 — Generador procedural** de variantes usando `src/engine/core/prng.ts` y `seed`.
-5. **Fase 8 — Modo docente**: editor de misiones, examen, informes (diseño en `docs/TEACHER_MODE.md`).
-6. **Fase 9 — Pulido**: logros, estadísticas por RA, más accesibilidad, ampliación de pistas/trucos.
-7. Documentación: ampliar `docs/CURRICULUM.md` con RA y criterios oficiales reales (no inventar).
+1. **Fase 5 — Servicios**: web simulada, campañas 4 y 5.
+2. **Fase 6 — Incidencias integradas**: campaña 6.
+3. **Fase 7 — Generador procedural** de variantes usando `src/engine/core/prng.ts` y `seed`.
+4. **Fase 8 — Modo docente**: editor de misiones, examen, informes (diseño en `docs/TEACHER_MODE.md`).
+5. **Fase 9 — Pulido**: logros, estadísticas por RA, más accesibilidad, ampliación de pistas/trucos.
+6. Documentación: ampliar `docs/CURRICULUM.md` con RA y criterios oficiales reales (no inventar).
+7. Ampliar el temario si se pide: cobertura e interferencias Wi-Fi, campañas 2 y 3 (switching y routing avanzado).
 
 ## Riesgos y notas
 

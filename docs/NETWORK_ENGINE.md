@@ -10,7 +10,10 @@ interfaz, desde Vitest y desde Node.
   acceso/trunk) y `router` (interfaces físicas o con subinterfaces 802.1Q y rutas estáticas).
 - Unidades L3 (`L3Unit`): interfaz de host, interfaz física de router o subinterfaz. Llevan IP,
   prefijo, MAC determinista, estado administrativo y etiqueta VLAN de salida (`vlanTag`).
-- `server` puede alojar servicios: `dns` (activado/desactivado y registros A) y `web` (reservado).
+- `server` puede alojar servicios: `dns` (activado/desactivado y registros A), `web` (reservado),
+  `dhcp` (pool determinista) y `ntp` (servicio de hora).
+- Puertos de switch con `channelGroup` (EtherChannel) y switch con `stack: { enabled, member }`
+  (stacking). Hosts Wi-Fi con `wifiSsid`, `wifiSecurity` (`abierta`/`WPA2`/`WPA3`) y `wifiChannel`.
 
 ## Direccionamiento IPv4 (`addressing/ipv4.ts`)
 
@@ -22,8 +25,13 @@ total y hosts utilizables, pertenencia a subred, solapamientos, validación de g
 
 `deliverFrame(estado, origen, trama)` recorre la topología en anchura desde el extremo emisor:
 
-- **Enlaces**: un enlace con `down: true` no transporta tramas. Un enlace con `wireless.ssid`
-  solo funciona si la interfaz del host conectado tiene ese mismo `wifiSsid`.
+- **Enlaces**: un enlace con `down: true` no transporta tramas. Un enlace con `wireless` solo
+  funciona si el host conectado tiene el mismo `wifiSsid`, la misma seguridad (`wifiSecurity` frente
+  a `wireless.security`, por defecto `abierta`) y, si el host fija `wifiChannel`, el mismo canal
+  que `wireless.channel`. Un enlace `stack: true` solo funciona si los dos switches tienen
+  `stack.enabled`. Los enlaces entre switches con `channelGroup` forman un bundle EtherChannel: si
+  algún miembro no tiene el mismo grupo en los dos extremos, o los miembros del mismo par de
+  switches no comparten grupo, el port-channel se suspende entero (`suspendedEtherChannelLinkIds`).
 - **Switch**: exige puerto activo y no bloqueado por STP (`stpBlocked`); en acceso la trama debe llegar sin etiqueta y se asigna la
   VLAN del puerto (debe existir); en trunk se usa la etiqueta recibida (o la VLAN nativa) y la
   VLAN debe estar permitida y existir. Aprende la MAC origen por VLAN/puerto. Si la MAC destino
@@ -90,9 +98,9 @@ Un ping por IP puede funcionar mientras uno por nombre falla: es el caso típico
 Tipos soportados: `setIp`, `setPrefix`, `setGateway`, `setDns`, `setAdmin`, `setAccessVlan`,
 `setPortMode`, `setTrunkAllowed`, `addStaticRoute`, `removeStaticRoute`, `setOspf`, `setNat`,
 `setAcl`, `setHsrp`, `setLink`, `setWifi`, `setStp`, `setService` (activar o detener DHCP/NTP en un
-servidor) y `setNtp` (servidor NTP de un host). Validan el dispositivo y la interfaz,
-aplican el cambio y reinician las cachés. Devuelven `{ ok, message }` con texto en español para
-el historial.
+servidor), `setNtp` (servidor NTP de un host), `setWifiSecurity`, `setWifiChannel`,
+`setEtherChannel` y `setStack`. Validan el dispositivo y la interfaz, aplican el cambio y
+reinician las cachés. Devuelven `{ ok, message }` con texto en español para el historial.
 
 ## Condiciones de victoria (`validation/winConditions.ts`)
 
@@ -113,8 +121,12 @@ solución de referencia la resuelva de verdad.
   del rango (`services.dhcp`) de un servidor DHCP alcanzable en su misma red local; no hay
   temporizador de arrendamiento ni renovación. NTP comprueba que el cliente apunta a un servidor
   accesible con el servicio activo. HTTP y archivos siguen sin simulación.
-- No hay EtherChannel, IPv6, congestión/latencia ni Wi-Fi avanzado (canales, cobertura, seguridad WLAN).
-- Wi-Fi y STP son modelos educativos simplificados: el Wi-Fi comprueba el SSID del enlace y STP se
-  representa con puertos en estado blocking/forwarding, sin cálculo de bucles ni convergencia.
+- No hay IPv6 ni congestión/latencia. Wi-Fi avanzado es educativo: comprueba SSID, seguridad
+  (abierta/WPA2/WPA3) y canal fijado en el host; no hay cobertura, interferencias ni canales
+  solapados ni negociación de WPA real. EtherChannel solo valida el grupo de los puertos de los
+  dos extremos (sin LACP/PAgP real); stacking es un enlace de pila que exige stacking activo en
+  ambos switches.
+- Wi-Fi y STP son modelos educativos simplificados: STP se representa con puertos en estado
+  blocking/forwarding, sin cálculo de bucles ni convergencia.
 - La IP duplicada se detecta en el dominio de difusión del origen del ping.
 - El ping simula un intercambio lógico (no 4 paquetes reales).

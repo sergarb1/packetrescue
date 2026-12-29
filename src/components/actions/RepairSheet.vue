@@ -45,7 +45,9 @@ const canConfirm = computed(() => {
   if (!sheet) return false
   if (sheet.kind === 'confirm') return true
   if (choice.value === null) return false
-  if (sheet.kind === 'ip' || sheet.kind === 'wifi') return typeof choice.value === 'string' && choice.value !== sheet.current
+  if (sheet.kind === 'ip' || sheet.kind === 'wifi' || sheet.kind === 'option') {
+    return typeof choice.value === 'string' && choice.value !== sheet.current
+  }
   if (sheet.kind === 'prefix') return typeof choice.value === 'number' && choice.value !== sheet.current
   if (sheet.kind === 'vlan') return typeof choice.value === 'number' && choice.value !== sheet.current
   if (sheet.kind === 'allowed') {
@@ -63,6 +65,7 @@ function confirm(): void {
   switch (sheet.kind) {
     case 'ip':
     case 'wifi':
+    case 'option':
       if (typeof choice.value === 'string') repair = sheet.make(choice.value)
       break
     case 'prefix':
@@ -160,6 +163,25 @@ const optionOff = 'border-line bg-panel2 text-slate-200'
                 <span class="min-w-0 truncate">{{ value }}</span>
                 <UiIcon v-if="isChoice(value)" name="check" :size="15" class="shrink-0" />
                 <span v-else-if="value === sheet.current" class="shrink-0 text-[10px] text-slate-400" aria-hidden="true">actual</span>
+              </button>
+            </div>
+          </template>
+
+          <template v-else-if="sheet.kind === 'option'">
+            <p class="mb-2 text-sm text-slate-400">{{ sheet.prompt ?? 'Selecciona una opción:' }}</p>
+            <div class="flex flex-col gap-2">
+              <button
+                v-for="candidate in sheet.candidates"
+                :key="candidate.value"
+                type="button"
+                class="flex min-h-12 items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-sm transition-colors active:border-accent"
+                :class="isChoice(candidate.value) ? optionOn : optionOff"
+                :aria-pressed="isChoice(candidate.value)"
+                @click="choice = candidate.value"
+              >
+                <span class="min-w-0 truncate">{{ candidate.label }}</span>
+                <UiIcon v-if="isChoice(candidate.value)" name="check" :size="15" class="shrink-0" />
+                <span v-else-if="candidate.value === sheet.current" class="shrink-0 text-[10px] text-slate-400" aria-hidden="true">actual</span>
               </button>
             </div>
           </template>

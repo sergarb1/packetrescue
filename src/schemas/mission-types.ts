@@ -4,6 +4,8 @@
  * de esquemas no se incluya en el bundle del navegador.
  */
 
+export type WifiSecurity = 'abierta' | 'WPA2' | 'WPA3'
+
 export interface HostInterface {
   id: string
   name: string
@@ -15,6 +17,8 @@ export interface HostInterface {
   ntp?: string
   dhcp?: boolean
   wifiSsid?: string
+  wifiSecurity?: WifiSecurity
+  wifiChannel?: number
 }
 
 export interface DnsService {
@@ -72,6 +76,8 @@ export interface SwitchPort {
   allowedVlans: number[]
   nativeVlan?: number
   stpBlocked?: boolean
+  /** Grupo EtherChannel (port-channel) al que pertenece el puerto. */
+  channelGroup?: number
 }
 
 export interface SwitchNode {
@@ -82,6 +88,11 @@ export interface SwitchNode {
   y: number
   vlans: { id: number; name: string }[]
   ports: SwitchPort[]
+  /** Modo stacking (pila de switches). Si está desactivado, el switch funciona en modo autónomo. */
+  stack?: {
+    enabled: boolean
+    member: number
+  }
 }
 
 export interface Subinterface {
@@ -155,7 +166,9 @@ export interface MissionLink {
   a: { nodeId: string; interfaceId: string }
   b: { nodeId: string; interfaceId: string }
   down?: boolean
-  wireless?: { ssid: string }
+  wireless?: { ssid: string; security?: WifiSecurity; channel?: number }
+  /** Enlace de stack entre dos switches de la misma pila. */
+  stack?: boolean
 }
 
 export type Repair =
@@ -178,6 +191,10 @@ export type Repair =
   | { type: 'setStp'; nodeId: string; interfaceId: string; blocked: boolean }
   | { type: 'setService'; nodeId: string; service: 'dhcp' | 'ntp'; enabled: boolean }
   | { type: 'setNtp'; nodeId: string; interfaceId: string; ntp: string }
+  | { type: 'setWifiSecurity'; nodeId: string; interfaceId: string; security: WifiSecurity }
+  | { type: 'setWifiChannel'; nodeId: string; interfaceId: string; channel: number }
+  | { type: 'setEtherChannel'; nodeId: string; interfaceId: string; group: number | null }
+  | { type: 'setStack'; nodeId: string; enabled: boolean }
 
 export type WinCondition =
   | { type: 'all'; conditions: WinCondition[] }

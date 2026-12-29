@@ -60,6 +60,10 @@ const initialFailingPings: Record<string, { source: string; target: string; code
   '121': { source: 'pc-movil', target: '192.168.10.10', code: 'arpNoReply' },
   '122': { source: 'pc1', target: '192.168.10.10', code: 'arpNoReply' },
   '123': { source: 'pc-dhcp', target: '192.168.10.10', code: 'dhcpNoAddress' },
+  '125': { source: 'pc1', target: '192.168.10.10', code: 'arpNoReply' },
+  '126': { source: 'pc1', target: '192.168.10.10', code: 'arpNoReply' },
+  '127': { source: 'pc-movil', target: '192.168.10.10', code: 'arpNoReply' },
+  '128': { source: 'pc-movil', target: '192.168.10.10', code: 'arpNoReply' },
 }
 
 /** Misiones cuyo fallo inicial no es un ping sino un servicio (NTP). */
@@ -192,6 +196,26 @@ const wrongRepairs: Record<string, Repair[]> = {
     { type: 'setNtp', nodeId: 'pc-recepcion', interfaceId: 'eth0', ntp: '192.168.10.1' },
     { type: 'setService', nodeId: 'server1', service: 'ntp', enabled: false },
     { type: 'setGateway', nodeId: 'pc-recepcion', interfaceId: 'eth0', gateway: '192.168.10.254' },
+  ],
+  '125': [
+    { type: 'setEtherChannel', nodeId: 'sw1', interfaceId: 'Fa0/24', group: 2 },
+    { type: 'setAdmin', nodeId: 'sw2', interfaceId: 'Fa0/1', up: false },
+    { type: 'setAccessVlan', nodeId: 'sw2', interfaceId: 'Fa0/1', vlan: 1 },
+  ],
+  '126': [
+    { type: 'setStack', nodeId: 'sw1', enabled: false },
+    { type: 'setAdmin', nodeId: 'sw2', interfaceId: 'Fa0/1', up: false },
+    { type: 'setTrunkAllowed', nodeId: 'sw2', interfaceId: 'Fa0/24', allowedVlans: [1] },
+  ],
+  '127': [
+    { type: 'setWifiSecurity', nodeId: 'pc-movil', interfaceId: 'eth0', security: 'abierta' },
+    { type: 'setWifi', nodeId: 'pc-movil', interfaceId: 'eth0', ssid: 'Oficina-WiFi' },
+    { type: 'setIp', nodeId: 'pc-movil', interfaceId: 'eth0', ip: '192.168.10.41' },
+  ],
+  '128': [
+    { type: 'setWifiChannel', nodeId: 'pc-movil', interfaceId: 'eth0', channel: 1 },
+    { type: 'setWifiSecurity', nodeId: 'pc-movil', interfaceId: 'eth0', security: 'WPA2' },
+    { type: 'setWifi', nodeId: 'pc-movil', interfaceId: 'eth0', ssid: 'Oficina-WiFi' },
   ],
 }
 

@@ -44,6 +44,14 @@ export function lessonForRepair(repair: Repair): string {
       return 'Los servicios de red (DHCP, DNS, NTP) deben estar activos en el servidor. Si el servicio está detenido, los clientes no reciben respuesta aunque el equipo sea alcanzable.'
     case 'setNtp':
       return 'NTP sincroniza el reloj del equipo con un servidor de hora. El cliente debe apuntar a un servidor NTP accesible que tenga el servicio activo.'
+    case 'setWifiSecurity':
+      return 'En una red Wi-Fi protegida, el cliente y el punto de acceso deben usar el mismo tipo de seguridad (WPA2 o WPA3). Si no coinciden, no se asocian.'
+    case 'setWifiChannel':
+      return 'En 2,4 GHz los canales que no se solapan son 1, 6 y 11. El cliente debe sintonizar el mismo canal que emite el punto de acceso para oírlo.'
+    case 'setEtherChannel':
+      return 'EtherChannel agrupa varios enlaces entre dos switches en un port-channel. Los dos extremos deben usar el mismo grupo en todos los miembros; si no, el port-channel se suspende.'
+    case 'setStack':
+      return 'El stacking une varios switches en una sola pila lógica mediante enlaces de stack. Un switch en modo autónomo no se integra en la pila ni reenvía por esos enlaces.'
   }
 }
 
@@ -114,9 +122,29 @@ const THEORY: { match: RegExp; title: string; text: string }[] = [
     text: 'Una ACL es una lista ordenada de reglas permit o deny aplicada a una interfaz y a un sentido del tráfico. La primera regla que coincide decide y, si nada coincide, se deniega.',
   },
   {
+    match: /seguridad wlan|wpa2|wpa3|seguridad wi-fi/i,
+    title: 'Seguridad Wi-Fi (WPA2/WPA3)',
+    text: 'Una red Wi-Fi protegida exige que el cliente use el mismo tipo de seguridad que el punto de acceso. Con WPA2 en un cliente y WPA3 en el punto de acceso no hay asociación.',
+  },
+  {
+    match: /canal wi-fi|canal 2,4|canales wi-fi|cobertura/i,
+    title: 'Canales Wi-Fi y cobertura',
+    text: 'Un punto de acceso emite en un canal concreto (en 2,4 GHz los que no se solapan son 1, 6 y 11). Si el cliente está fijado a otro canal, no recibe la red.',
+  },
+  {
     match: /wi-fi|wifi|inalámbricas|ssid|802\.11/i,
     title: 'Redes inalámbricas',
     text: 'Un cliente Wi-Fi solo se comunica con la red si se asocia al SSID correcto. Un SSID equivocado es como estar conectado a otra red: no llega ni a la puerta de enlace.',
+  },
+  {
+    match: /etherchannel|port-channel|agregación de enlaces/i,
+    title: 'EtherChannel',
+    text: 'EtherChannel agrupa varios enlaces entre dos switches en un solo port-channel. Los dos extremos deben configurar el mismo grupo en todos los miembros; si no coincide, el port-channel se suspende y no reenvía tráfico.',
+  },
+  {
+    match: /stacking|pila de switches|apilamiento/i,
+    title: 'Stacking',
+    text: 'El stacking une varios switches en una sola pila lógica mediante enlaces de stack. Los miembros deben tener el stacking activado; si uno está en modo autónomo, el enlace de pila no reenvía tráfico.',
   },
   {
     match: /stp|spanning|bucle|alta disponibilidad|redundancia/i,
@@ -157,8 +185,24 @@ const STARTER_TIPS: { match: RegExp; text: string }[] = [
     text: 'Empieza por la capa 1: revisa que el cable del equipo hasta el switch siga conectado y activo.',
   },
   {
+    match: /seguridad wlan|wpa2|wpa3|seguridad wi-fi/i,
+    text: 'Compara la seguridad Wi-Fi del equipo (WPA2/WPA3) con la que anuncia el punto de acceso.',
+  },
+  {
+    match: /canal wi-fi|canal 2,4|canales wi-fi|cobertura/i,
+    text: 'Mira en qué canal está fijado el equipo y en qué canal emite el punto de acceso.',
+  },
+  {
     match: /wi-fi|wifi|inalámbricas|ssid|802\.11/i,
     text: 'Mira a qué red Wi-Fi está asociado el equipo y compárala con el SSID de la red corporativa.',
+  },
+  {
+    match: /etherchannel|port-channel|agregación de enlaces/i,
+    text: 'Revisa el grupo EtherChannel de cada puerto en los dos switches: todos los miembros del port-channel deben usar el mismo grupo en ambos extremos.',
+  },
+  {
+    match: /stacking|pila de switches|apilamiento/i,
+    text: 'Comprueba el estado de stacking de los dos switches y el estado de su enlace de stack.',
   },
   {
     match: /dhcp|concesión|servicio dhcp/i,

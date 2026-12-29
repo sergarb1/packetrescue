@@ -204,7 +204,7 @@
       "unitIds": ["13"],
       "topics": ["HSRP", "IP virtual", "STP", "Redundancia"],
       "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/13-alta-disponibilidad",
-      "relatedMissionIds": ["119", "122"],
+      "relatedMissionIds": ["119", "122", "125", "126"],
       "learningOutcomes": [],
       "evaluationCriteria": []
     },
@@ -226,7 +226,7 @@
       "unitIds": ["12"],
       "topics": ["Wi-Fi", "802.11", "SSID", "WLAN"],
       "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/12-redes-inalambricas",
-      "relatedMissionIds": ["121"],
+      "relatedMissionIds": ["121", "127", "128"],
       "learningOutcomes": [],
       "evaluationCriteria": []
     }

@@ -1,0 +1,160 @@
+{
+  "schemaVersion": 1,
+  "id": "128",
+  "version": 1,
+  "title": "Wi-Fi en el canal equivocado",
+  "campaign": "campaign-01",
+  "sector": "Soporte",
+  "difficulty": 2,
+  "estimatedMinutes": 7,
+  "description": "Un portátil no alcanza el servidor por Wi-Fi. Está en el SSID correcto y con la seguridad correcta, pero está fijado al canal 11 mientras el punto de acceso emite en el canal 6, así que no recibe la red.",
+  "context": "Empresa Gestoría Norte. El punto de acceso de SW-Oficina emite «Oficina-WiFi» en el canal 6 (2,4 GHz). El portátil de Dirección quedó fijado manualmente al canal 11 tras una prueba de cobertura.",
+  "symptoms": [
+    "PC-Móvil no llega al servidor 192.168.10.10 ni a su puerta de enlace 192.168.10.1.",
+    "PC-Móvil está configurado en «Oficina-WiFi» con seguridad WPA3, pero en el canal 11.",
+    "El punto de acceso anuncia «Oficina-WiFi» con seguridad WPA3 en el canal 6."
+  ],
+  "objectives": [
+    "Configurar en PC-Móvil el mismo canal que usa el punto de acceso.",
+    "Recuperar la conectividad entre PC-Móvil y el servidor.",
+    "Recuperar la resolución del nombre archivos.local desde PC-Móvil."
+  ],
+  "curriculum": {
+    "topics": ["Redes inalámbricas", "Wi-Fi", "Canal Wi-Fi", "Cobertura", "802.11"],
+    "unitIds": ["12"],
+    "learningOutcomes": []
+  },
+  "resources": {
+    "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/12-redes-inalambricas"
+  },
+  "hints": [
+    "Los PCs por cable funcionan y PC-Móvil está en el SSID correcto con WPA3. Fíjate en el canal Wi-Fi.",
+    "El cliente debe sintonizar el mismo canal que emite el punto de acceso. En 2,4 GHz los canales que no se solapan son 1, 6 y 11.",
+    "En PC-Móvil cambia el canal Wi-Fi del 11 al 6."
+  ],
+  "nodes": [
+    {
+      "kind": "pc",
+      "id": "pc-movil",
+      "name": "PC-Móvil",
+      "x": 34,
+      "y": 72,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "wlan0",
+          "adminUp": true,
+          "ip": "192.168.10.40",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.10.10",
+          "wifiSsid": "Oficina-WiFi",
+          "wifiSecurity": "WPA3",
+          "wifiChannel": 11
+        }
+      ]
+    },
+    {
+      "kind": "pc",
+      "id": "pc-admin",
+      "name": "PC-Admin",
+      "x": 34,
+      "y": 180,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.10.20",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.10.10"
+        }
+      ]
+    },
+    {
+      "kind": "switch",
+      "id": "sw1",
+      "name": "SW-Oficina",
+      "x": 125,
+      "y": 130,
+      "vlans": [{ "id": 1, "name": "DEFAULT" }],
+      "ports": [
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/2", "name": "Fa0/2", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/3", "name": "Fa0/3", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/4", "name": "Fa0/4", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] }
+      ]
+    },
+    {
+      "kind": "router",
+      "id": "router1",
+      "name": "R-EDGE",
+      "x": 215,
+      "y": 190,
+      "interfaces": [
+        { "id": "G0/0", "name": "G0/0", "adminUp": true, "ip": "192.168.10.1", "prefix": 24, "subinterfaces": [] }
+      ],
+      "staticRoutes": []
+    },
+    {
+      "kind": "server",
+      "id": "server1",
+      "name": "SRV-Archivos",
+      "x": 205,
+      "y": 70,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.10.10",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.10.10"
+        }
+      ],
+      "services": {
+        "dns": {
+          "enabled": true,
+          "records": [{ "name": "archivos.local", "type": "A", "ip": "192.168.10.10" }]
+        },
+        "web": { "enabled": true }
+      }
+    }
+  ],
+  "links": [
+    { "id": "l1", "a": { "nodeId": "pc-movil", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/1" }, "wireless": { "ssid": "Oficina-WiFi", "security": "WPA3", "channel": 6 } },
+    { "id": "l2", "a": { "nodeId": "pc-admin", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/2" } },
+    { "id": "l3", "a": { "nodeId": "sw1", "interfaceId": "Fa0/3" }, "b": { "nodeId": "server1", "interfaceId": "eth0" } },
+    { "id": "l4", "a": { "nodeId": "sw1", "interfaceId": "Fa0/4" }, "b": { "nodeId": "router1", "interfaceId": "G0/0" } }
+  ],
+  "winConditions": {
+    "type": "all",
+    "conditions": [
+      { "type": "icmpReachable", "source": "pc-movil", "target": "server1" },
+      { "type": "icmpReachable", "source": "server1", "target": "pc-movil" },
+      { "type": "icmpReachable", "source": "pc-movil", "target": "pc-admin" },
+      { "type": "dnsResolves", "client": "pc-movil", "name": "archivos.local", "expectedIp": "192.168.10.10" }
+    ]
+  },
+  "scoring": {
+    "threeStarsMaxMoves": 1,
+    "twoStarsMaxMoves": 3,
+    "hintPenalty": 1,
+    "xpBase": 160
+  },
+  "referenceSolution": [
+    { "type": "setWifiChannel", "nodeId": "pc-movil", "interfaceId": "eth0", "channel": 6 }
+  ],
+  "debrief": {
+    "cause": "PC-Móvil estaba fijado al canal 11, pero el punto de acceso emite «Oficina-WiFi» en el canal 6. Al sintonizar otro canal, el cliente no recibe las tramas del punto de acceso.",
+    "why": "En Wi-Fi el cliente y el punto de acceso deben usar el mismo canal de radio. Aunque el SSID y la seguridad coincidan, un cliente fijado a otro canal no oye la red y la asociación no se completa.",
+    "concept": "Los canales Wi-Fi son las frecuencias de radio de cada enlace. En 2,4 GHz, los canales 1, 6 y 11 no se solapan. El cliente debe estar en el canal del punto de acceso (o en modo automático) para comunicarse.",
+    "commonMistakes": [
+      "Cambiar SSID o seguridad cuando ambos ya coinciden: el desajuste está en el canal.",
+      "Elegir un canal solapado con el del punto de acceso y esperar que funcione igual.",
+      "Tocar la IP del PC cuando no hay asociación en capa 1/2."
+    ]
+  }
+}
