@@ -50,6 +50,10 @@ const initialFailingPings: Record<string, { source: string; target: string; code
   '113': { source: 'pc-ventas', target: '192.168.10.10', code: 'arpNoReply' },
   '114': { source: 'pc-tesoreria', target: 'intranet.local', code: 'dnsNameNotFound' },
   '115': { source: 'pc-admin', target: '192.168.10.10', code: 'gatewayOutsideSubnet' },
+  '116': { source: 'pc1', target: '192.168.20.10', code: 'noRoute' },
+  '117': { source: 'pc1', target: '198.51.100.10', code: 'replyPathFailed' },
+  '118': { source: 'pc-invitados', target: '192.168.10.20', code: 'aclDenied' },
+  '119': { source: 'pc1', target: '192.168.20.10', code: 'arpNoReply' },
 }
 
 /** Reparaciones incorrectas que NO deben resolver la misión. */
@@ -132,6 +136,26 @@ const wrongRepairs: Record<string, Repair[]> = {
     { type: 'setIp', nodeId: 'pc-admin', interfaceId: 'eth0', ip: '192.168.10.10' },
     { type: 'setGateway', nodeId: 'pc-admin', interfaceId: 'eth0', gateway: '192.168.20.1' },
     { type: 'setIp', nodeId: 'pc-admin', interfaceId: 'eth0', ip: '192.168.10.0' },
+  ],
+  '116': [
+    { type: 'setOspf', nodeId: 'router1', enabled: false, area: 0 },
+    { type: 'setOspf', nodeId: 'router2', enabled: true, area: 1 },
+    { type: 'addStaticRoute', nodeId: 'router1', network: '192.168.20.0', prefix: 24, nextHop: '10.0.0.2' },
+  ],
+  '117': [
+    { type: 'setNat', nodeId: 'router1', enabled: false },
+    { type: 'setAdmin', nodeId: 'router1', interfaceId: 'G0/1', up: false },
+    { type: 'setIp', nodeId: 'pc1', interfaceId: 'eth0', ip: '192.168.10.20' },
+  ],
+  '118': [
+    { type: 'setAcl', nodeId: 'router1', interfaceId: 'G0/0', rules: [{ action: 'deny', protocol: 'ip', source: 'any', destination: 'any' }] },
+    { type: 'setIp', nodeId: 'pc-invitados', interfaceId: 'eth0', ip: '192.168.30.0' },
+    { type: 'setGateway', nodeId: 'pc-invitados', interfaceId: 'eth0', gateway: '192.168.10.1' },
+  ],
+  '119': [
+    { type: 'setHsrp', nodeId: 'router2', interfaceId: 'G0/0', virtualIp: '192.168.10.254' },
+    { type: 'setAdmin', nodeId: 'router2', interfaceId: 'G0/0', up: false },
+    { type: 'setIp', nodeId: 'pc1', interfaceId: 'eth0', ip: '192.168.10.12' },
   ],
 }
 

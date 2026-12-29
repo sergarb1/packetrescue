@@ -1,5 +1,5 @@
 import { isHostNode, isRouterNode } from '../../schemas/mission-types'
-import { findUnitsByIp, getNode, nodeName, unitKey, type L3Unit } from '../core/state'
+import { findUnitsByIp, getNode, nodeName, routerUnits, unitKey, type L3Unit } from '../core/state'
 import type { HopKind } from '../core/types'
 import { deliverFrame, type L2Recipient, type PathStep } from './l2'
 import { pushEvent, pushSteps, type TraceContext } from '../simulation/context'
@@ -57,11 +57,28 @@ export function resolveArp(ctx: TraceContext, origin: L3Unit, targetIp: string, 
   const cache = (state.runtime.arp[cacheKey] ??= {})
 
   const targetCandidates = findUnitsByIp(state, targetIp)
+  // HSRP: una IP virtual responde por el router activo (mayor prioridad) con la interfaz activa
+  const hsrpCandidates: { unit: L3Unit; priority: number }[] = []
+  for (const node of state.nodes) {
+    if (!isRouterNode(node)) continue
+    for (const iface of node.interfaces) {
+      if (!iface.hsrp?.enabled || iface.hsrp.virtualIp !== targetIp || !iface.adminUp) continue
+      const unit = routerUnits(state, node).find(
+        (u) => u.physicalInterfaceId === iface.id && u.subinterfaceId === undefined,
+      )
+      if (unit) hsrpCandidates.push({ unit: { ...unit, ip: targetIp }, priority: iface.hsrp.priority })
+    }
+  }
+  hsrpCandidates.sort((a, b) => b.priority - a.priority)
+  const rankedCandidates: { unit: L3Unit; priority: number }[] = [
+    ...targetCandidates.map((unit) => ({ unit, priority: Number.MAX_SAFE_INTEGER })),
+    ...hsrpCandidates,
+  ]
 
   // 1) Caché ARP: si la MAC está cacheada, se usa sin preguntar
   const cachedMac = cache[targetIp]
   if (cachedMac !== undefined) {
-    const cachedUnit = targetCandidates.find((u) => u.mac === cachedMac)
+    const cachedUnit = [...targetCandidates, ...hsrpCandidates.map((c) => c.unit)].find((u) => u.mac === cachedMac)
     if (cachedUnit) {
       const delivery = deliverFrame(
         state,
@@ -114,12 +131,11 @@ export function resolveArp(ctx: TraceContext, origin: L3Unit, targetIp: string, 
 
   // 3) ¿Algún dispositivo del dominio responde con esa IP?
   let responder: { unit: L3Unit; recipient: L2Recipient } | undefined
-  for (const recipient of requestDelivery.recipients) {
-    const unit = targetCandidates.find(
-      (u) => sameEndpoint(u, recipient) && isAdminUpUnit(state, u),
-    )
-    if (unit) {
-      responder = { unit, recipient }
+  for (const candidate of rankedCandidates) {
+    if (!isAdminUpUnit(state, candidate.unit)) continue
+    const recipient = requestDelivery.recipients.find((r) => sameEndpoint(candidate.unit, r))
+    if (recipient) {
+      responder = { unit: candidate.unit, recipient }
       break
     }
   }

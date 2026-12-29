@@ -1,6 +1,6 @@
 import { isRouterNode, type RouterNode } from '../../schemas/mission-types'
-import { isHostAddress, networkOf, sameSubnet, validateGateway } from '../addressing/ipv4'
-import { getNode, nodeName, type L3Unit } from '../core/state'
+import { isHostAddress, isValidIpv4, networkOf, sameSubnet, validateGateway } from '../addressing/ipv4'
+import { getNode, nodeName, routerUnits, type L3Unit } from '../core/state'
 import type { FailureInfo, HopKind } from '../core/types'
 import { resolveArp } from '../ethernet/arp'
 import { describeRoute, lookupRoute } from '../routing/routing'
@@ -10,7 +10,27 @@ export interface TraceOutcome {
   delivered: boolean
   targetNodeId?: string
   targetUnit?: L3Unit
+  /** IP de origen vista por el destino (puede cambiar si hay NAT por el camino). */
+  effectiveSourceIp?: string
   failure?: FailureInfo
+}
+
+function ipMatches(ip: string, spec: string): boolean {
+  if (spec === 'any' || spec === '0.0.0.0/0') return true
+  const [net, prefixText] = spec.split('/')
+  const prefix = prefixText === undefined ? 32 : Number(prefixText)
+  if (!isValidIpv4(ip) || !isValidIpv4(net) || !Number.isInteger(prefix)) return false
+  return sameSubnet(ip, net, prefix)
+}
+
+function matchesAclRule(
+  rule: { action: 'permit' | 'deny'; protocol: 'ip' | 'icmp'; source: string; destination: string },
+  kind: HopKind,
+  sourceIp: string,
+  destinationIp: string,
+): boolean {
+  if (rule.protocol === 'icmp' && kind !== 'icmp-request' && kind !== 'icmp-reply') return false
+  return ipMatches(sourceIp, rule.source) && ipMatches(destinationIp, rule.destination)
 }
 
 type NextHopDecision =
@@ -110,15 +130,17 @@ function failEvent(ctx: TraceContext, failure: FailureInfo, type: string, protoc
 export function tracePacket(
   ctx: TraceContext,
   origin: L3Unit,
-  destIp: string,
+  targetDestIp: string,
   kind: HopKind,
 ): TraceOutcome {
   const state = ctx.state
+  let destIp = targetDestIp
   const proto = kind === 'dns-query' || kind === 'dns-response' ? 'DNS' : 'ICMP'
   ctx.protocols.add(proto)
   const isFirstForward = kind === 'icmp-request' || kind === 'dns-query'
   const pkt = packetName(kind)
   const originName = unitLabel(ctx, origin)
+  let currentSourceIp = origin.ip
 
   if (!origin.adminUp) {
     const failure: FailureInfo = {
@@ -234,11 +256,11 @@ export function tracePacket(
         sourceNodeId: recipient.nodeId,
         targetNodeId: current.nodeId,
         interfaceId: recipient.physicalInterfaceId,
-        message: `${targetName} (${recipient.ip}) recibe ${pkt}${isFirstForward ? ` desde ${origin.ip}` : ''}.`,
+        message: `${targetName} (${recipient.ip}) recibe ${pkt}${isFirstForward ? ` desde ${currentSourceIp}` : ''}.`,
         severity: 'success',
         protocol: proto,
       })
-      return { delivered: true, targetNodeId: recipient.nodeId, targetUnit: recipient }
+      return { delivered: true, targetNodeId: recipient.nodeId, targetUnit: recipient, effectiveSourceIp: currentSourceIp }
     }
 
     // 4) Entrega en router
@@ -252,6 +274,43 @@ export function tracePacket(
       failEvent(ctx, failure, 'send-failed', proto)
       return { delivered: false, failure }
     }
+    // 4a) ACL entrante en la interfaz física del router
+    const inIface = router.interfaces.find((i) => i.id === recipient.physicalInterfaceId)
+    const inboundRules = inIface?.aclIn ?? []
+    const matchedRule = inboundRules.find((rule) => matchesAclRule(rule, kind, currentSourceIp, destIp))
+    if (matchedRule && matchedRule.action === 'deny') {
+      const failure: FailureInfo = {
+        nodeId: router.id,
+        nodeName: router.name,
+        interfaceId: inIface?.id,
+        reasonCode: 'aclDenied',
+        reasonMessage: `La ACL entrante de ${router.name} ${inIface?.name ?? ''} bloquea el tráfico de ${currentSourceIp} hacia ${destIp}.`,
+      }
+      failEvent(ctx, failure, 'acl-denied', proto)
+      return { delivered: false, failure }
+    }
+
+    // 4b) NAT/PAT de vuelta: paquete para la IP externa → traducir a la IP interna
+    if (router.nat?.enabled && recipient.ip === destIp) {
+      const outsideIface = router.interfaces.find((i) => i.id === router.nat?.outsideInterface)
+      const mapping = state.runtime.nat[`${router.id}|${currentSourceIp}`]
+      if (outsideIface && recipient.physicalInterfaceId === outsideIface.id && mapping) {
+        const [insideIp, outsideIp] = mapping.split('|')
+        if (outsideIp === destIp) {
+          pushEvent(ctx, {
+            type: 'nat-translate',
+            sourceNodeId: router.id,
+            interfaceId: recipient.physicalInterfaceId,
+            message: `${router.name} traduce la respuesta dirigida a ${outsideIp} hacia ${insideIp} (NAT/PAT).`,
+            severity: 'info',
+            protocol: 'NAT',
+          })
+          ctx.protocols.add('NAT')
+          destIp = insideIp
+        }
+      }
+    }
+
     if (recipient.ip === destIp) {
       pushEvent(ctx, {
         type: 'packet-received',
@@ -262,7 +321,7 @@ export function tracePacket(
         severity: 'success',
         protocol: proto,
       })
-      return { delivered: true, targetNodeId: router.id, targetUnit: recipient }
+      return { delivered: true, targetNodeId: router.id, targetUnit: recipient, effectiveSourceIp: currentSourceIp }
     }
 
     // 5) Reenvío por el router
@@ -314,6 +373,34 @@ export function tracePacket(
       protocol: proto,
       metadata: { nextHopIp: lookup.nextHopIp },
     })
+
+    // 4c) NAT/PAT de ida: sale por la interfaz externa → origen traducido a la IP externa
+    if (router.nat?.enabled) {
+      const insideIface = router.interfaces.find((i) => i.id === router.nat?.insideInterface)
+      if (
+        insideIface &&
+        recipient.physicalInterfaceId === insideIface.id &&
+        lookup.egress.physicalInterfaceId === router.nat.outsideInterface
+      ) {
+        const outsideUnit = routerUnits(state, router).find(
+          (u) => u.physicalInterfaceId === router.nat?.outsideInterface && u.subinterfaceId === undefined && u.adminUp,
+        )
+        if (outsideUnit) {
+          const insideIp = currentSourceIp
+          state.runtime.nat[`${router.id}|${destIp}`] = `${insideIp}|${outsideUnit.ip}`
+          pushEvent(ctx, {
+            type: 'nat-translate',
+            sourceNodeId: router.id,
+            interfaceId: lookup.egress.physicalInterfaceId,
+            message: `${router.name} traduce el origen ${insideIp} a ${outsideUnit.ip} al salir por ${outsideUnit.physicalInterfaceName} (NAT/PAT).`,
+            severity: 'info',
+            protocol: 'NAT',
+          })
+          ctx.protocols.add('NAT')
+          currentSourceIp = outsideUnit.ip
+        }
+      }
+    }
 
     current = lookup.egress
     nextHopIp = lookup.nextHopIp

@@ -1,0 +1,187 @@
+{
+  "schemaVersion": 1,
+  "id": "119",
+  "version": 1,
+  "title": "HSRP con IP virtual equivocada",
+  "campaign": "campaign-01",
+  "sector": "Alta disponibilidad",
+  "difficulty": 3,
+  "estimatedMinutes": 10,
+  "description": "El router activo de la oficina ha fallado y el router de respaldo debería haber tomado el relevo, pero los equipos no consiguen ni resolver su puerta de enlace. La IP virtual de HSRP del router de respaldo no coincide con la que usan los PCs.",
+  "context": "Empresa Gestoría Norte. La red de la oficina es 192.168.10.0/24 y los PCs usan como puerta de enlace 192.168.10.1, una IP virtual de HSRP compartida por R-ACTIVO (prioridad 110) y R-RESPALDO (prioridad 90). R-ACTIVO ha fallado: su interfaz G0/0 está desactivada. R-RESPALDO está configurado con la IP virtual 192.168.10.254, que ningún PC usa. Un router central R-CORE une la oficina con el servidor de gestión (192.168.20.0/24).",
+  "symptoms": [
+    "PC-Oficina no responde al ping a su puerta de enlace 192.168.10.1: no obtiene respuesta ARP.",
+    "La interfaz G0/0 de R-ACTIVO está desactivada.",
+    "R-RESPALDO está activo y llega a R-CORE, pero su IP virtual HSRP es 192.168.10.254."
+  ],
+  "objectives": [
+    "Recuperar la conectividad IP entre PC-Oficina y el servidor de gestión.",
+    "Recuperar la conectividad de vuelta entre el servidor y el PC.",
+    "Recuperar la resolución del nombre gestion.local desde el PC."
+  ],
+  "curriculum": {
+    "topics": ["HSRP", "Alta disponibilidad", "Redundancia", "IP virtual"],
+    "unitIds": ["13"],
+    "learningOutcomes": []
+  },
+  "resources": {
+    "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/13-alta-disponibilidad"
+  },
+  "hints": [
+    "El router activo está caído, así que la puerta de enlace debe responderla el router de respaldo. Compara la IP virtual HSRP configurada en cada router con la puerta de enlace de los PCs.",
+    "En HSRP, todos los routers del grupo comparten la misma IP virtual. Los equipos usan esa IP como puerta de enlace y el router activo (mayor prioridad) responde por ella.",
+    "Selecciona R-RESPALDO, cambia la IP virtual HSRP de su interfaz G0/0 a 192.168.10.1, que es la puerta de enlace que usan los PCs."
+  ],
+  "nodes": [
+    {
+      "kind": "pc",
+      "id": "pc1",
+      "name": "PC-Oficina",
+      "x": 42,
+      "y": 130,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.10.10",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.20.10"
+        }
+      ]
+    },
+    {
+      "kind": "switch",
+      "id": "sw1",
+      "name": "SW-Oficina",
+      "x": 120,
+      "y": 130,
+      "vlans": [{ "id": 1, "name": "DEFAULT" }],
+      "ports": [
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/2", "name": "Fa0/2", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/3", "name": "Fa0/3", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] }
+      ]
+    },
+    {
+      "kind": "router",
+      "id": "router1",
+      "name": "R-ACTIVO",
+      "x": 200,
+      "y": 56,
+      "interfaces": [
+        {
+          "id": "G0/0",
+          "name": "G0/0",
+          "adminUp": false,
+          "ip": "192.168.10.2",
+          "prefix": 24,
+          "subinterfaces": [],
+          "hsrp": { "enabled": true, "virtualIp": "192.168.10.1", "priority": 110 }
+        },
+        { "id": "G0/1", "name": "G0/1", "adminUp": true, "ip": "10.0.0.1", "prefix": 30, "subinterfaces": [] }
+      ],
+      "staticRoutes": [
+        { "id": "s1", "network": "0.0.0.0", "prefix": 0, "nextHop": "10.0.0.2" }
+      ]
+    },
+    {
+      "kind": "router",
+      "id": "router2",
+      "name": "R-RESPALDO",
+      "x": 200,
+      "y": 204,
+      "interfaces": [
+        {
+          "id": "G0/0",
+          "name": "G0/0",
+          "adminUp": true,
+          "ip": "192.168.10.3",
+          "prefix": 24,
+          "subinterfaces": [],
+          "hsrp": { "enabled": true, "virtualIp": "192.168.10.254", "priority": 90 }
+        },
+        { "id": "G0/1", "name": "G0/1", "adminUp": true, "ip": "10.0.1.1", "prefix": 30, "subinterfaces": [] }
+      ],
+      "staticRoutes": [
+        { "id": "s1", "network": "0.0.0.0", "prefix": 0, "nextHop": "10.0.1.2" }
+      ]
+    },
+    {
+      "kind": "router",
+      "id": "router3",
+      "name": "R-CORE",
+      "x": 290,
+      "y": 130,
+      "interfaces": [
+        { "id": "G0/0", "name": "G0/0", "adminUp": true, "ip": "10.0.0.2", "prefix": 30, "subinterfaces": [] },
+        { "id": "G0/1", "name": "G0/1", "adminUp": true, "ip": "10.0.1.2", "prefix": 30, "subinterfaces": [] },
+        { "id": "G0/2", "name": "G0/2", "adminUp": true, "ip": "192.168.20.1", "prefix": 24, "subinterfaces": [] }
+      ],
+      "staticRoutes": [
+        { "id": "s1", "network": "192.168.10.0", "prefix": 24, "nextHop": "10.0.1.1" }
+      ]
+    },
+    {
+      "kind": "server",
+      "id": "server1",
+      "name": "SRV-Gestión",
+      "x": 310,
+      "y": 46,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.20.10",
+          "prefix": 24,
+          "gateway": "192.168.20.1",
+          "dns": "192.168.20.10"
+        }
+      ],
+      "services": {
+        "dns": {
+          "enabled": true,
+          "records": [{ "name": "gestion.local", "type": "A", "ip": "192.168.20.10" }]
+        },
+        "web": { "enabled": true }
+      }
+    }
+  ],
+  "links": [
+    { "id": "l1", "a": { "nodeId": "pc1", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/1" } },
+    { "id": "l2", "a": { "nodeId": "sw1", "interfaceId": "Fa0/2" }, "b": { "nodeId": "router1", "interfaceId": "G0/0" } },
+    { "id": "l3", "a": { "nodeId": "sw1", "interfaceId": "Fa0/3" }, "b": { "nodeId": "router2", "interfaceId": "G0/0" } },
+    { "id": "l4", "a": { "nodeId": "router1", "interfaceId": "G0/1" }, "b": { "nodeId": "router3", "interfaceId": "G0/0" } },
+    { "id": "l5", "a": { "nodeId": "router2", "interfaceId": "G0/1" }, "b": { "nodeId": "router3", "interfaceId": "G0/1" } },
+    { "id": "l6", "a": { "nodeId": "router3", "interfaceId": "G0/2" }, "b": { "nodeId": "server1", "interfaceId": "eth0" } }
+  ],
+  "winConditions": {
+    "type": "all",
+    "conditions": [
+      { "type": "icmpReachable", "source": "pc1", "target": "server1" },
+      { "type": "icmpReachable", "source": "server1", "target": "pc1" },
+      { "type": "dnsResolves", "client": "pc1", "name": "gestion.local", "expectedIp": "192.168.20.10" }
+    ]
+  },
+  "scoring": {
+    "threeStarsMaxMoves": 1,
+    "twoStarsMaxMoves": 3,
+    "hintPenalty": 1,
+    "xpBase": 200
+  },
+  "referenceSolution": [
+    { "type": "setHsrp", "nodeId": "router2", "interfaceId": "G0/0", "virtualIp": "192.168.10.1" }
+  ],
+  "debrief": {
+    "cause": "R-RESPALDO tenía configurada la IP virtual HSRP 192.168.10.254, pero los PCs usan 192.168.10.1 como puerta de enlace. R-ACTIVO, que sí tenía 192.168.10.1, estaba caído, así que nadie respondía por esa IP.",
+    "why": "Los PCs preguntaban por ARP quién tenía 192.168.10.1. R-ACTIVO tenía su interfaz G0/0 desactivada y R-RESPALDO respondía solo por 192.168.10.254, una IP que ningún equipo usaba. Al no haber respuesta ARP, el PC no podía enviar tráfico fuera de su red.",
+    "concept": "HSRP da a varios routers una IP virtual común que los equipos usan como puerta de enlace. El router activo (mayor prioridad) responde por ella; si falla, el router de respaldo debe tener la misma IP virtual para asumir el servicio.",
+    "commonMistakes": [
+      "Configurar una IP virtual distinta en el router de respaldo.",
+      "Usar como puerta de enlace la IP física de un router en lugar de la IP virtual HSRP.",
+      "Dar por hecho que HSRP cambia solo: la IP virtual debe coincidir en todos los routers del grupo."
+    ]
+  }
+}

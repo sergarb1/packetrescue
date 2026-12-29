@@ -21,6 +21,7 @@ const TIPS: Record<string, string> = {
   dnsUnreachable: 'El equipo no puede llegar al servidor DNS que tiene configurado. Comprueba que esa dirección sea un servidor accesible.',
   dnsServiceDown: 'La dirección configurada como DNS no tiene un servicio DNS activo. Revisa a qué equipo apunta.',
   dnsNameNotFound: 'El nombre consultado no existe en el servidor DNS (NXDOMAIN). Comprueba que el nombre esté bien escrito.',
+  aclDenied: 'El router está descartando el paquete por una ACL. Revisa las reglas de filtrado de la interfaz por la que entra el tráfico.',
   invalidTarget: 'El destino no es un nombre ni una dirección válida. Revisa el texto introducido.',
   invalidSource: 'El origen no puede enviar tráfico. Selecciona un equipo cliente activo.',
 }

@@ -171,6 +171,34 @@ export function staticRouteCandidates(state: NetworkState, routerId: string): St
   return routes.slice(0, 48)
 }
 
+/** Candidatos de IP virtual HSRP: extremos de la subred, gateways de hosts y otros routers. */
+export function hsrpVirtualCandidates(state: NetworkState, routerId: string, interfaceId: string): string[] {
+  const node = getNode(state, routerId)
+  if (!node || !isRouterNode(node)) return []
+  const iface = node.interfaces.find((i) => i.id === interfaceId)
+  if (!iface || iface.ip === null || iface.prefix === null) return []
+  const set = new Set<string>()
+  if (iface.hsrp?.virtualIp) set.add(iface.hsrp.virtualIp)
+  const info = subnetInfo(iface.ip, iface.prefix)
+  if (info.prefix <= 30) {
+    set.add(info.firstHost)
+    set.add(info.lastHost)
+    const net = ipv4ToInt(info.network)
+    if (info.total >= 256) set.add(intToIpv4(net + 254))
+  }
+  for (const n of state.nodes) {
+    if (isHostNode(n)) {
+      const hostIface = n.interfaces[0]
+      if (hostIface && sameSubnet(hostIface.ip, iface.ip, iface.prefix)) set.add(hostIface.gateway)
+    } else if (isRouterNode(n)) {
+      for (const u of routerUnits(state, n)) {
+        if (sameSubnet(u.ip, iface.ip, iface.prefix)) set.add(u.ip)
+      }
+    }
+  }
+  return sortIps([...set].filter((ip) => isValidIpv4(ip)))
+}
+
 export function hostInterfaceOptions(state: NetworkState, nodeId: string): { id: string; name: string }[] {
   const unit = hostUnit(state, nodeId)
   return unit ? [{ id: unit.physicalInterfaceId, name: unit.physicalInterfaceName }] : []

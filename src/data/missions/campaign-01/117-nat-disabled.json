@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 1,
+  "id": "117",
+  "version": 1,
+  "title": "Sin NAT hacia Internet",
+  "campaign": "campaign-01",
+  "sector": "Servicios",
+  "difficulty": 3,
+  "estimatedMinutes": 9,
+  "description": "La oficina tiene salida al proveedor y el router conoce la ruta por defecto, pero los equipos privados no consiguen que les responda ningún servidor de Internet. El router no traduce sus direcciones privadas.",
+  "context": "Empresa Gestoría Norte. La oficina usa direcciones privadas 192.168.10.0/24. R-EDGE tiene la interfaz interna G0/0 (192.168.10.1) y la externa G0/1 (203.0.113.1/30) hacia R-ISP. El servidor web web.local está en 198.51.100.10, detrás de R-ISP. R-EDGE tiene ruta por defecto hacia R-ISP, pero NAT/PAT está desactivado.",
+  "symptoms": [
+    "PC-Oficina llega a su puerta de enlace 192.168.10.1.",
+    "El ping a 198.51.100.10 envía la petición, pero la respuesta no vuelve al PC.",
+    "R-ISP no tiene ninguna ruta hacia 192.168.10.0/24."
+  ],
+  "objectives": [
+    "Recuperar la conectividad IP entre PC-Oficina y el servidor web.",
+    "Conseguir que la respuesta del servidor regrese hasta el PC.",
+    "Recuperar la resolución del nombre web.local desde el PC."
+  ],
+  "curriculum": {
+    "topics": ["NAT", "PAT", "Traducción de direcciones", "Internet"],
+    "unitIds": ["10"],
+    "learningOutcomes": []
+  },
+  "resources": {
+    "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/10-nat-pat"
+  },
+  "hints": [
+    "La petición llega al servidor, pero la respuesta no vuelve. Fíjate en la dirección de origen con la que sale el paquete de la oficina hacia Internet.",
+    "Las direcciones privadas no se enrutan por Internet. NAT/PAT traduce la IP privada del equipo a la IP pública de la interfaz externa del router y guarda la traducción para la vuelta.",
+    "En R-EDGE activa NAT/PAT entre la interfaz interna G0/0 y la externa G0/1."
+  ],
+  "nodes": [
+    {
+      "kind": "pc",
+      "id": "pc1",
+      "name": "PC-Oficina",
+      "x": 42,
+      "y": 130,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.10.10",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "198.51.100.10"
+        }
+      ]
+    },
+    {
+      "kind": "switch",
+      "id": "sw1",
+      "name": "SW-Oficina",
+      "x": 128,
+      "y": 130,
+      "vlans": [{ "id": 1, "name": "DEFAULT" }],
+      "ports": [
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/2", "name": "Fa0/2", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] }
+      ]
+    },
+    {
+      "kind": "router",
+      "id": "router1",
+      "name": "R-EDGE",
+      "x": 210,
+      "y": 130,
+      "interfaces": [
+        { "id": "G0/0", "name": "G0/0", "adminUp": true, "ip": "192.168.10.1", "prefix": 24, "subinterfaces": [] },
+        { "id": "G0/1", "name": "G0/1", "adminUp": true, "ip": "203.0.113.1", "prefix": 30, "subinterfaces": [] }
+      ],
+      "staticRoutes": [
+        { "id": "s1", "network": "0.0.0.0", "prefix": 0, "nextHop": "203.0.113.2" }
+      ],
+      "nat": { "enabled": false, "insideInterface": "G0/0", "outsideInterface": "G0/1" }
+    },
+    {
+      "kind": "router",
+      "id": "router2",
+      "name": "R-ISP",
+      "x": 290,
+      "y": 130,
+      "interfaces": [
+        { "id": "G0/0", "name": "G0/0", "adminUp": true, "ip": "203.0.113.2", "prefix": 30, "subinterfaces": [] },
+        { "id": "G0/1", "name": "G0/1", "adminUp": true, "ip": "198.51.100.1", "prefix": 24, "subinterfaces": [] }
+      ],
+      "staticRoutes": []
+    },
+    {
+      "kind": "server",
+      "id": "server1",
+      "name": "SRV-Web",
+      "x": 300,
+      "y": 46,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "198.51.100.10",
+          "prefix": 24,
+          "gateway": "198.51.100.1",
+          "dns": "198.51.100.10"
+        }
+      ],
+      "services": {
+        "dns": {
+          "enabled": true,
+          "records": [{ "name": "web.local", "type": "A", "ip": "198.51.100.10" }]
+        },
+        "web": { "enabled": true }
+      }
+    }
+  ],
+  "links": [
+    { "id": "l1", "a": { "nodeId": "pc1", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/1" } },
+    { "id": "l2", "a": { "nodeId": "sw1", "interfaceId": "Fa0/2" }, "b": { "nodeId": "router1", "interfaceId": "G0/0" } },
+    { "id": "l3", "a": { "nodeId": "router1", "interfaceId": "G0/1" }, "b": { "nodeId": "router2", "interfaceId": "G0/0" } },
+    { "id": "l4", "a": { "nodeId": "router2", "interfaceId": "G0/1" }, "b": { "nodeId": "server1", "interfaceId": "eth0" } }
+  ],
+  "winConditions": {
+    "type": "all",
+    "conditions": [
+      { "type": "icmpReachable", "source": "pc1", "target": "server1" },
+      { "type": "dnsResolves", "client": "pc1", "name": "web.local", "expectedIp": "198.51.100.10" }
+    ]
+  },
+  "scoring": {
+    "threeStarsMaxMoves": 1,
+    "twoStarsMaxMoves": 3,
+    "hintPenalty": 1,
+    "xpBase": 200
+  },
+  "referenceSolution": [
+    { "type": "setNat", "nodeId": "router1", "enabled": true }
+  ],
+  "debrief": {
+    "cause": "R-EDGE no tenía NAT/PAT activado, así que enviaba a Internet los paquetes con la IP privada 192.168.10.10. El servidor respondía a esa IP privada, pero R-ISP no sabe enrutarla y la respuesta se perdía.",
+    "why": "La petición salía hacia Internet con el origen privado. Al llegar la respuesta a R-ISP dirigida a 192.168.10.10, el proveedor no tenía ninguna ruta hacia la red privada de la oficina y la descartaba.",
+    "concept": "NAT/PAT traduce la dirección privada del equipo por la dirección pública de la interfaz externa del router y guarda la traducción. Cuando vuelve la respuesta, el router la traduce de nuevo a la IP interna correcta.",
+    "commonMistakes": [
+      "Añadir en R-ISP una ruta hacia la red privada en lugar de traducir en el router de la oficina.",
+      "Activar NAT en la interfaz interna o confundir las interfaces inside y outside.",
+      "Pensar que la ruta por defecto basta: además hace falta la traducción."
+    ]
+  }
+}

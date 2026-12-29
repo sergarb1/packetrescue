@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 1,
+  "id": "116",
+  "version": 1,
+  "title": "OSPF desactivado en un router",
+  "campaign": "campaign-01",
+  "sector": "Enrutamiento",
+  "difficulty": 3,
+  "estimatedMinutes": 9,
+  "description": "La oficina puede comunicarse con su router y el router llega al router del datacenter, pero no hay ninguna ruta hacia la red del datacenter. No hay rutas estáticas configuradas: los routers deberían aprender las redes con OSPF.",
+  "context": "Empresa Gestoría Norte. La oficina es 192.168.10.0/24 y el datacenter 192.168.20.0/24. R-EDGE y R-DATACENTER están unidos por el enlace 10.0.0.0/30. R-EDGE tiene OSPF activado en el área 0; en R-DATACENTER alguien desactivó OSPF durante un mantenimiento.",
+  "symptoms": [
+    "PC-Oficina llega a su puerta de enlace 192.168.10.1.",
+    "PC-Oficina no alcanza el servidor 192.168.20.10.",
+    "Los routers se ven entre sí por el enlace 10.0.0.0/30, pero su tabla de rutas solo muestra las redes conectadas."
+  ],
+  "objectives": [
+    "Recuperar la conectividad IP entre PC-Oficina y el servidor del datacenter.",
+    "Recuperar la conectividad de vuelta entre el servidor y el PC.",
+    "Recuperar la resolución del nombre gestion.local desde el PC."
+  ],
+  "curriculum": {
+    "topics": ["OSPF", "Vecinos", "Áreas", "Enrutamiento dinámico"],
+    "unitIds": ["08", "09"],
+    "learningOutcomes": []
+  },
+  "resources": {
+    "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/09-ospf"
+  },
+  "hints": [
+    "El PC llega a su router y el enlace entre routers funciona, pero faltan rutas hacia la red remota. Mira la tabla de rutas de cada router.",
+    "OSPF hace vecinos a dos routers que comparten una subred y están en la misma área. Si OSPF está desactivado en uno, no se intercambian sus redes.",
+    "En R-DATACENTER activa OSPF en el área 0. Al hacerse vecino de R-EDGE, ambos aprenderán las redes del otro por OSPF."
+  ],
+  "nodes": [
+    {
+      "kind": "pc",
+      "id": "pc1",
+      "name": "PC-Oficina",
+      "x": 42,
+      "y": 130,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.10.10",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.20.10"
+        }
+      ]
+    },
+    {
+      "kind": "switch",
+      "id": "sw1",
+      "name": "SW-Oficina",
+      "x": 128,
+      "y": 130,
+      "vlans": [{ "id": 1, "name": "DEFAULT" }],
+      "ports": [
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/2", "name": "Fa0/2", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] }
+      ]
+    },
+    {
+      "kind": "router",
+      "id": "router1",
+      "name": "R-EDGE",
+      "x": 210,
+      "y": 130,
+      "interfaces": [
+        { "id": "G0/0", "name": "G0/0", "adminUp": true, "ip": "192.168.10.1", "prefix": 24, "subinterfaces": [] },
+        { "id": "G0/1", "name": "G0/1", "adminUp": true, "ip": "10.0.0.1", "prefix": 30, "subinterfaces": [] }
+      ],
+      "staticRoutes": [],
+      "ospf": { "enabled": true, "area": 0 }
+    },
+    {
+      "kind": "router",
+      "id": "router2",
+      "name": "R-DATACENTER",
+      "x": 290,
+      "y": 130,
+      "interfaces": [
+        { "id": "G0/0", "name": "G0/0", "adminUp": true, "ip": "10.0.0.2", "prefix": 30, "subinterfaces": [] },
+        { "id": "G0/1", "name": "G0/1", "adminUp": true, "ip": "192.168.20.1", "prefix": 24, "subinterfaces": [] }
+      ],
+      "staticRoutes": [],
+      "ospf": { "enabled": false, "area": 0 }
+    },
+    {
+      "kind": "server",
+      "id": "server1",
+      "name": "SRV-Gestión",
+      "x": 300,
+      "y": 46,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.20.10",
+          "prefix": 24,
+          "gateway": "192.168.20.1",
+          "dns": "192.168.20.10"
+        }
+      ],
+      "services": {
+        "dns": {
+          "enabled": true,
+          "records": [{ "name": "gestion.local", "type": "A", "ip": "192.168.20.10" }]
+        },
+        "web": { "enabled": true }
+      }
+    }
+  ],
+  "links": [
+    { "id": "l1", "a": { "nodeId": "pc1", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/1" } },
+    { "id": "l2", "a": { "nodeId": "sw1", "interfaceId": "Fa0/2" }, "b": { "nodeId": "router1", "interfaceId": "G0/0" } },
+    { "id": "l3", "a": { "nodeId": "router1", "interfaceId": "G0/1" }, "b": { "nodeId": "router2", "interfaceId": "G0/0" } },
+    { "id": "l4", "a": { "nodeId": "router2", "interfaceId": "G0/1" }, "b": { "nodeId": "server1", "interfaceId": "eth0" } }
+  ],
+  "winConditions": {
+    "type": "all",
+    "conditions": [
+      { "type": "icmpReachable", "source": "pc1", "target": "server1" },
+      { "type": "icmpReachable", "source": "server1", "target": "pc1" },
+      { "type": "dnsResolves", "client": "pc1", "name": "gestion.local", "expectedIp": "192.168.20.10" }
+    ]
+  },
+  "scoring": {
+    "threeStarsMaxMoves": 1,
+    "twoStarsMaxMoves": 3,
+    "hintPenalty": 1,
+    "xpBase": 180
+  },
+  "referenceSolution": [
+    { "type": "setOspf", "nodeId": "router2", "enabled": true, "area": 0 }
+  ],
+  "debrief": {
+    "cause": "R-DATACENTER tenía OSPF desactivado, así que no formaba vecindad con R-EDGE y ninguno de los dos aprendía las redes del otro.",
+    "why": "El PC enviaba el paquete a R-EDGE, pero R-EDGE solo conocía sus redes conectadas. Al no haber rutas estáticas, descartaba el paquete hacia 192.168.20.10. Aunque el enlace entre routers funcionaba, no se intercambiaban rutas.",
+    "concept": "OSPF es un protocolo de enrutamiento dinámico: dos routers con una subred en común y en la misma área se hacen vecinos e intercambian sus redes. Con OSPF activo en ambos, las rutas aparecen solas en la tabla.",
+    "commonMistakes": [
+      "Pensar que basta con que el enlace entre routers tenga IP: además hace falta el protocolo de enrutamiento activo en los dos.",
+      "Dejar OSPF activo en un router y en el otro no, o en áreas distintas.",
+      "Añadir rutas estáticas cuando el objetivo es practicar enrutamiento dinámico."
+    ]
+  }
+}

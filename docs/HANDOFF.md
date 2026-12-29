@@ -24,12 +24,14 @@ declarativos en JSON.
 - IPv4 real (CIDR, red/difusión, `/31`, `/32`, VLSM, puertas de enlace).
 - Ethernet educativo: VLAN de acceso, trunks 802.1Q, aprendizaje MAC, inundación, ARP, router-on-a-stick.
 - Rutas estáticas, ruta por defecto, prefijo más largo, TTL, bucles, ping de ida y vuelta, DNS (registros A).
+- OSPF educativo (vecinos directos del mismo área, rutas `O`), NAT/PAT de salida con vuelta,
+  ACL entrantes (`permit`/`deny`, `ip`/`icmp`) y HSRP (IP virtual, prioridad, router activo).
 - Reparaciones: `setIp`, `setPrefix`, `setGateway`, `setDns`, `setAdmin`, `setAccessVlan`, `setPortMode`,
-  `setTrunkAllowed`, `addStaticRoute`, `removeStaticRoute`.
+  `setTrunkAllowed`, `addStaticRoute`, `removeStaticRoute`, `setOspf`, `setNat`, `setAcl`, `setHsrp`.
 - Diagnósticos CLI de solo lectura, condiciones de victoria declarativas, puntuación (estrellas/XP/rangos).
 - Validación completa de misiones con `validateMission`.
 
-### Misiones (`src/data/missions/campaign-01/`) — 16 tickets
+### Misiones (`src/data/missions/campaign-01/`) — 20 tickets
 
 | ID | Título | Fallo | Reparación de referencia |
 | --- | --- | --- | --- |
@@ -49,6 +51,10 @@ declarativos en JSON.
 | 113 | Subinterfaz del router desactivada | G0/0.20 en `adminUp: false` | `setAdmin` |
 | 114 | DNS que no conoce el nombre | El cliente pregunta a un DNS activo sin el registro | `setDns` |
 | 115 | IP de otra subred | IP 192.168.20.10/24 en la LAN 192.168.10.0/24 | `setIp` |
+| 116 | OSPF desactivado en un router | R-DATACENTER sin OSPF: no forma vecindad | `setOspf` |
+| 117 | Sin NAT hacia Internet | R-EDGE sin NAT/PAT: la respuesta privada no vuelve | `setNat` |
+| 118 | ACL bloquea a invitados | ACL entrante en G0/0 deniega VLAN 30 al servidor | `setAcl` |
+| 119 | HSRP con IP virtual equivocada | R-RESPALDO con IP virtual .254 en vez de .1 | `setHsrp` |
 
 Cada una tiene 3 pistas, debrief, solución de referencia, pings iniciales y reparaciones incorrectas
 probadas en `tests/missions/missions.test.ts`.
@@ -61,7 +67,7 @@ probadas en `tests/missions/missions.test.ts`.
 - Mobile-first (~360×800): objetivos táctiles ≥ 44 px, sin teclado obligatorio, sin desbordamiento.
 - **Inicio**: rango, estrellas, XP, racha, progreso, botones Continuar / Elegir misión / Guía rápida /
   Ajustes / cambio rápido de tema (claro u oscuro), tarjeta de instalación discreta y rejilla
-  «Elige misión» con los 16 tickets para entrar en un toque (estrellas, «Siguiente» o «Abrir»).
+  «Elige misión» con los 20 tickets para entrar en un toque (estrellas, «Siguiente» o «Abrir»).
   En el pie de Inicio, «ApuntesRedes» enlaza a https://sergarb1.github.io/ApuntesRedes/.
 - **Temas y estética**: oscuro (por defecto) y luminoso, con paleta y gradientes tomados de
   SQLab (`github.com/sergarb1/sqlab`): tinta `#070b14`, acento `#3ee9c4`, violeta `#8b9dff`, claro
@@ -155,7 +161,7 @@ Si añades un componente, comprueba que se lee en ambos temas: usa tokens (`bg-p
 
 ## Pendiente / próximos pasos
 
-1. **Fase 4 — Campañas 2 y 3**: OSPF, NAT/PAT, ACL (unidades 09–11 de ApuntesRedes, fuera del motor actual).
+1. **Pendiente del temario**: cableado físico (fallos de enlace), redes inalámbricas y STP/EtherChannel.
 2. **Fase 5 — Servicios**: DHCP, web simulada, campañas 4 y 5.
 3. **Fase 6 — Incidencias integradas**: campaña 6.
 4. **Fase 7 — Generador procedural** de variantes usando `src/engine/core/prng.ts` y `seed`.

@@ -15,6 +15,10 @@ import portAccessInsteadTrunk from './campaign-01/112-port-access-instead-trunk.
 import subinterfaceDown from './campaign-01/113-subinterface-down.json'
 import wrongDnsServer from './campaign-01/114-wrong-dns-server.json'
 import ipOtherSubnet from './campaign-01/115-ip-other-subnet.json'
+import ospfDisabled from './campaign-01/116-ospf-disabled.json'
+import natDisabled from './campaign-01/117-nat-disabled.json'
+import aclBlocksGuests from './campaign-01/118-acl-blocks-guests.json'
+import hsrpWrongVirtualIp from './campaign-01/119-hsrp-wrong-virtual-ip.json'
 
 /**
  * Índice de misiones. Cada misión vive en su propio archivo JSON dentro de
@@ -39,6 +43,10 @@ const rawMissions: Mission[] = [
   subinterfaceDown as unknown as Mission,
   wrongDnsServer as unknown as Mission,
   ipOtherSubnet as unknown as Mission,
+  ospfDisabled as unknown as Mission,
+  natDisabled as unknown as Mission,
+  aclBlocksGuests as unknown as Mission,
+  hsrpWrongVirtualIp as unknown as Mission,
 ]
 
 export const missions: Mission[] = rawMissions

@@ -1,0 +1,171 @@
+{
+  "schemaVersion": 1,
+  "id": "118",
+  "version": 1,
+  "title": "ACL bloquea a invitados",
+  "campaign": "campaign-01",
+  "sector": "Seguridad",
+  "difficulty": 3,
+  "estimatedMinutes": 9,
+  "description": "Los equipos de Administración funcionan con normalidad y llegan al servidor de archivos. Los invitados tienen red en su VLAN, pero al servidor de archivos no les llega ni un ping. El router tiene una ACL aplicada en su interfaz.",
+  "context": "Empresa Gestoría Norte. El switch SW-Oficina tiene la VLAN 10 (Administración, 192.168.10.0/24) y la VLAN 30 (Invitados, 192.168.30.0/24). El servidor SRV-Archivos (192.168.10.20) está en la VLAN 10. El router R-EDGE enruta entre ambas VLAN y tiene una ACL entrante en G0/0 que filtra a los invitados.",
+  "symptoms": [
+    "PC-Administración alcanza SRV-Archivos sin problemas.",
+    "PC-Invitados alcanza su puerta de enlace 192.168.30.1.",
+    "PC-Invitados no alcanza SRV-Archivos 192.168.10.20 y el router descarta el tráfico por una ACL."
+  ],
+  "objectives": [
+    "Recuperar la conectividad IP entre PC-Invitados y SRV-Archivos.",
+    "Recuperar la conectividad de vuelta entre el servidor y PC-Invitados.",
+    "Mantener el funcionamiento de PC-Administración."
+  ],
+  "curriculum": {
+    "topics": ["ACL", "Filtrado", "Seguridad", "VLAN", "Router-on-a-stick"],
+    "unitIds": ["06", "11"],
+    "learningOutcomes": []
+  },
+  "resources": {
+    "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/11-acl-seguridad"
+  },
+  "hints": [
+    "PC-Invitados llega a su puerta de enlace, pero el router descarta el tráfico con un mensaje de ACL. El problema no está en la IP ni en la VLAN.",
+    "Una ACL entrante filtra el tráfico según la interfaz por la que entra. Mira las reglas configuradas en la interfaz G0/0 del router.",
+    "La ACL entrante de G0/0 tiene una regla que deniega todo el tráfico de 192.168.30.0/24 hacia 192.168.10.20. Quita esa ACL entrante en R-EDGE."
+  ],
+  "nodes": [
+    {
+      "kind": "pc",
+      "id": "pc-admin",
+      "name": "PC-Administración",
+      "x": 42,
+      "y": 66,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.10.10",
+          "prefix": 24,
+          "gateway": "192.168.10.1"
+        }
+      ]
+    },
+    {
+      "kind": "pc",
+      "id": "pc-invitados",
+      "name": "PC-Invitados",
+      "x": 42,
+      "y": 194,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.30.10",
+          "prefix": 24,
+          "gateway": "192.168.30.1"
+        }
+      ]
+    },
+    {
+      "kind": "switch",
+      "id": "sw1",
+      "name": "SW-Oficina",
+      "x": 150,
+      "y": 130,
+      "vlans": [
+        { "id": 1, "name": "DEFAULT" },
+        { "id": 10, "name": "ADMIN" },
+        { "id": 30, "name": "INVITADOS" }
+      ],
+      "ports": [
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 10, "allowedVlans": [] },
+        { "id": "Fa0/2", "name": "Fa0/2", "adminUp": true, "mode": "access", "accessVlan": 10, "allowedVlans": [] },
+        { "id": "Fa0/3", "name": "Fa0/3", "adminUp": true, "mode": "access", "accessVlan": 30, "allowedVlans": [] },
+        { "id": "Fa0/24", "name": "Fa0/24", "adminUp": true, "mode": "trunk", "accessVlan": null, "allowedVlans": [10, 30], "nativeVlan": 1 }
+      ]
+    },
+    {
+      "kind": "server",
+      "id": "server1",
+      "name": "SRV-Archivos",
+      "x": 310,
+      "y": 46,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.10.20",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.10.20"
+        }
+      ],
+      "services": {
+        "dns": {
+          "enabled": true,
+          "records": [{ "name": "archivos.local", "type": "A", "ip": "192.168.10.20" }]
+        },
+        "web": { "enabled": true }
+      }
+    },
+    {
+      "kind": "router",
+      "id": "router1",
+      "name": "R-EDGE",
+      "x": 262,
+      "y": 130,
+      "interfaces": [
+        {
+          "id": "G0/0",
+          "name": "G0/0",
+          "adminUp": true,
+          "ip": null,
+          "prefix": null,
+          "subinterfaces": [
+            { "id": "G0/0.10", "name": "G0/0.10", "vlanId": 10, "adminUp": true, "ip": "192.168.10.1", "prefix": 24 },
+            { "id": "G0/0.30", "name": "G0/0.30", "vlanId": 30, "adminUp": true, "ip": "192.168.30.1", "prefix": 24 }
+          ],
+          "aclIn": [
+            { "action": "deny", "protocol": "ip", "source": "192.168.30.0/24", "destination": "192.168.10.20/32" }
+          ]
+        }
+      ],
+      "staticRoutes": []
+    }
+  ],
+  "links": [
+    { "id": "l1", "a": { "nodeId": "pc-admin", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/1" } },
+    { "id": "l2", "a": { "nodeId": "pc-invitados", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/3" } },
+    { "id": "l3", "a": { "nodeId": "sw1", "interfaceId": "Fa0/2" }, "b": { "nodeId": "server1", "interfaceId": "eth0" } },
+    { "id": "l4", "a": { "nodeId": "sw1", "interfaceId": "Fa0/24" }, "b": { "nodeId": "router1", "interfaceId": "G0/0" } }
+  ],
+  "winConditions": {
+    "type": "all",
+    "conditions": [
+      { "type": "icmpReachable", "source": "pc-invitados", "target": "server1" },
+      { "type": "icmpReachable", "source": "server1", "target": "pc-invitados" },
+      { "type": "icmpReachable", "source": "pc-admin", "target": "server1" }
+    ]
+  },
+  "scoring": {
+    "threeStarsMaxMoves": 1,
+    "twoStarsMaxMoves": 3,
+    "hintPenalty": 1,
+    "xpBase": 190
+  },
+  "referenceSolution": [
+    { "type": "setAcl", "nodeId": "router1", "interfaceId": "G0/0", "rules": [] }
+  ],
+  "debrief": {
+    "cause": "La interfaz G0/0 de R-EDGE tenía una ACL entrante que denegaba todo el tráfico de 192.168.30.0/24 hacia 192.168.10.20. Los invitados no podían cruzar el router hacia el servidor.",
+    "why": "PC-Invitados llegaba a su puerta de enlace y la trama entraba por G0/0 en la VLAN 30, pero antes de reenviar el paquete el router revisaba la ACL entrante. La regla coincidía y el paquete se descartaba con un aviso de ACL.",
+    "concept": "Una ACL es una lista ordenada de reglas permit o deny aplicada a una interfaz y a un sentido. El router evalúa las reglas en orden y la primera que coincide decide. Para permitir el tráfico hay que quitar o corregir la regla que lo bloquea.",
+    "commonMistakes": [
+      "Cambiar la IP o la VLAN del invitado cuando el filtrado está en el router.",
+      "Quitar la VLAN del trunk y dejar sin red a toda la VLAN de invitados.",
+      "Olvidar que la ACL también afecta al tráfico de vuelta si la interfaz recibe ambos sentidos."
+    ]
+  }
+}

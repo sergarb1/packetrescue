@@ -79,7 +79,7 @@ export function resolveName(ctx: TraceContext, sourceNodeId: string, name: strin
     pushEvent(ctx, { type: 'dns-error', sourceNodeId, message: failure.reasonMessage, severity: 'error', protocol: 'DNS' })
     return { ok: false, failure }
   }
-  const reply = tracePacket(ctx, forward.targetUnit, unit.ip, 'dns-response')
+  const reply = tracePacket(ctx, forward.targetUnit, forward.effectiveSourceIp ?? unit.ip, 'dns-response')
   if (!reply.delivered) {
     const cause = reply.failure
     const failure: FailureInfo = {

@@ -7,6 +7,7 @@ import {
   addressCandidates,
   dnsCandidates,
   gatewayCandidates,
+  hsrpVirtualCandidates,
   maskCandidates,
   staticRouteCandidates,
   switchVlans,
@@ -203,6 +204,35 @@ export function buildRepairOptions(state: NetworkState, node: MissionNode, switc
           },
         })
       }
+      if (iface.hsrp) {
+        options.push({
+          key: `hsrp-${iface.id}`,
+          label: `Interfaz ${iface.name}: cambiar IP virtual HSRP`,
+          hint: `Virtual actual: ${iface.hsrp.enabled ? iface.hsrp.virtualIp : 'desactivado'}`,
+          sheet: {
+            kind: 'ip',
+            title: `IP virtual HSRP · ${iface.name}`,
+            subtitle: node.name,
+            current: iface.hsrp.enabled ? iface.hsrp.virtualIp : '',
+            candidates: hsrpVirtualCandidates(state, node.id, iface.id),
+            make: (value) => ({ type: 'setHsrp', nodeId: node.id, interfaceId: iface.id, virtualIp: value }),
+          },
+        })
+      }
+      if (iface.aclIn && iface.aclIn.length > 0) {
+        options.push({
+          key: `acl-${iface.id}`,
+          label: `Quitar ACL entrante de ${iface.name}`,
+          hint: `${iface.aclIn.length} regla(s) filtran tráfico`,
+          sheet: {
+            kind: 'confirm',
+            title: 'Quitar ACL entrante',
+            message: `Se eliminará la ACL entrante de ${iface.name} en ${node.name}.`,
+            danger: true,
+            make: () => ({ type: 'setAcl', nodeId: node.id, interfaceId: iface.id, rules: [] }),
+          },
+        })
+      }
       options.push({
         key: `admin-${iface.id}`,
         label: `Interfaz ${iface.name}: ${iface.adminUp ? 'desactivar' : 'activar'}`,
@@ -260,6 +290,37 @@ export function buildRepairOptions(state: NetworkState, node: MissionNode, switc
             nextHop: c.nextHop,
           })),
           make: (route) => ({ type: 'addStaticRoute', nodeId: node.id, network: route.network, prefix: route.prefix, nextHop: route.nextHop }),
+        },
+      })
+    }
+    if (node.ospf) {
+      const area = node.ospf.area
+      options.push({
+        key: 'ospf',
+        label: `${node.ospf.enabled ? 'Desactivar' : 'Activar'} OSPF en ${node.name}`,
+        hint: node.ospf.enabled ? `Activo · área ${area}` : `Inactivo · área ${area}`,
+        sheet: {
+          kind: 'confirm',
+          title: `${node.ospf.enabled ? 'Desactivar' : 'Activar'} OSPF`,
+          message: `OSPF quedará ${node.ospf.enabled ? 'desactivado' : `activado en el área ${area}`} en ${node.name}.`,
+          danger: node.ospf.enabled,
+          make: () => ({ type: 'setOspf', nodeId: node.id, enabled: !node.ospf?.enabled, area }),
+        },
+      })
+    }
+    if (node.nat) {
+      options.push({
+        key: 'nat',
+        label: `${node.nat.enabled ? 'Desactivar' : 'Activar'} NAT/PAT en ${node.name}`,
+        hint: node.nat.enabled
+          ? `Activo · interior ${node.nat.insideInterface} → exterior ${node.nat.outsideInterface}`
+          : `Inactivo · interior ${node.nat.insideInterface} → exterior ${node.nat.outsideInterface}`,
+        sheet: {
+          kind: 'confirm',
+          title: `${node.nat.enabled ? 'Desactivar' : 'Activar'} NAT/PAT`,
+          message: `NAT/PAT quedará ${node.nat.enabled ? 'desactivado' : 'activado'} en ${node.name}.`,
+          danger: node.nat.enabled,
+          make: () => ({ type: 'setNat', nodeId: node.id, enabled: !node.nat?.enabled }),
         },
       })
     }

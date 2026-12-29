@@ -26,6 +26,14 @@ export function lessonForRepair(repair: Repair): string {
       return 'Un router solo reenvía a redes que conoce: la ruta estática indica red de destino, máscara y un siguiente salto alcanzable.'
     case 'removeStaticRoute':
       return 'Si una ruta estática ya no sirve o apunta al siguiente salto equivocado, el tráfico hacia esa red se pierde.'
+    case 'setOspf':
+      return 'OSPF es un protocolo de enrutamiento dinámico: routers vecinos del mismo área intercambian sus redes y se anuncian rutas automáticamente.'
+    case 'setNat':
+      return 'NAT traduce direcciones privadas a una dirección pública al salir, y deshace la traducción cuando vuelve la respuesta.'
+    case 'setAcl':
+      return 'Una ACL filtra el tráfico por interfaz y en un sentido. Las reglas se leen en orden y la primera que coincide decide.'
+    case 'setHsrp':
+      return 'HSRP da a dos routers una IP virtual común como puerta de enlace. El router activo responde por ella y el de respaldo toma el relevo.'
   }
 }
 
@@ -66,6 +74,26 @@ const THEORY: { match: RegExp; title: string; text: string }[] = [
     text: 'El DNS traduce nombres a direcciones IP. El cliente debe tener configurado un servidor DNS accesible que contenga el registro del nombre.',
   },
   {
+    match: /ospf|vecinos|áreas|enrutamiento dinámico/i,
+    title: 'OSPF',
+    text: 'OSPF es un protocolo de enrutamiento dinámico. Dos routers que comparten una subred y están en la misma área se hacen vecinos e intercambian las redes que conocen sin escribir rutas estáticas.',
+  },
+  {
+    match: /nat|pat|traducción de direcciones/i,
+    title: 'NAT y PAT',
+    text: 'NAT traduce las direcciones privadas a una dirección pública cuando el tráfico sale a Internet. La traducción se guarda para devolver las respuestas al equipo interno correcto.',
+  },
+  {
+    match: /acl|filtrado|seguridad/i,
+    title: 'ACL',
+    text: 'Una ACL es una lista ordenada de reglas permit o deny aplicada a una interfaz y a un sentido del tráfico. La primera regla que coincide decide y, si nada coincide, se deniega.',
+  },
+  {
+    match: /hsrp|alta disponibilidad|redundancia|ip virtual/i,
+    title: 'HSRP',
+    text: 'HSRP da a varios routers una IP virtual común que usan los equipos como puerta de enlace. El router activo (mayor prioridad) responde por ella y el de respaldo la asume si el activo falla.',
+  },
+  {
     match: /enrutamiento|rutas|siguiente salto|tabla de rutas/i,
     title: 'Rutas estáticas',
     text: 'Un router solo conoce de forma automática las redes conectadas a sus interfaces. Para llegar a una red remota necesita una ruta con red, máscara y siguiente salto alcanzable.',
@@ -89,6 +117,22 @@ export function theoryCards(topics: string[] | undefined): TheoryCard[] {
 }
 
 const STARTER_TIPS: { match: RegExp; text: string }[] = [
+  {
+    match: /ospf|vecinos|enrutamiento dinámico/i,
+    text: 'Mira la tabla de rutas y los vecinos OSPF de cada router: un vecino que no llega a FULL explica que falten rutas aprendidas.',
+  },
+  {
+    match: /nat|pat|traducción de direcciones/i,
+    text: 'Sigue el recorrido del paquete y fíjate en la dirección de origen con la que sale el router hacia la red pública.',
+  },
+  {
+    match: /acl|filtrado|seguridad/i,
+    text: 'Si un equipo funciona dentro de su red pero no a través del router, revisa las ACL aplicadas a la interfaz por la que entra el tráfico.',
+  },
+  {
+    match: /hsrp|alta disponibilidad|redundancia|ip virtual/i,
+    text: 'Comprueba la IP virtual HSRP de cada router y cuál de ellos está activo para responder por la puerta de enlace.',
+  },
   {
     match: /trunk|802\.1q|router-on-a-stick/i,
     text: 'Compara lo que funciona (una VLAN) con lo que no (otra VLAN) y revisa la configuración del enlace que las une.',

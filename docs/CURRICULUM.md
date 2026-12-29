@@ -8,18 +8,18 @@ Los apuntes de referencia son [ApuntesRedes](https://sergarb1.github.io/ApuntesR
 | Unidad | URL | Uso en Packet Rescue |
 | --- | --- | --- |
 | 01 · Introducción a las redes | https://sergarb1.github.io/ApuntesRedes/01-introduccion | Método de diagnóstico en todas las misiones |
-| 02 · Medios y cableado | https://sergarb1.github.io/ApuntesRedes/02-medios-y-cableado | Sin simulación de cableado (pendiente) |
+| 02 · Medios y cableado | https://sergarb1.github.io/ApuntesRedes/02-medios-y-cableado | Pendiente (motor sin fallos físicos de cableado) |
 | 03 · Capa de enlace y trama Ethernet | https://sergarb1.github.io/ApuntesRedes/03-capa-de-enlace | ARP y tramas en el motor; sin ticket propio |
 | 04 · Direccionamiento IP y subnetting | https://sergarb1.github.io/ApuntesRedes/04-direccionamiento-ip | Tickets 101, 102, 104, 105, 107 y 115 |
 | 05 · Switching y redes VLAN | https://sergarb1.github.io/ApuntesRedes/05-switching | Tickets 100, 103, 106 y 108 |
 | 06 · Trunking y enrutamiento inter-VLAN | https://sergarb1.github.io/ApuntesRedes/06-trunking-inter-vlan | Tickets 110, 112 y 113 |
 | 07 · Servicios de red: DHCP, DNS y NTP | https://sergarb1.github.io/ApuntesRedes/07-servicios-red | DNS en tickets 104 y 114; DHCP/NTP pendientes |
 | 08 · Enrutamiento estático | https://sergarb1.github.io/ApuntesRedes/08-enrutamiento-estatico | Tickets 109 y 111 |
-| 09 · Enrutamiento dinámico con OSPF | https://sergarb1.github.io/ApuntesRedes/09-ospf | Pendiente (motor sin OSPF) |
-| 10 · NAT y PAT | https://sergarb1.github.io/ApuntesRedes/10-nat-pat | Pendiente (motor sin NAT) |
-| 11 · ACL y seguridad básica | https://sergarb1.github.io/ApuntesRedes/11-acl-seguridad | Pendiente (motor sin ACL) |
+| 09 · Enrutamiento dinámico con OSPF | https://sergarb1.github.io/ApuntesRedes/09-ospf | Ticket 116 (OSPF entre dos routers) |
+| 10 · NAT y PAT | https://sergarb1.github.io/ApuntesRedes/10-nat-pat | Ticket 117 (NAT/PAT de salida) |
+| 11 · ACL y seguridad básica | https://sergarb1.github.io/ApuntesRedes/11-acl-seguridad | Ticket 118 (ACL entrante) |
 | 12 · Redes inalámbricas | https://sergarb1.github.io/ApuntesRedes/12-redes-inalambricas | Pendiente (motor sin Wi-Fi) |
-| 13 · Alta disponibilidad y redundancia | https://sergarb1.github.io/ApuntesRedes/13-alta-disponibilidad | Pendiente (motor sin STP/HSRP) |
+| 13 · Alta disponibilidad y redundancia | https://sergarb1.github.io/ApuntesRedes/13-alta-disponibilidad | Ticket 119 (HSRP); STP/EtherChannel pendientes |
 
 ## Catálogo desacoplado
 

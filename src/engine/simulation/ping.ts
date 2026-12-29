@@ -168,8 +168,9 @@ export function ping(state: NetworkState, sourceNodeId: string, target: string):
     return finish(ctx, false, failure)
   }
 
-  // Vuelta: la respuesta sale del equipo destino hacia la IP del origen
-  const reply = tracePacket(ctx, forward.targetUnit, sourceUnit.ip, 'icmp-reply')
+  // Vuelta: la respuesta sale del equipo destino hacia la IP de origen que vio (con NAT puede ser otra)
+  const replyTargetIp = forward.effectiveSourceIp ?? sourceUnit.ip
+  const reply = tracePacket(ctx, forward.targetUnit, replyTargetIp, 'icmp-reply')
   if (!reply.delivered) {
     const cause = reply.failure
     const failure: FailureInfo = {

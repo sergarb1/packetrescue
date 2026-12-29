@@ -74,6 +74,19 @@ export interface Subinterface {
   prefix: number
 }
 
+export type AclRule = {
+  action: 'permit' | 'deny'
+  protocol: 'ip' | 'icmp'
+  source: string
+  destination: string
+}
+
+export interface HsrpConfig {
+  enabled: boolean
+  virtualIp: string
+  priority: number
+}
+
 export interface RouterInterface {
   id: string
   name: string
@@ -81,6 +94,19 @@ export interface RouterInterface {
   ip: string | null
   prefix: number | null
   subinterfaces: Subinterface[]
+  aclIn?: AclRule[]
+  hsrp?: HsrpConfig
+}
+
+export interface OspfConfig {
+  enabled: boolean
+  area: number
+}
+
+export interface NatConfig {
+  enabled: boolean
+  insideInterface: string
+  outsideInterface: string
 }
 
 export interface StaticRoute {
@@ -98,6 +124,8 @@ export interface RouterNode {
   y: number
   interfaces: RouterInterface[]
   staticRoutes: StaticRoute[]
+  ospf?: OspfConfig
+  nat?: NatConfig
 }
 
 export type MissionNode = PcNode | ServerNode | SwitchNode | RouterNode
@@ -120,6 +148,10 @@ export type Repair =
   | { type: 'setTrunkAllowed'; nodeId: string; interfaceId: string; allowedVlans: number[] }
   | { type: 'addStaticRoute'; nodeId: string; network: string; prefix: number; nextHop: string }
   | { type: 'removeStaticRoute'; nodeId: string; routeId: string }
+  | { type: 'setOspf'; nodeId: string; enabled: boolean; area: number }
+  | { type: 'setNat'; nodeId: string; enabled: boolean }
+  | { type: 'setAcl'; nodeId: string; interfaceId: string; rules: AclRule[] }
+  | { type: 'setHsrp'; nodeId: string; interfaceId: string; virtualIp: string }
 
 export type WinCondition =
   | { type: 'all'; conditions: WinCondition[] }

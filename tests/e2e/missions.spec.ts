@@ -92,7 +92,7 @@ test('ticket 103: VLAN equivocada se resuelve asignando Fa0/3 a la VLAN 20', asy
 test('selector de misiones y capturas de verificación visual', async ({ page }) => {
   await seedProgress(page, { completed: { '100': done(60), '101': done(120), '102': done(130) } })
   await page.goto('./')
-  await expect(page.getByText('3/16 misiones')).toBeVisible()
+  await expect(page.getByText('3/20 misiones')).toBeVisible()
   await page.screenshot({ path: 'test-results/verificacion-inicio.png', fullPage: false })
 
   await page.getByRole('button', { name: 'Elegir misión' }).click()
@@ -182,6 +182,29 @@ test('inicio: la instalación es opcional y las misiones se eligen con un toque'
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   expect(overflow).toBeLessThanOrEqual(1)
+})
+
+test('ticket 116: OSPF desactivado se resuelve activándolo en R-DATACENTER', async ({ page }) => {
+  await page.goto('./')
+  await page.getByRole('button', { name: /Ir al ticket 116: OSPF desactivado en un router/ }).click()
+  await expect(page.getByRole('heading', { name: 'Ticket #116' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'R-DATACENTER, Router', exact: true }).click()
+  await page.getByRole('tab', { name: 'Diagnóstico' }).click()
+  await page.getByRole('button', { name: 'Ver OSPF' }).click()
+  await expect(page.getByLabel('Salida de consola del dispositivo seleccionado')).toContainText('OSPF: desactivado')
+
+  await page.getByRole('tab', { name: 'Reparar' }).click()
+  await page.getByRole('button', { name: /Activar OSPF en R-DATACENTER/ }).click()
+  const sheet = page.getByRole('dialog')
+  await sheet.getByRole('button', { name: 'Aplicar cambio' }).click()
+  await expect(page.getByText('Mov. 1')).toBeVisible()
+  await expect(page.getByText('OSPF activado en R-DATACENTER (área 0).')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Verificar y cerrar ticket' }).click()
+  await expect(page.getByRole('heading', { name: '¡Ticket resuelto!' })).toBeVisible()
+  await expect(page.getByText('Ticket #116 · OSPF desactivado en un router')).toBeVisible()
+  await page.screenshot({ path: 'test-results/verificacion-116-resultados.png', fullPage: false })
 })
 
 test('tema claro y oscuro: se cambia desde Inicio y se recuerda', async ({ page }) => {

@@ -303,7 +303,7 @@ export const useGameStore = defineStore('game', {
       this.session.moves += 1
       const record: RepairRecord = {
         repair,
-        description: describeRepair({ nodes: previousNodes, links: previousLinks, runtime: { arp: {}, macTables: {} } }, repair),
+        description: describeRepair({ nodes: previousNodes, links: previousLinks, runtime: { arp: {}, macTables: {}, nat: {} } }, repair),
         message: outcome.message,
       }
       this.session.repairs.push(record)

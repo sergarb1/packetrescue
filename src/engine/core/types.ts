@@ -57,6 +57,8 @@ export interface RuntimeState {
   arp: Record<string, Record<string, string>>
   /** Clave: switchId → `${vlan}|${mac}` → portId */
   macTables: Record<string, Record<string, string>>
+  /** Tabla NAT: `${routerId}|${ipRemota}` → `${ipInterna}|${ipExterna}` */
+  nat: Record<string, string>
 }
 
 export interface NetworkState {

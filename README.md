@@ -6,14 +6,16 @@ configuración y cierra el ticket cuando la red funciona de verdad.
 
 **Estado actual: versión 0.4 jugable.** Incluye el motor de simulación de red, la interfaz
 mobile-first con tema oscuro y tema luminoso (estética y sistema de temas inspirados en SQLab),
-la PWA instalable y offline, **16 tickets** de la campaña 1: **100 (interfaz desactivada)**,
+la PWA instalable y offline, **20 tickets** de la campaña 1: **100 (interfaz desactivada)**,
 **101 (gateway incorrecto)**, **102 (máscara incorrecta)**, **103 (VLAN equivocada)**,
 **104 (servidor DNS incorrecto)**, **105 (dirección IP duplicada)**, **106 (puerto del switch
 desactivado)**, **107 (dirección de red en el PC)**, **108 (el servidor no responde)**,
 **109 (ruta estática ausente)**, **110 (trunk sin VLAN permitida)**, **111 (ruta por defecto
 ausente)**, **112 (enlace al router en modo acceso)**, **113 (subinterfaz del router
-desactivada)**, **114 (DNS que no conoce el nombre)** y **115 (IP de otra subred)**. Todas las
-misiones están disponibles desde el inicio. El resto de campañas y
+desactivada)**, **114 (DNS que no conoce el nombre)**, **115 (IP de otra subred)**, **116 (OSPF desactivado en
+un router)**, **117 (sin NAT hacia Internet)**, **118 (ACL bloquea a invitados)** y **119 (HSRP
+con IP virtual equivocada)**. Todas las misiones están disponibles desde el inicio. El resto de
+campañas y
 herramientas docentes están planificadas en las fases 4 a 9 (ver
 [Limitaciones conocidas](#limitaciones-conocidas)). El estado para retomar el trabajo está en
 [docs/HANDOFF.md](docs/HANDOFF.md).
@@ -24,6 +26,8 @@ herramientas docentes están planificadas en las fases 4 a 9 (ver
 - Direccionamiento IPv4 real (CIDR, red/difusión, `/31`, `/32`, VLSM, solapamientos, gateway).
 - Ethernet educativo: puertos, VLAN de acceso, trunks 802.1Q, aprendizaje MAC, inundación,
   caché ARP, router-on-a-stick, rutas estáticas, ruta por defecto, prefijo más largo, TTL y bucles.
+- OSPF educativo entre routers vecinos de la misma área, NAT/PAT de salida con traducción de
+  vuelta, ACL entrantes (permit/deny) y HSRP con IP virtual y prioridad.
 - ICMP (ping de ida y vuelta), DNS educativo (registros A, servidor detenido, NXDOMAIN).
 - Diagnósticos de solo lectura con salida tipo CLI (`ip a`, `ip route`, `arp -a`, `show vlan brief`,
   `show interfaces status`, `show mac address-table`, `show ip interface brief`, `show ip route`, `show arp`).
@@ -152,9 +156,11 @@ dejan vacíos a propósito hasta incorporar el currículo oficial. Ver [docs/CUR
 
 ## Limitaciones conocidas
 
-- Solo está implementada la campaña 1 con los tickets 100–115. Las campañas 2–6 y el resto de
-  misiones (201–606) están planificadas. Del temario de ApuntesRedes quedan pendientes cableado,
-  OSPF, NAT/PAT, ACL, redes inalámbricas y alta disponibilidad, porque el motor aún no los simula.
+- Solo está implementada la campaña 1 con los tickets 100–119. Las campañas 2–6 y el resto de
+  misiones (201–606) están planificadas. Del temario de ApuntesRedes quedan pendientes el cableado
+  físico, las redes inalámbricas y STP/EtherChannel, porque el motor aún no los simula. OSPF se
+  modela entre routers vecinos directos del mismo área; NAT/PAT y ACL usan un modelo educativo
+  simplificado.
 - No implementados todavía: modo entrenamiento libre, modo examen, modo profesor/editor de
   misiones, constructor de evaluaciones, generador de variantes, estadísticas por resultado de
   aprendizaje, logros, DHCP, servicios web simulados, IPv6, Wi-Fi, STP.

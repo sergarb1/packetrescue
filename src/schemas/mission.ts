@@ -90,6 +90,13 @@ export const subinterfaceSchema = z.object({
   prefix: prefixNumber,
 })
 
+export const aclRuleSchema = z.object({
+  action: z.enum(['permit', 'deny']),
+  protocol: z.enum(['ip', 'icmp']),
+  source: z.string().min(1),
+  destination: z.string().min(1),
+})
+
 export const routerInterfaceSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
@@ -97,6 +104,14 @@ export const routerInterfaceSchema = z.object({
   ip: ipv4String.nullable(),
   prefix: prefixNumber.nullable(),
   subinterfaces: z.array(subinterfaceSchema),
+  aclIn: z.array(aclRuleSchema).optional(),
+  hsrp: z
+    .object({
+      enabled: z.boolean(),
+      virtualIp: ipv4String,
+      priority: z.number().int().min(0).max(255),
+    })
+    .optional(),
 })
 
 export const staticRouteSchema = z.object({
@@ -114,6 +129,19 @@ export const routerSchema = z.object({
   y: z.number(),
   interfaces: z.array(routerInterfaceSchema).min(1),
   staticRoutes: z.array(staticRouteSchema),
+  ospf: z
+    .object({
+      enabled: z.boolean(),
+      area: z.number().int().min(0).max(4294967295),
+    })
+    .optional(),
+  nat: z
+    .object({
+      enabled: z.boolean(),
+      insideInterface: z.string().min(1),
+      outsideInterface: z.string().min(1),
+    })
+    .optional(),
 })
 
 export const nodeSchema = z.discriminatedUnion('kind', [pcSchema, serverSchema, switchSchema, routerSchema])
@@ -155,6 +183,25 @@ export const repairSchema = z.discriminatedUnion('type', [
     nextHop: ipv4String,
   }),
   z.object({ type: z.literal('removeStaticRoute'), nodeId: z.string(), routeId: z.string() }),
+  z.object({
+    type: z.literal('setOspf'),
+    nodeId: z.string(),
+    enabled: z.boolean(),
+    area: z.number().int().min(0).max(4294967295),
+  }),
+  z.object({ type: z.literal('setNat'), nodeId: z.string(), enabled: z.boolean() }),
+  z.object({
+    type: z.literal('setAcl'),
+    nodeId: z.string(),
+    interfaceId: z.string(),
+    rules: z.array(aclRuleSchema),
+  }),
+  z.object({
+    type: z.literal('setHsrp'),
+    nodeId: z.string(),
+    interfaceId: z.string(),
+    virtualIp: ipv4String,
+  }),
 ])
 
 /* -------------------------------------------------------------------------- */

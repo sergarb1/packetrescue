@@ -2,7 +2,7 @@ import { isHostNode, isRouterNode, isSwitchNode, type MissionNode } from '../../
 import { parse as parseIp } from '../addressing/ipv4-extra'
 import { getNode, hostUnit, routerUnits, unitKey } from '../core/state'
 import type { NetworkState, SimulationResult } from '../core/types'
-import { listRoutes } from '../routing/routing'
+import { listRoutes, ospfNeighbors } from '../routing/routing'
 import type { RouterNode, SwitchNode } from '../../schemas/mission-types'
 
 export interface DiagnosticOption {
@@ -35,6 +35,8 @@ export function getDiagnosticOptions(node: MissionNode): DiagnosticOption[] {
       { id: 'ipconfig', label: 'Ver interfaces' },
       { id: 'routes', label: 'Ver tabla de rutas' },
       { id: 'arp', label: 'Ver tabla ARP' },
+      { id: 'ospf', label: 'Ver OSPF' },
+      { id: 'acl', label: 'Ver ACL' },
     ]
   }
   return []
@@ -181,6 +183,13 @@ function routerInterfaces(node: MissionNode): DiagnosticOutput {
       const ipText = iface.ip !== null && iface.prefix !== null ? `${iface.ip}/${iface.prefix}` : 'unassigned'
       lines.push(`${pad(iface.name, 12)}${pad(ipText, 20)}${iface.adminUp ? 'up' : 'administratively down'}`)
     }
+    if (iface.hsrp) {
+      lines.push(
+        iface.hsrp.enabled
+          ? `  HSRP ${iface.name}: IP virtual ${iface.hsrp.virtualIp} (prioridad ${iface.hsrp.priority})`
+          : `  HSRP ${iface.name}: desactivado`,
+      )
+    }
   }
   return { command: '$ show ip interface brief', text: lines.join('\n') }
 }
@@ -195,6 +204,8 @@ function routerRoutes(state: NetworkState, node: MissionNode): DiagnosticOutput 
     for (const route of routes) {
       if (route.kind === 'connected') {
         lines.push(`C   ${pad(`${route.network}/${route.prefix}`, 20)}is directly connected, ${route.egressName}`)
+      } else if (route.kind === 'ospf') {
+        lines.push(`O   ${pad(`${route.network}/${route.prefix}`, 20)}[110/2] via ${route.nextHop}`)
       } else if (route.kind === 'default') {
         lines.push(`S*  ${pad('0.0.0.0/0', 20)}${route.reachable ? '' : '[no alcanzable] '}via ${route.nextHop}`)
       } else {
@@ -203,6 +214,41 @@ function routerRoutes(state: NetworkState, node: MissionNode): DiagnosticOutput 
     }
   }
   return { command: '$ show ip route', text: lines.join('\n') }
+}
+
+function routerOspf(state: NetworkState, router: RouterNode): DiagnosticOutput {
+  const lines = ['$ show ip ospf neighbor', '']
+  if (!router.ospf) {
+    lines.push('OSPF no configurado.')
+    return { command: '$ show ip ospf neighbor', text: lines.join('\n') }
+  }
+  lines.push(`OSPF: ${router.ospf.enabled ? 'activado' : 'desactivado'} · área ${router.ospf.area}`)
+  const neighbors = ospfNeighbors(state, router)
+  if (neighbors.length === 0) {
+    lines.push('(sin vecinos en subredes compartidas)')
+  } else {
+    lines.push(`${pad('Neighbor', 16)}${pad('IP', 18)}${pad('Area', 8)}State`)
+    for (const n of neighbors) {
+      lines.push(`${pad(n.name, 16)}${pad(n.ip, 18)}${pad(String(n.area), 8)}${n.state}`)
+    }
+  }
+  return { command: '$ show ip ospf neighbor', text: lines.join('\n') }
+}
+
+function routerAcl(router: RouterNode): DiagnosticOutput {
+  const lines = ['$ show access-lists', '']
+  let count = 0
+  for (const iface of router.interfaces) {
+    const rules = iface.aclIn ?? []
+    if (rules.length === 0) continue
+    count += rules.length
+    lines.push(`${iface.name} inbound:`)
+    rules.forEach((rule, index) => {
+      lines.push(`  ${10 + index * 10} ${rule.action} ${rule.protocol} ${rule.source} ${rule.destination}`)
+    })
+  }
+  if (count === 0) lines.push('Sin ACL configuradas.')
+  return { command: '$ show access-lists', text: lines.join('\n') }
 }
 
 function routerArp(state: NetworkState, node: MissionNode): DiagnosticOutput {
@@ -239,6 +285,8 @@ export function runDiagnostic(state: NetworkState, nodeId: string, diagnosticId:
     if (diagnosticId === 'ipconfig') return routerInterfaces(node)
     if (diagnosticId === 'routes') return routerRoutes(state, node)
     if (diagnosticId === 'arp') return routerArp(state, node)
+    if (diagnosticId === 'ospf') return routerOspf(state, node)
+    if (diagnosticId === 'acl') return routerAcl(node)
   }
   return { command: '', text: `Diagnóstico no disponible: ${diagnosticId}` }
 }

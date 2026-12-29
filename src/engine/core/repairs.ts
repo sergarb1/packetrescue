@@ -166,6 +166,52 @@ function applyInner(
       const [removed] = node.staticRoutes.splice(idx, 1)
       return { ok: true, message: `Ruta ${removed.network}/${removed.prefix} eliminada de ${node.name}.` }
     }
+
+    case 'setOspf': {
+      if (node.kind !== 'router') return { ok: false, message: 'Solo un router puede usar OSPF.' }
+      if (!node.ospf) return { ok: false, message: `${node.name} no tiene OSPF configurado.` }
+      node.ospf.enabled = repair.enabled
+      node.ospf.area = repair.area
+      return {
+        ok: true,
+        message: `OSPF ${repair.enabled ? 'activado' : 'desactivado'} en ${node.name} (área ${repair.area}).`,
+      }
+    }
+
+    case 'setNat': {
+      if (node.kind !== 'router') return { ok: false, message: 'Solo un router puede hacer NAT.' }
+      if (!node.nat) return { ok: false, message: `${node.name} no tiene NAT configurado.` }
+      node.nat.enabled = repair.enabled
+      return {
+        ok: true,
+        message: `NAT/PAT ${repair.enabled ? 'activado' : 'desactivado'} en ${node.name}.`,
+      }
+    }
+
+    case 'setAcl': {
+      if (node.kind !== 'router') return { ok: false, message: 'Solo un router puede tener ACL.' }
+      const iface = node.interfaces.find((i) => i.id === repair.interfaceId)
+      if (!iface) return { ok: false, message: `No existe la interfaz ${repair.interfaceId} en ${node.name}.` }
+      if (repair.rules.length === 0) {
+        delete iface.aclIn
+        return { ok: true, message: `ACL entrante eliminada de ${iface.name} en ${node.name}.` }
+      }
+      iface.aclIn = repair.rules.map((r) => ({ ...r }))
+      return { ok: true, message: `ACL entrante actualizada en ${iface.name} de ${node.name}.` }
+    }
+
+    case 'setHsrp': {
+      if (node.kind !== 'router') return { ok: false, message: 'Solo un router puede usar HSRP.' }
+      const iface = node.interfaces.find((i) => i.id === repair.interfaceId)
+      if (!iface) return { ok: false, message: `No existe la interfaz ${repair.interfaceId} en ${node.name}.` }
+      if (!iface.hsrp) return { ok: false, message: `${node.name} no tiene HSRP configurado en ${iface.name}.` }
+      iface.hsrp.virtualIp = repair.virtualIp
+      iface.hsrp.enabled = true
+      return {
+        ok: true,
+        message: `IP virtual HSRP de ${node.name} ${iface.name} cambiada a ${repair.virtualIp}.`,
+      }
+    }
   }
   void state
   return { ok: false, message: 'Reparación no soportada.' }
@@ -205,6 +251,14 @@ export function describeRepair(state: NetworkState, repair: Repair): string {
       return `${node.name}: ruta estática ${repair.network}/${repair.prefix} vía ${repair.nextHop}`
     case 'removeStaticRoute':
       return `${node.name}: eliminar ruta ${repair.routeId}`
+    case 'setOspf':
+      return `${node.name}: OSPF ${repair.enabled ? 'activado' : 'desactivado'} (área ${repair.area})`
+    case 'setNat':
+      return `${node.name}: NAT/PAT ${repair.enabled ? 'activado' : 'desactivado'}`
+    case 'setAcl':
+      return `${node.name}: ACL entrante de ${repair.interfaceId} ${repair.rules.length === 0 ? 'eliminada' : 'actualizada'}`
+    case 'setHsrp':
+      return `${node.name}: HSRP ${repair.interfaceId} → IP virtual ${repair.virtualIp}`
   }
 }
 

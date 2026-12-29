@@ -141,6 +141,50 @@
       "relatedMissionIds": ["109", "111"],
       "learningOutcomes": [],
       "evaluationCriteria": []
+    },
+    {
+      "id": "ospf-routing",
+      "title": "Enrutamiento dinámico con OSPF",
+      "module": "Redes locales (borrador)",
+      "unitIds": ["09"],
+      "topics": ["OSPF", "Vecinos", "Áreas"],
+      "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/09-ospf",
+      "relatedMissionIds": ["116"],
+      "learningOutcomes": [],
+      "evaluationCriteria": []
+    },
+    {
+      "id": "nat-pat",
+      "title": "NAT y PAT",
+      "module": "Redes locales (borrador)",
+      "unitIds": ["10"],
+      "topics": ["NAT", "PAT", "Traducción de direcciones"],
+      "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/10-nat-pat",
+      "relatedMissionIds": ["117"],
+      "learningOutcomes": [],
+      "evaluationCriteria": []
+    },
+    {
+      "id": "acl-security",
+      "title": "ACL y filtrado de tráfico",
+      "module": "Redes locales (borrador)",
+      "unitIds": ["11"],
+      "topics": ["ACL", "Filtrado", "Seguridad básica"],
+      "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/11-acl-seguridad",
+      "relatedMissionIds": ["118"],
+      "learningOutcomes": [],
+      "evaluationCriteria": []
+    },
+    {
+      "id": "high-availability",
+      "title": "Alta disponibilidad con HSRP",
+      "module": "Redes locales (borrador)",
+      "unitIds": ["13"],
+      "topics": ["HSRP", "IP virtual", "Redundancia"],
+      "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/13-alta-disponibilidad",
+      "relatedMissionIds": ["119"],
+      "learningOutcomes": [],
+      "evaluationCriteria": []
     }
   ]
 }

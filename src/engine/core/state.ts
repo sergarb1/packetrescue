@@ -3,7 +3,7 @@ import { isHostNode, isRouterNode, isSwitchNode } from '../../schemas/mission-ty
 import type { NetworkState, RuntimeState } from './types'
 
 export function emptyRuntime(): RuntimeState {
-  return { arp: {}, macTables: {} }
+  return { arp: {}, macTables: {}, nat: {} }
 }
 
 /**

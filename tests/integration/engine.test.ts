@@ -364,6 +364,137 @@ describe('Integración: rutas estáticas, retorno y bucles', () => {
   })
 })
 
+describe('Integración: OSPF, NAT, ACL y HSRP', () => {
+  function ospfScenario() {
+    return stateOf(
+      [
+        pcNode('pc1', '192.168.10.10', 24, '192.168.10.1'),
+        routerNode('r1', [
+          { id: 'G0/0', ip: '192.168.10.1', prefix: 24 },
+          { id: 'G0/1', ip: '10.0.0.1', prefix: 30 },
+        ]),
+        routerNode('r2', [
+          { id: 'G0/0', ip: '10.0.0.2', prefix: 30 },
+          { id: 'G0/1', ip: '192.168.20.1', prefix: 24 },
+        ]),
+        serverNode('srv1', '192.168.20.10', 24, '192.168.20.1'),
+      ],
+      [ln('l1', 'pc1', 'eth0', 'r1', 'G0/0'), ln('l2', 'r1', 'G0/1', 'r2', 'G0/0'), ln('l3', 'r2', 'G0/1', 'srv1', 'eth0')],
+    )
+  }
+
+  it('OSPF: los routers del mismo área aprenden las redes del otro', () => {
+    const state = ospfScenario()
+    const r1 = state.nodes[1]
+    const r2 = state.nodes[2]
+    if (r1.kind !== 'router' || r2.kind !== 'router') throw new Error('fixture')
+    r1.ospf = { enabled: true, area: 0 }
+    r2.ospf = { enabled: false, area: 0 }
+    const before = ping(state, 'pc1', '192.168.20.10')
+    expect(before.success).toBe(false)
+    expect(before.failure?.reasonCode).toBe('noRoute')
+
+    // Áreas distintas: hay enlace pero no forman vecindad
+    r2.ospf = { enabled: true, area: 1 }
+    expect(ping(state, 'pc1', '192.168.20.10').success).toBe(false)
+
+    const fixed = applyRepair(state, { type: 'setOspf', nodeId: 'r2', enabled: true, area: 0 })
+    expect(fixed.ok).toBe(true)
+    const after = ping(state, 'pc1', '192.168.20.10')
+    expect(after.success).toBe(true)
+    expect(after.events.some((e) => e.message.includes('ruta OSPF'))).toBe(true)
+  })
+
+  function natScenario() {
+    return stateOf(
+      [
+        pcNode('pc1', '192.168.10.10', 24, '192.168.10.1'),
+        routerNode(
+          'r1',
+          [
+            { id: 'G0/0', ip: '192.168.10.1', prefix: 24 },
+            { id: 'G0/1', ip: '203.0.113.1', prefix: 30 },
+          ],
+          [{ id: 's1', network: '0.0.0.0', prefix: 0, nextHop: '203.0.113.2' }],
+        ),
+        routerNode('r2', [
+          { id: 'G0/0', ip: '203.0.113.2', prefix: 30 },
+          { id: 'G0/1', ip: '198.51.100.1', prefix: 24 },
+        ]),
+        serverNode('srv1', '198.51.100.10', 24, '198.51.100.1'),
+      ],
+      [ln('l1', 'pc1', 'eth0', 'r1', 'G0/0'), ln('l2', 'r1', 'G0/1', 'r2', 'G0/0'), ln('l3', 'r2', 'G0/1', 'srv1', 'eth0')],
+    )
+  }
+
+  it('NAT/PAT: traduce el origen al salir y deshace la traducción al volver', () => {
+    const state = natScenario()
+    const r1 = state.nodes[1]
+    if (r1.kind !== 'router') throw new Error('fixture')
+    r1.nat = { enabled: false, insideInterface: 'G0/0', outsideInterface: 'G0/1' }
+    const before = ping(state, 'pc1', '198.51.100.10')
+    expect(before.success).toBe(false)
+    expect(before.failure?.reasonCode).toBe('replyPathFailed')
+
+    applyRepair(state, { type: 'setNat', nodeId: 'r1', enabled: true })
+    const after = ping(state, 'pc1', '198.51.100.10')
+    expect(after.success).toBe(true)
+    expect(after.protocols).toContain('NAT')
+    expect(after.events.filter((e) => e.type === 'nat-translate').length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('ACL: una regla deny en la interfaz de entrada descarta el tráfico', () => {
+    const state = simpleRouterScenario()
+    const r1 = state.nodes[2]
+    if (r1.kind !== 'router') throw new Error('fixture')
+    r1.interfaces[0].aclIn = [{ action: 'deny', protocol: 'ip', source: '10.0.0.0/24', destination: '10.0.1.10/32' }]
+    const before = ping(state, 'pc1', '10.0.1.10')
+    expect(before.success).toBe(false)
+    expect(before.failure?.reasonCode).toBe('aclDenied')
+
+    const cleared = applyRepair(state, { type: 'setAcl', nodeId: 'r1', interfaceId: 'G0/0', rules: [] })
+    expect(cleared.ok).toBe(true)
+    expect(ping(state, 'pc1', '10.0.1.10').success).toBe(true)
+  })
+
+  it('HSRP: el router de respaldo responde por la IP virtual si coincide', () => {
+    const build = () =>
+      stateOf(
+        [
+          pcNode('pc1', '10.0.0.10', 24, '10.0.0.1'),
+          switchNode('sw1', [{ id: 'Fa0/1' }, { id: 'Fa0/2' }, { id: 'Fa0/3' }]),
+          routerNode('r1', [
+            { id: 'G0/0', ip: '10.0.0.2', prefix: 24, adminUp: false },
+            { id: 'G0/1', ip: '10.1.0.1', prefix: 24 },
+          ]),
+          routerNode('r2', [
+            { id: 'G0/0', ip: '10.0.0.3', prefix: 24 },
+            { id: 'G0/1', ip: '10.2.0.1', prefix: 24 },
+          ]),
+          serverNode('srv1', '10.2.0.10', 24, '10.2.0.1'),
+        ],
+        [
+          ln('l1', 'pc1', 'eth0', 'sw1', 'Fa0/1'),
+          ln('l2', 'sw1', 'Fa0/2', 'r1', 'G0/0'),
+          ln('l3', 'sw1', 'Fa0/3', 'r2', 'G0/0'),
+          ln('l4', 'r2', 'G0/1', 'srv1', 'eth0'),
+        ],
+      )
+    const state = build()
+    const r1 = state.nodes[2]
+    const r2 = state.nodes[3]
+    if (r1.kind !== 'router' || r2.kind !== 'router') throw new Error('fixture')
+    r1.interfaces[0].hsrp = { enabled: true, virtualIp: '10.0.0.1', priority: 110 }
+    r2.interfaces[0].hsrp = { enabled: true, virtualIp: '10.0.0.254', priority: 90 }
+    const before = ping(state, 'pc1', '10.2.0.10')
+    expect(before.success).toBe(false)
+    expect(before.failure?.reasonCode).toBe('arpNoReply')
+
+    applyRepair(state, { type: 'setHsrp', nodeId: 'r2', interfaceId: 'G0/0', virtualIp: '10.0.0.1' })
+    expect(ping(state, 'pc1', '10.2.0.10').success).toBe(true)
+  })
+})
+
 describe('Integración: DNS y servicios', () => {
   function dnsScenario(opts: { dnsIp?: string; dnsEnabled?: boolean; records?: { name: string; ip: string }[] } = {}) {
     return stateOf(
