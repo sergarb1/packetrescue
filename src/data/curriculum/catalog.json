@@ -3,10 +3,28 @@
   "source": {
     "name": "ApuntesRedes",
     "url": "https://sergarb1.github.io/ApuntesRedes/",
-    "inspectionDate": "2026-12-23",
+    "inspectionDate": "2026-12-29",
     "note": "URLs comprobadas directamente en el sitio. Los resultados de aprendizaje y criterios oficiales se dejan vacíos hasta incorporar el currículo del módulo."
   },
   "units": [
+    {
+      "id": "01",
+      "title": "Introducción a las redes",
+      "url": "https://sergarb1.github.io/ApuntesRedes/01-introduccion",
+      "topics": ["Vocabulario de red", "Método de diagnóstico", "Herramientas"]
+    },
+    {
+      "id": "02",
+      "title": "Medios y cableado",
+      "url": "https://sergarb1.github.io/ApuntesRedes/02-medios-y-cableado",
+      "topics": ["Medios guiados", "UTP", "Fibra", "Crimpado"]
+    },
+    {
+      "id": "03",
+      "title": "Capa de enlace y trama Ethernet",
+      "url": "https://sergarb1.github.io/ApuntesRedes/03-capa-de-enlace",
+      "topics": ["Modelo OSI", "Direcciones MAC", "Trama Ethernet", "Encapsulación"]
+    },
     {
       "id": "04",
       "title": "Direccionamiento IP y subnetting",
@@ -36,6 +54,36 @@
       "title": "Enrutamiento estático",
       "url": "https://sergarb1.github.io/ApuntesRedes/08-enrutamiento-estatico",
       "topics": ["Rutas estáticas", "Ruta por defecto", "Router"]
+    },
+    {
+      "id": "09",
+      "title": "Enrutamiento dinámico con OSPF",
+      "url": "https://sergarb1.github.io/ApuntesRedes/09-ospf",
+      "topics": ["OSPF", "Vecinos", "Áreas", "Coste"]
+    },
+    {
+      "id": "10",
+      "title": "NAT y PAT",
+      "url": "https://sergarb1.github.io/ApuntesRedes/10-nat-pat",
+      "topics": ["NAT estático", "NAT dinámico", "PAT", "Port forwarding"]
+    },
+    {
+      "id": "11",
+      "title": "ACL y seguridad básica de red",
+      "url": "https://sergarb1.github.io/ApuntesRedes/11-acl-seguridad",
+      "topics": ["ACL estándar", "ACL extendida", "Port Security"]
+    },
+    {
+      "id": "12",
+      "title": "Redes inalámbricas",
+      "url": "https://sergarb1.github.io/ApuntesRedes/12-redes-inalambricas",
+      "topics": ["802.11", "Canales", "Cobertura", "Seguridad WLAN"]
+    },
+    {
+      "id": "13",
+      "title": "Alta disponibilidad y redundancia",
+      "url": "https://sergarb1.github.io/ApuntesRedes/13-alta-disponibilidad",
+      "topics": ["STP", "EtherChannel", "Stacking", "HSRP"]
     }
   ],
   "competencies": [
@@ -46,7 +94,7 @@
       "unitIds": ["04"],
       "topics": ["Direcciones IPv4", "Máscaras", "Subredes", "Puerta de enlace"],
       "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/04-direccionamiento-ip",
-      "relatedMissionIds": ["101", "102", "104", "105"],
+      "relatedMissionIds": ["101", "102", "104", "105", "107", "115"],
       "learningOutcomes": [],
       "evaluationCriteria": []
     },
@@ -57,7 +105,18 @@
       "unitIds": ["05"],
       "topics": ["VLAN", "Puertos de acceso", "Dominios de difusión"],
       "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/05-switching",
-      "relatedMissionIds": ["100", "103", "106"],
+      "relatedMissionIds": ["100", "103", "106", "108"],
+      "learningOutcomes": [],
+      "evaluationCriteria": []
+    },
+    {
+      "id": "trunking-inter-vlan",
+      "title": "Trunking y router-on-a-stick",
+      "module": "Redes locales (borrador)",
+      "unitIds": ["06"],
+      "topics": ["802.1Q", "Trunk", "Subinterfaces", "Router-on-a-stick"],
+      "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/06-trunking-inter-vlan",
+      "relatedMissionIds": ["110", "112", "113"],
       "learningOutcomes": [],
       "evaluationCriteria": []
     },
@@ -68,7 +127,18 @@
       "unitIds": ["07"],
       "topics": ["Servidor DNS", "Registros A", "Resolución de nombres"],
       "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/07-servicios-red",
-      "relatedMissionIds": ["101", "102", "103", "104"],
+      "relatedMissionIds": ["101", "102", "103", "104", "114"],
+      "learningOutcomes": [],
+      "evaluationCriteria": []
+    },
+    {
+      "id": "static-routing",
+      "title": "Enrutamiento estático y ruta por defecto",
+      "module": "Redes locales (borrador)",
+      "unitIds": ["08"],
+      "topics": ["Rutas estáticas", "Ruta por defecto", "Tabla de rutas"],
+      "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/08-enrutamiento-estatico",
+      "relatedMissionIds": ["109", "111"],
       "learningOutcomes": [],
       "evaluationCriteria": []
     }

@@ -64,9 +64,11 @@ npm run build
 - Misiones actuales (campaña 1, orden de juego): **100** interfaz desactivada, **101** gateway
   incorrecto, **102** máscara incorrecta, **103** VLAN equivocada, **104** servidor DNS incorrecto,
   **105** IP duplicada, **106** puerto del switch desactivado, **107** dirección de red en el PC,
-  **108** el servidor no responde, **109** ruta estática ausente, **110** trunk sin VLAN permitida.
-- Desbloqueo (`store.isUnlocked`): la primera misión siempre está disponible; las completadas se
-  pueden repetir; las demás se desbloquean al completar la anterior. No rompas partidas guardadas.
+  **108** el servidor no responde, **109** ruta estática ausente, **110** trunk sin VLAN permitida,
+  **111** ruta por defecto ausente, **112** enlace al router en modo acceso, **113** subinterfaz del
+  router desactivada, **114** DNS que no conoce el nombre y **115** IP de otra subred.
+- Desbloqueo (`store.isUnlocked`): todas las misiones están disponibles desde el inicio. El chip
+  «Siguiente» sigue marcando la primera pendiente, pero no bloquea ninguna. No rompas partidas guardadas.
 - Los candidatos táctiles de reparación se generan en `src/engine/diagnostics/candidates.ts`; si
   una misión necesita opciones plausibles nuevas, amplía el generador de forma genérica.
 
@@ -86,7 +88,8 @@ npm run build
   (`github.com/sergarb1/sqlab`). Usa estas clases y tokens antes de inventar estilos nuevos y comprueba ambos temas.
 - Tokens de color: `bg`, `bg2`, `panel`, `panel2`, `line`, `line2`, `accent`, `accent2`, `ok`, `err`,
   `warn`, `srv`, `console`; fuentes `font-sans`, `font-display` y `font-mono`.
-- En móvil las pestañas Diagnóstico/Reparar/Ticket apilan icono sobre texto (fila en `sm:`), el
+- Las pestañas del juego van en este orden: Ticket (por defecto), Diagnóstico y Reparar. En móvil
+  apilan icono sobre texto (fila en `sm:`), el
   selector de ping y su botón se apilan a ancho completo, y la cabecera del juego cabe a 360 px.
   No añadas botones decorativos ni áreas táctiles menores de 44 px.
 - Vistas: `HomeView` (inicio, guía rápida, ajustes y cambio rápido de tema), `CampaignView`

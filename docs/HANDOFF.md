@@ -1,6 +1,6 @@
 # Handoff · Estado del proyecto
 
-Última actualización: 2026-12-24 · Versión 0.4.0
+Última actualización: 2026-12-29 · Versión 0.4.0
 
 ## Resumen
 
@@ -29,7 +29,7 @@ declarativos en JSON.
 - Diagnósticos CLI de solo lectura, condiciones de victoria declarativas, puntuación (estrellas/XP/rangos).
 - Validación completa de misiones con `validateMission`.
 
-### Misiones (`src/data/missions/campaign-01/`) — 11 tickets
+### Misiones (`src/data/missions/campaign-01/`) — 16 tickets
 
 | ID | Título | Fallo | Reparación de referencia |
 | --- | --- | --- | --- |
@@ -44,6 +44,11 @@ declarativos en JSON.
 | 108 | El servidor no responde | Interfaz eth0 del servidor en `adminUp: false` | `setAdmin` |
 | 109 | Ruta estática ausente | R-OFICINA sin ruta a 192.168.20.0/24 | `addStaticRoute` |
 | 110 | Trunk sin VLAN permitida | Trunk Fa0/24 solo permite VLAN 10 | `setTrunkAllowed` |
+| 111 | Ruta por defecto ausente | R-OFICINA sin ruta 0.0.0.0/0 hacia R-ISP | `addStaticRoute` |
+| 112 | Enlace al router en modo acceso | Fa0/24 en modo acceso en vez de trunk | `setPortMode` |
+| 113 | Subinterfaz del router desactivada | G0/0.20 en `adminUp: false` | `setAdmin` |
+| 114 | DNS que no conoce el nombre | El cliente pregunta a un DNS activo sin el registro | `setDns` |
+| 115 | IP de otra subred | IP 192.168.20.10/24 en la LAN 192.168.10.0/24 | `setIp` |
 
 Cada una tiene 3 pistas, debrief, solución de referencia, pings iniciales y reparaciones incorrectas
 probadas en `tests/missions/missions.test.ts`.
@@ -55,17 +60,20 @@ probadas en `tests/missions/missions.test.ts`.
   dispositivo, animación de paquetes, toasts y hojas táctiles.
 - Mobile-first (~360×800): objetivos táctiles ≥ 44 px, sin teclado obligatorio, sin desbordamiento.
 - **Inicio**: rango, estrellas, XP, racha, progreso, botones Continuar / Elegir misión / Guía rápida /
-  Ajustes / cambio rápido de tema (claro u oscuro).
+  Ajustes / cambio rápido de tema (claro u oscuro), tarjeta de instalación discreta y rejilla
+  «Elige misión» con los 16 tickets para entrar en un toque (estrellas, «Siguiente» o «Abrir»).
+  En el pie de Inicio, «ApuntesRedes» enlaza a https://sergarb1.github.io/ApuntesRedes/.
 - **Temas y estética**: oscuro (por defecto) y luminoso, con paleta y gradientes tomados de
   SQLab (`github.com/sergarb1/sqlab`): tinta `#070b14`, acento `#3ee9c4`, violeta `#8b9dff`, claro
   `#f2f5fb`. El tema se guarda en `settings.theme`, se aplica antes de pintar con un script en
   `index.html` y con `applyTheme` (`src/services/theme/theme.ts`). Los tokens viven en
   `src/assets/styles/main.css` (`@theme` + `:root[data-theme="light"]`); los SVG usan variables
   `--topo-*`.
-- **Instalación PWA**: botón «Instalar aplicación» en Inicio cuando el navegador lanza
-  `beforeinstallprompt` (`src/composables/useInstall.ts`); aviso de instalación en iPhone en Ajustes;
-  iconos 180 (apple-touch), 192, 512 y maskable 512; manifest con `id`, `display_override` y
-  `orientation: any`.
+- **Instalación PWA (opcional)**: tarjeta «Instalar aplicación» en Inicio que abre un diálogo con
+  «Instalar ahora» si el navegador lanza `beforeinstallprompt` (`src/composables/useInstall.ts`) o
+  instrucciones para iPhone/iPad y Android/ordenador; siempre indica que se puede jugar sin instalar.
+  La tarjeta se oculta si la app ya está instalada. Iconos 180 (apple-touch), 192, 512 y maskable
+  512; manifest con `id`, `display_override` y `orientation: any`.
 - **Aprendizaje durante el juego**: cada reparación aplicada muestra una **Lección** corta
   (`lessonForRepair` en `src/utils/lessons.ts`); el modal de ayuda tiene pestaña **Teoría** con
   tarjetas por tema y una **Pista exprés** sin penalización; el ticket incluye «Teoría rápida».
@@ -74,8 +82,8 @@ probadas en `tests/missions/missions.test.ts`.
   selector de ping y botón a ancho completo, `select` a 16 px, y acción principal «Verificar y cerrar
   ticket» fija en la parte inferior tras la primera intervención (zona del pulgar).
 - **Selector de misiones**: filtros Todas / Pendientes / Completadas / Básicas, progreso de campaña,
-  tarjetas con estrellas, dificultad, duración, estado bloqueado y chip «Siguiente».
-- **Juego**: topología interactiva, inspector tipo terminal, pestañas Diagnóstico / Reparar / Ticket,
+  tarjetas con estrellas, dificultad, duración y chip «Siguiente». Todas las misiones están abiertas.
+- **Juego**: topología interactiva, inspector tipo terminal, pestañas Ticket (por defecto) / Diagnóstico / Reparar,
   banner de feedback, **truco contextual** tras un ping fallido (derivado del `reasonCode` real),
   modal **Ayuda** con pestañas Pistas (3 niveles) y Trucos (método en 5 pasos + habilidades).
 - **Resultados**: estrellas, estadísticas, debrief, intervenciones, objetivos comprobados, enlace a apuntes.
@@ -101,9 +109,9 @@ probadas en `tests/missions/missions.test.ts`.
 
 ### Desbloqueo de misiones
 
-`isUnlocked(id)`: la primera misión siempre está disponible; una misión completada se puede
-repetir; el resto se desbloquea al completar la inmediatamente anterior. Esto conserva partidas
-antiguas cuando se añaden misiones al principio.
+`isUnlocked(id)`: devuelve `true` para cualquier misión registrada. Todas las misiones están
+abiertas desde el inicio; el alumno elige el ticket que quiera practicar. El chip «Siguiente»
+señala la primera misión pendiente sin bloquear el resto.
 
 ## Comandos
 
@@ -132,6 +140,7 @@ npm run test:e2e
 ```
 
 Las capturas quedan en `test-results/` (ignorado por git): `verificacion-inicio.png`,
+`verificacion-instalar.png`,
 `verificacion-misiones.png`, `verificacion-juego-100.png`, `verificacion-pistas.png`,
 `verificacion-trucos.png`, `verificacion-teoria.png`, `verificacion-103-juego.png`,
 `verificacion-103-resultados.png`, `verificacion-inicio-claro.png`,
@@ -146,7 +155,7 @@ Si añades un componente, comprueba que se lee en ambos temas: usa tokens (`bg-p
 
 ## Pendiente / próximos pasos
 
-1. **Fase 4 — Campañas 2 y 3**: trunking/802.1Q, router-on-a-stick, rutas estáticas (tickets 201–306).
+1. **Fase 4 — Campañas 2 y 3**: OSPF, NAT/PAT, ACL (unidades 09–11 de ApuntesRedes, fuera del motor actual).
 2. **Fase 5 — Servicios**: DHCP, web simulada, campañas 4 y 5.
 3. **Fase 6 — Incidencias integradas**: campaña 6.
 4. **Fase 7 — Generador procedural** de variantes usando `src/engine/core/prng.ts` y `seed`.

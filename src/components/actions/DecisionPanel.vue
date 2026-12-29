@@ -10,7 +10,7 @@ import TicketPanel from '@/components/actions/TicketPanel.vue'
 import UiIcon from '@/components/common/UiIcon.vue'
 
 const store = useGameStore()
-const tab = ref<'diag' | 'repair' | 'ticket'>('diag')
+const tab = ref<'ticket' | 'diag' | 'repair'>('ticket')
 const sheet = ref<SheetConfig | null>(null)
 const portId = ref<string | null>(null)
 const pingTarget = ref('')
@@ -97,6 +97,17 @@ function applySheet(repair: Repair): void {
       <button
         type="button"
         role="tab"
+        :aria-selected="tab === 'ticket'"
+        class="flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-xs font-semibold transition-colors sm:min-h-11 sm:flex-row sm:gap-1.5 sm:px-2 sm:text-sm"
+        :class="tab === 'ticket' ? 'bg-accent text-slate-950' : 'text-slate-300 hover:bg-panel2'"
+        @click="tab = 'ticket'"
+      >
+        <UiIcon name="ticket" :size="16" />
+        Ticket
+      </button>
+      <button
+        type="button"
+        role="tab"
         :aria-selected="tab === 'diag'"
         class="flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-xs font-semibold transition-colors sm:min-h-11 sm:flex-row sm:gap-1.5 sm:px-2 sm:text-sm"
         :class="tab === 'diag' ? 'bg-accent text-slate-950' : 'text-slate-300 hover:bg-panel2'"
@@ -116,20 +127,13 @@ function applySheet(repair: Repair): void {
         <UiIcon name="wrench" :size="16" />
         Reparar
       </button>
-      <button
-        type="button"
-        role="tab"
-        :aria-selected="tab === 'ticket'"
-        class="flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-xs font-semibold transition-colors sm:min-h-11 sm:flex-row sm:gap-1.5 sm:px-2 sm:text-sm"
-        :class="tab === 'ticket' ? 'bg-accent text-slate-950' : 'text-slate-300 hover:bg-panel2'"
-        @click="tab = 'ticket'"
-      >
-        <UiIcon name="ticket" :size="16" />
-        Ticket
-      </button>
     </div>
 
-    <div v-if="tab === 'diag'" role="tabpanel" aria-label="Diagnóstico" class="surface space-y-4 p-3.5">
+    <div v-if="tab === 'ticket'" role="tabpanel" aria-label="Ticket" class="surface p-3.5">
+      <TicketPanel />
+    </div>
+
+    <div v-else-if="tab === 'diag'" role="tabpanel" aria-label="Diagnóstico" class="surface space-y-4 p-3.5">
       <div>
         <p class="mb-2 text-sm text-slate-400">
           Diagnóstico de <span class="font-semibold text-slate-100">{{ node?.name }}</span>
@@ -228,10 +232,6 @@ function applySheet(repair: Repair): void {
       <p class="text-xs leading-snug text-slate-400">
         Cada cambio aplicado cuenta como una intervención. Puedes cancelar antes de aplicar o deshacer la última.
       </p>
-    </div>
-
-    <div v-else role="tabpanel" aria-label="Ticket" class="surface p-3.5">
-      <TicketPanel />
     </div>
 
     <RepairSheet :sheet="sheet" @close="sheet = null" @apply="applySheet" />

@@ -45,6 +45,11 @@ const initialFailingPings: Record<string, { source: string; target: string; code
   '108': { source: 'pc1', target: '192.168.10.10', code: 'arpNoReply' },
   '109': { source: 'pc1', target: '192.168.20.10', code: 'noRoute' },
   '110': { source: 'pc-ventas', target: '192.168.10.10', code: 'arpNoReply' },
+  '111': { source: 'pc1', target: '203.0.113.10', code: 'noRoute' },
+  '112': { source: 'pc-ventas', target: '192.168.10.10', code: 'arpNoReply' },
+  '113': { source: 'pc-ventas', target: '192.168.10.10', code: 'arpNoReply' },
+  '114': { source: 'pc-tesoreria', target: 'intranet.local', code: 'dnsNameNotFound' },
+  '115': { source: 'pc-admin', target: '192.168.10.10', code: 'gatewayOutsideSubnet' },
 }
 
 /** Reparaciones incorrectas que NO deben resolver la misión. */
@@ -102,6 +107,31 @@ const wrongRepairs: Record<string, Repair[]> = {
     { type: 'setTrunkAllowed', nodeId: 'sw1', interfaceId: 'Fa0/24', allowedVlans: [20] },
     { type: 'setPortMode', nodeId: 'sw1', interfaceId: 'Fa0/24', mode: 'access' },
     { type: 'setAccessVlan', nodeId: 'sw1', interfaceId: 'Fa0/2', vlan: 10 },
+  ],
+  '111': [
+    { type: 'addStaticRoute', nodeId: 'router1', network: '0.0.0.0', prefix: 0, nextHop: '10.10.10.1' },
+    { type: 'addStaticRoute', nodeId: 'router1', network: '0.0.0.0', prefix: 0, nextHop: '203.0.113.10' },
+    { type: 'removeStaticRoute', nodeId: 'router2', routeId: 's1' },
+  ],
+  '112': [
+    { type: 'setPortMode', nodeId: 'sw1', interfaceId: 'Fa0/24', mode: 'access' },
+    { type: 'setAccessVlan', nodeId: 'sw1', interfaceId: 'Fa0/24', vlan: 20 },
+    { type: 'setAccessVlan', nodeId: 'sw1', interfaceId: 'Fa0/2', vlan: 10 },
+  ],
+  '113': [
+    { type: 'setTrunkAllowed', nodeId: 'sw1', interfaceId: 'Fa0/24', allowedVlans: [10] },
+    { type: 'setAccessVlan', nodeId: 'sw1', interfaceId: 'Fa0/2', vlan: 10 },
+    { type: 'setAdmin', nodeId: 'sw1', interfaceId: 'Fa0/24', up: false },
+  ],
+  '114': [
+    { type: 'setDns', nodeId: 'pc-tesoreria', interfaceId: 'eth0', dns: '192.168.20.1' },
+    { type: 'setDns', nodeId: 'pc-tesoreria', interfaceId: 'eth0', dns: '192.168.10.10' },
+    { type: 'setIp', nodeId: 'pc-tesoreria', interfaceId: 'eth0', ip: '192.168.10.31' },
+  ],
+  '115': [
+    { type: 'setIp', nodeId: 'pc-admin', interfaceId: 'eth0', ip: '192.168.10.10' },
+    { type: 'setGateway', nodeId: 'pc-admin', interfaceId: 'eth0', gateway: '192.168.20.1' },
+    { type: 'setIp', nodeId: 'pc-admin', interfaceId: 'eth0', ip: '192.168.10.0' },
   ],
 }
 

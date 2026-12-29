@@ -10,6 +10,11 @@ import networkAddress from './campaign-01/107-network-address.json'
 import serverInterfaceDown from './campaign-01/108-server-interface-down.json'
 import missingStaticRoute from './campaign-01/109-missing-static-route.json'
 import trunkVlan from './campaign-01/110-trunk-vlan.json'
+import defaultRoute from './campaign-01/111-default-route.json'
+import portAccessInsteadTrunk from './campaign-01/112-port-access-instead-trunk.json'
+import subinterfaceDown from './campaign-01/113-subinterface-down.json'
+import wrongDnsServer from './campaign-01/114-wrong-dns-server.json'
+import ipOtherSubnet from './campaign-01/115-ip-other-subnet.json'
 
 /**
  * Índice de misiones. Cada misión vive en su propio archivo JSON dentro de
@@ -29,6 +34,11 @@ const rawMissions: Mission[] = [
   serverInterfaceDown as unknown as Mission,
   missingStaticRoute as unknown as Mission,
   trunkVlan as unknown as Mission,
+  defaultRoute as unknown as Mission,
+  portAccessInsteadTrunk as unknown as Mission,
+  subinterfaceDown as unknown as Mission,
+  wrongDnsServer as unknown as Mission,
+  ipOtherSubnet as unknown as Mission,
 ]
 
 export const missions: Mission[] = rawMissions

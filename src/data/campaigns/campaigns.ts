@@ -15,10 +15,10 @@ export const campaigns: Campaign[] = [
     id: 'campaign-01',
     title: 'Campaña 1 · Oficina básica',
     sector: 'Oficina',
-    description: 'Interfaces, direccionamiento IPv4, máscaras, puerta de enlace, IP duplicada, VLAN de acceso, DNS, rutas estáticas y trunks.',
-    missionIds: ['100', '101', '102', '103', '104', '105', '106', '107', '108', '109', '110'],
+    description: 'Interfaces, direccionamiento IPv4, máscaras, puerta de enlace, IP duplicada, VLAN de acceso, DNS, rutas estáticas, ruta por defecto y trunks.',
+    missionIds: ['100', '101', '102', '103', '104', '105', '106', '107', '108', '109', '110', '111', '112', '113', '114', '115'],
   },
 ]
 
-/** Orden global de misiones (para desbloqueo secuencial). */
+/** Orden global de misiones. */
 export const missionOrder: string[] = campaigns.flatMap((c) => c.missionIds)

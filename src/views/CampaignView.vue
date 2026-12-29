@@ -15,7 +15,6 @@ interface CardData {
   topics: string[]
   difficulty: number
   minutes: number
-  unlocked: boolean
   stars: number
   completed: boolean
   next: boolean
@@ -29,7 +28,6 @@ const allCards = computed<CardData[]>(() => {
     const mission = getMission(id)
     if (!mission) continue
     const progress = store.save.progress.completed[id]
-    const unlocked = store.isUnlocked(id)
     const completed = !!progress
     cards.push({
       id,
@@ -37,10 +35,9 @@ const allCards = computed<CardData[]>(() => {
       topics: mission.curriculum.topics,
       difficulty: mission.difficulty,
       minutes: mission.estimatedMinutes,
-      unlocked,
       stars: progress?.stars ?? 0,
       completed,
-      next: unlocked && !completed && id === store.nextIncompleteMissionId,
+      next: !completed && id === store.nextIncompleteMissionId,
     })
   }
   return cards
@@ -88,7 +85,7 @@ const sections = computed(() =>
 )
 
 function openMission(id: string): void {
-  if (store.isUnlocked(id)) store.startMission(id)
+  store.startMission(id)
 }
 </script>
 
@@ -155,14 +152,11 @@ function openMission(id: string): void {
               type="button"
               class="relative flex w-full items-stretch gap-3 rounded-2xl border p-3 text-left transition-colors"
               :class="
-                card.unlocked
-                  ? card.next
-                    ? 'border-accent/60 bg-panel/90 shadow-[0_0_30px_-16px_rgba(52,217,195,0.8)] active:border-accent'
-                    : 'border-line/60 bg-panel/80 active:border-accent'
-                  : 'border-line/35 bg-panel/35 opacity-70'
+                card.next
+                  ? 'border-accent/60 bg-panel/90 shadow-[0_0_30px_-16px_rgba(52,217,195,0.8)] active:border-accent'
+                  : 'border-line/60 bg-panel/80 active:border-accent'
               "
-              :disabled="!card.unlocked"
-              :aria-label="card.unlocked ? `Abrir ticket ${card.id}: ${card.title}` : `Ticket ${card.id} bloqueado: ${card.title}`"
+              :aria-label="`Abrir ticket ${card.id}: ${card.title}`"
               @click="openMission(card.id)"
             >
               <span class="stub" :class="card.completed ? 'border-ok/40' : ''">
@@ -174,10 +168,10 @@ function openMission(id: string): void {
 
               <span class="min-w-0 flex-1">
                 <span class="flex items-start justify-between gap-2">
-                  <span class="min-w-0 text-base font-semibold leading-snug" :class="card.unlocked ? 'text-slate-50' : 'text-slate-400'">
+                  <span class="min-w-0 text-base font-semibold leading-snug text-slate-50">
                     {{ card.title }}
                   </span>
-                  <span v-if="card.unlocked" class="mt-0.5 flex shrink-0 items-center gap-0.5" :aria-label="`${card.stars} de 3 estrellas`">
+                  <span class="mt-0.5 flex shrink-0 items-center gap-0.5" :aria-label="`${card.stars} de 3 estrellas`">
                     <UiIcon
                       v-for="i in 3"
                       :key="i"
@@ -186,7 +180,6 @@ function openMission(id: string): void {
                       :class="i <= card.stars ? 'text-warn' : 'text-slate-600'"
                     />
                   </span>
-                  <UiIcon v-else name="lock" :size="15" class="mt-0.5 shrink-0 text-slate-500" />
                 </span>
 
                 <span class="mt-1 block text-xs leading-snug text-slate-400">{{ card.topics.slice(0, 3).join(' · ') }}</span>
@@ -196,18 +189,17 @@ function openMission(id: string): void {
                     <span
                       v-for="d in 5"
                       :key="d"
-                      class="inline-block h-1.5 w-3 rounded-full"
+                      class="inline-block h-3 w-3 rounded-full"
                       :class="d <= card.difficulty ? (card.difficulty <= 1 ? 'bg-ok' : 'bg-accent') : 'bg-slate-700'"
                     ></span>
                   </span>
                   <span>≈ {{ card.minutes }} min</span>
                   <span v-if="card.next" class="chip bg-accent/15 text-accent">Siguiente</span>
                   <span v-else-if="card.completed" class="chip bg-ok/15 text-green-300">Completada</span>
-                  <span v-else-if="!card.unlocked" class="text-slate-500">Completa la anterior</span>
                 </span>
               </span>
 
-              <UiIcon v-if="card.unlocked" name="chevron-right" :size="16" class="mt-1 shrink-0 text-slate-500" />
+              <UiIcon name="chevron-right" :size="16" class="mt-1 shrink-0 text-slate-500" />
             </button>
           </li>
         </ul>

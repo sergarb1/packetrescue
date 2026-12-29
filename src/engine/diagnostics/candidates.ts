@@ -41,6 +41,19 @@ export function addressCandidates(state: NetworkState, nodeId: string, interface
     candidates.add(intToIpv4(netInt + size - 2))
     candidates.add(intToIpv4(netInt + size - 1))
   }
+  // Si la IP actual no encaja con la puerta de enlace (por ejemplo, está en otra subred),
+  // se añaden también direcciones de host libres de la subred de la puerta de enlace.
+  if (isValidIpv4(iface.gateway)) {
+    const gwInfo = subnetInfo(iface.gateway, iface.prefix)
+    candidates.add(gwInfo.network)
+    candidates.add(gwInfo.broadcast)
+    candidates.add(gwInfo.firstHost)
+    const gwNetInt = ipv4ToInt(gwInfo.network)
+    const gwHostSpace = gwInfo.total > 2 ? gwInfo.total - 2 : 0
+    for (const offset of [10, 11, 20, 21, 30, 40, 50, 70, 100]) {
+      if (offset >= 1 && offset <= gwHostSpace) candidates.add(intToIpv4(gwNetInt + offset))
+    }
+  }
   for (const unit of allL3Units(state)) {
     if (unit.nodeId === nodeId) continue
     if (unit.nodeId === host.id) continue

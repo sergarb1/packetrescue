@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 1,
+  "id": "112",
+  "version": 1,
+  "title": "Enlace al router en modo acceso",
+  "campaign": "campaign-01",
+  "sector": "Trunking",
+  "difficulty": 2,
+  "estimatedMinutes": 8,
+  "description": "PC-Ventas no puede comunicarse con PC-Administración ni con su puerta de enlace. PC-Administración sí tiene red. Ambos están en el mismo switch y el router atiende las dos VLAN con subinterfaces.",
+  "context": "Empresa Gestoría Norte. El switch SW-Oficina tiene dos VLAN: VLAN 10 (Administración, 192.168.10.0/24) y VLAN 20 (Ventas, 192.168.20.0/24). El router R-STICK usa subinterfaces sobre el puerto Fa0/24 del switch. Alguien reconfiguró ese puerto como si fuera un puerto de acceso normal.",
+  "symptoms": [
+    "PC-Ventas no responde a ping a ningún equipo, ni siquiera a su puerta de enlace 192.168.20.1.",
+    "PC-Administración funciona con normalidad dentro de su VLAN.",
+    "Las IP de los equipos y los puertos de acceso de los PCs son correctos."
+  ],
+  "objectives": [
+    "Recuperar la conectividad IP entre PC-Ventas y PC-Administración.",
+    "Recuperar la conectividad IP entre PC-Administración y PC-Ventas.",
+    "Mantener el funcionamiento de la VLAN 10."
+  ],
+  "curriculum": {
+    "topics": ["Trunk", "802.1Q", "VLAN", "Router-on-a-stick", "Puertos de acceso"],
+    "unitIds": ["06"],
+    "learningOutcomes": []
+  },
+  "resources": {
+    "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/06-trunking-inter-vlan"
+  },
+  "hints": [
+    "PC-Administración sí tiene red, así que el router y la VLAN 10 funcionan. El problema solo afecta a la VLAN 20.",
+    "Un enlace hacia el router con subinterfaces debe ser un trunk: si el puerto está en modo acceso, solo transporta una VLAN sin etiqueta y el router no puede separar el tráfico de la VLAN 20.",
+    "Revisa el puerto Fa0/24 del switch SW-Oficina y cámbialo de modo acceso a modo trunk."
+  ],
+  "nodes": [
+    {
+      "kind": "pc",
+      "id": "pc-admin",
+      "name": "PC-Administración",
+      "x": 42,
+      "y": 66,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.10.10",
+          "prefix": 24,
+          "gateway": "192.168.10.1"
+        }
+      ]
+    },
+    {
+      "kind": "pc",
+      "id": "pc-ventas",
+      "name": "PC-Ventas",
+      "x": 42,
+      "y": 194,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.20.10",
+          "prefix": 24,
+          "gateway": "192.168.20.1"
+        }
+      ]
+    },
+    {
+      "kind": "switch",
+      "id": "sw1",
+      "name": "SW-Oficina",
+      "x": 150,
+      "y": 130,
+      "vlans": [
+        { "id": 1, "name": "DEFAULT" },
+        { "id": 10, "name": "ADMIN" },
+        { "id": 20, "name": "VENTAS" }
+      ],
+      "ports": [
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 10, "allowedVlans": [] },
+        { "id": "Fa0/2", "name": "Fa0/2", "adminUp": true, "mode": "access", "accessVlan": 20, "allowedVlans": [] },
+        { "id": "Fa0/24", "name": "Fa0/24", "adminUp": true, "mode": "access", "accessVlan": 10, "allowedVlans": [] }
+      ]
+    },
+    {
+      "kind": "router",
+      "id": "router1",
+      "name": "R-STICK",
+      "x": 262,
+      "y": 130,
+      "interfaces": [
+        {
+          "id": "G0/0",
+          "name": "G0/0",
+          "adminUp": true,
+          "ip": null,
+          "prefix": null,
+          "subinterfaces": [
+            { "id": "G0/0.10", "name": "G0/0.10", "vlanId": 10, "adminUp": true, "ip": "192.168.10.1", "prefix": 24 },
+            { "id": "G0/0.20", "name": "G0/0.20", "vlanId": 20, "adminUp": true, "ip": "192.168.20.1", "prefix": 24 }
+          ]
+        }
+      ],
+      "staticRoutes": []
+    }
+  ],
+  "links": [
+    { "id": "l1", "a": { "nodeId": "pc-admin", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/1" } },
+    { "id": "l2", "a": { "nodeId": "pc-ventas", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/2" } },
+    { "id": "l3", "a": { "nodeId": "sw1", "interfaceId": "Fa0/24" }, "b": { "nodeId": "router1", "interfaceId": "G0/0" } }
+  ],
+  "winConditions": {
+    "type": "all",
+    "conditions": [
+      { "type": "icmpReachable", "source": "pc-ventas", "target": "pc-admin" },
+      { "type": "icmpReachable", "source": "pc-admin", "target": "pc-ventas" }
+    ]
+  },
+  "scoring": {
+    "threeStarsMaxMoves": 1,
+    "twoStarsMaxMoves": 3,
+    "hintPenalty": 1,
+    "xpBase": 150
+  },
+  "referenceSolution": [
+    { "type": "setPortMode", "nodeId": "sw1", "interfaceId": "Fa0/24", "mode": "trunk" }
+  ],
+  "debrief": {
+    "cause": "El puerto Fa0/24 de SW-Oficina, que une el switch con el router, estaba en modo acceso en la VLAN 10 en lugar de ser un trunk.",
+    "why": "PC-Ventas enviaba su petición ARP por un puerto de acceso en VLAN 20. Al salir hacia el router por un puerto de acceso de la VLAN 10, la trama llegaba sin etiqueta y el router no podía asociarla a la subinterfaz G0/0.20, así que se descartaba.",
+    "concept": "Un enlace entre un switch y un router con subinterfaces (router-on-a-stick) debe ser un trunk 802.1Q. El trunk transporta las VLAN etiquetadas y el router reparte cada etiqueta a su subinterfaz.",
+    "commonMistakes": [
+      "Dejar el puerto hacia el router en modo acceso en lugar de trunk.",
+      "Cambiar la VLAN de acceso del PC-Ventas cuando el fallo está en el enlace compartido.",
+      "Poner el puerto en trunk pero quitar alguna VLAN de la lista de VLANs permitidas."
+    ]
+  }
+}

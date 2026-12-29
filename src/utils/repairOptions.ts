@@ -215,6 +215,21 @@ export function buildRepairOptions(state: NetworkState, node: MissionNode, switc
           make: () => ({ type: 'setAdmin', nodeId: node.id, interfaceId: iface.id, up: !iface.adminUp }),
         },
       })
+      for (const sub of iface.subinterfaces) {
+        const subUp = iface.adminUp && sub.adminUp
+        options.push({
+          key: `admin-${sub.id}`,
+          label: `Subinterfaz ${sub.name}: ${subUp ? 'desactivar' : 'activar'}`,
+          hint: subUp ? 'Estado: UP' : 'Estado: administratively down',
+          sheet: {
+            kind: 'confirm',
+            title: `${subUp ? 'Desactivar' : 'Activar'} subinterfaz ${sub.name}`,
+            message: `La subinterfaz ${sub.name} de ${node.name} quedará ${subUp ? 'desactivada administrativamente' : 'activa'}.`,
+            danger: subUp,
+            make: () => ({ type: 'setAdmin', nodeId: node.id, interfaceId: sub.id, up: !subUp }),
+          },
+        })
+      }
     }
     for (const route of node.staticRoutes) {
       options.push({

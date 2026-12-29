@@ -27,9 +27,10 @@ test('ticket 102: máscara incorrecta se resuelve cambiando el prefijo a /25', a
   await seedProgress(page, { completed: { '100': done(60), '101': done(120) } })
   await page.goto('./')
   await page.getByRole('button', { name: 'Continuar campaña' }).click()
-  await expect(page.getByText('Ticket #102')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Ticket #102' })).toBeVisible()
 
   // Ping por defecto al otro PC de la oficina: falla porque el gateway queda fuera de la subred
+  await page.getByRole('tab', { name: 'Diagnóstico' }).click()
   await page.getByRole('button', { name: 'Lanzar ping' }).click()
   await expect(page.getByLabel('Salida de consola del dispositivo seleccionado')).toContainText('no pertenece a la subred local')
 
@@ -52,10 +53,11 @@ test('ticket 103: VLAN equivocada se resuelve asignando Fa0/3 a la VLAN 20', asy
   await seedProgress(page, { completed: { '100': done(60), '101': done(120), '102': done(130) } })
   await page.goto('./')
   await page.getByRole('button', { name: 'Continuar campaña' }).click()
-  await expect(page.getByText('Ticket #103')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Ticket #103' })).toBeVisible()
 
   // PC-Ventas no llega ni a su puerta de enlace
   await page.getByRole('button', { name: 'PC-Ventas, PC', exact: true }).click()
+  await page.getByRole('tab', { name: 'Diagnóstico' }).click()
   await page.getByLabel('Destino del ping').selectOption('192.168.30.10')
   await page.getByRole('button', { name: 'Lanzar ping' }).click()
   await expect(page.getByLabel('Salida de consola del dispositivo seleccionado')).toContainText('ARP sin respuesta')
@@ -90,7 +92,7 @@ test('ticket 103: VLAN equivocada se resuelve asignando Fa0/3 a la VLAN 20', asy
 test('selector de misiones y capturas de verificación visual', async ({ page }) => {
   await seedProgress(page, { completed: { '100': done(60), '101': done(120), '102': done(130) } })
   await page.goto('./')
-  await expect(page.getByText('3/11 misiones')).toBeVisible()
+  await expect(page.getByText('3/16 misiones')).toBeVisible()
   await page.screenshot({ path: 'test-results/verificacion-inicio.png', fullPage: false })
 
   await page.getByRole('button', { name: 'Elegir misión' }).click()
@@ -105,7 +107,7 @@ test('selector de misiones y capturas de verificación visual', async ({ page })
   // Volver a todas y abrir el ticket 100 para capturar la partida
   await page.getByRole('button', { name: /Todas/ }).click()
   await page.getByRole('button', { name: 'Abrir ticket 100: Interfaz desactivada' }).click()
-  await expect(page.getByText('Ticket #100')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Ticket #100' })).toBeVisible()
   await page.screenshot({ path: 'test-results/verificacion-juego-100.png', fullPage: true })
 
   // Abrir pistas y trucos
@@ -133,8 +135,9 @@ test('ticket 107: dirección de red en el PC se resuelve cambiando la IP', async
   await seedProgress(page, { completed })
   await page.goto('./')
   await page.getByRole('button', { name: 'Continuar campaña' }).click()
-  await expect(page.getByText('Ticket #107')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Ticket #107' })).toBeVisible()
 
+  await page.getByRole('tab', { name: 'Diagnóstico' }).click()
   await page.getByLabel('Destino del ping').selectOption('192.168.10.10')
   await page.getByRole('button', { name: 'Lanzar ping' }).click()
   await expect(page.getByLabel('Salida de consola del dispositivo seleccionado')).toContainText('no es una dirección de host válida')
@@ -154,6 +157,33 @@ test('ticket 107: dirección de red en el PC se resuelve cambiando la IP', async
   await expect(page.getByText('Ticket #107 · Dirección de red en el PC')).toBeVisible()
 })
 
+test('inicio: la instalación es opcional y las misiones se eligen con un toque', async ({ page }) => {
+  await seedProgress(page, { completed: { '100': done(60), '101': done(120) } })
+  await page.goto('./')
+
+  // Tarjeta de instalación discreta: deja claro que se puede jugar sin instalar
+  const installButton = page.getByRole('button', { name: /Instalar aplicación/ })
+  await expect(installButton).toBeVisible()
+  await expect(installButton).toContainText('Opcional: puedes jugar sin instalar')
+  await installButton.click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('heading', { name: 'Instalar Packet Rescue' })).toBeVisible()
+  await expect(dialog.getByText('Puedes jugar sin instalar.')).toBeVisible()
+  await page.screenshot({ path: 'test-results/verificacion-instalar.png', fullPage: false })
+  await dialog.getByRole('button', { name: 'Cerrar instalación' }).click()
+  await expect(dialog).toHaveCount(0)
+
+  // Elección rápida de misión desde el inicio: todos los tickets están disponibles sin completar los anteriores
+  await expect(page.getByRole('button', { name: /Ir al ticket 102/ })).toBeEnabled()
+  await expect(page.getByRole('button', { name: /Ir al ticket 105/ })).toBeEnabled()
+  await expect(page.getByRole('button', { name: /bloqueado/ })).toHaveCount(0)
+  await page.getByRole('button', { name: /Ir al ticket 102/ }).click()
+  await expect(page.getByRole('heading', { name: 'Ticket #102' })).toBeVisible()
+
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+  expect(overflow).toBeLessThanOrEqual(1)
+})
+
 test('tema claro y oscuro: se cambia desde Inicio y se recuerda', async ({ page }) => {
   await page.goto('./')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
@@ -168,7 +198,7 @@ test('tema claro y oscuro: se cambia desde Inicio y se recuerda', async ({ page 
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   await page.getByRole('button', { name: 'Comenzar campaña' }).click()
-  await expect(page.getByText('Ticket #100')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Ticket #100' })).toBeVisible()
   await page.screenshot({ path: 'test-results/verificacion-juego-100-claro.png', fullPage: true })
 
   // Volver al tema oscuro desde Inicio

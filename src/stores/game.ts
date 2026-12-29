@@ -156,13 +156,9 @@ export const useGameStore = defineStore('game', {
     },
 
     isUnlocked(missionId: string): boolean {
-      const idx = missionOrder.indexOf(missionId)
-      if (idx < 0) return false
-      // La primera siempre está disponible; una misión completada se puede repetir;
-      // las demás se desbloquean al completar la inmediatamente anterior.
-      if (idx === 0) return true
-      if (this.save.progress.completed[missionId]) return true
-      return !!this.save.progress.completed[missionOrder[idx - 1]]
+      // Todas las misiones están disponibles desde el inicio: el técnico elige el ticket
+      // que quiera practicar sin completar los anteriores.
+      return missionOrder.includes(missionId)
     },
 
     goHome(): void {

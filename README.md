@@ -6,11 +6,14 @@ configuración y cierra el ticket cuando la red funciona de verdad.
 
 **Estado actual: versión 0.4 jugable.** Incluye el motor de simulación de red, la interfaz
 mobile-first con tema oscuro y tema luminoso (estética y sistema de temas inspirados en SQLab),
-la PWA instalable y offline, **11 tickets** de la campaña 1: **100 (interfaz desactivada)**,
+la PWA instalable y offline, **16 tickets** de la campaña 1: **100 (interfaz desactivada)**,
 **101 (gateway incorrecto)**, **102 (máscara incorrecta)**, **103 (VLAN equivocada)**,
 **104 (servidor DNS incorrecto)**, **105 (dirección IP duplicada)**, **106 (puerto del switch
 desactivado)**, **107 (dirección de red en el PC)**, **108 (el servidor no responde)**,
-**109 (ruta estática ausente)** y **110 (trunk sin VLAN permitida)**. El resto de campañas y
+**109 (ruta estática ausente)**, **110 (trunk sin VLAN permitida)**, **111 (ruta por defecto
+ausente)**, **112 (enlace al router en modo acceso)**, **113 (subinterfaz del router
+desactivada)**, **114 (DNS que no conoce el nombre)** y **115 (IP de otra subred)**. Todas las
+misiones están disponibles desde el inicio. El resto de campañas y
 herramientas docentes están planificadas en las fases 4 a 9 (ver
 [Limitaciones conocidas](#limitaciones-conocidas)). El estado para retomar el trabajo está en
 [docs/HANDOFF.md](docs/HANDOFF.md).
@@ -149,8 +152,9 @@ dejan vacíos a propósito hasta incorporar el currículo oficial. Ver [docs/CUR
 
 ## Limitaciones conocidas
 
-- Solo está implementada la campaña 1 con los tickets 100–110. Las campañas 2–6 y el resto de
-  misiones (201–606) están planificadas.
+- Solo está implementada la campaña 1 con los tickets 100–115. Las campañas 2–6 y el resto de
+  misiones (201–606) están planificadas. Del temario de ApuntesRedes quedan pendientes cableado,
+  OSPF, NAT/PAT, ACL, redes inalámbricas y alta disponibilidad, porque el motor aún no los simula.
 - No implementados todavía: modo entrenamiento libre, modo examen, modo profesor/editor de
   misiones, constructor de evaluaciones, generador de variantes, estadísticas por resultado de
   aprendizaje, logros, DHCP, servicios web simulados, IPv6, Wi-Fi, STP.

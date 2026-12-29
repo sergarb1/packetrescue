@@ -3,13 +3,15 @@ import { expect, test } from '@playwright/test'
 test('ticket 100: diagnosticar, reparar, cerrar y conservar el progreso', async ({ page }) => {
   await page.goto('./')
   await expect(page.getByRole('heading', { name: 'PACKET RESCUE' })).toBeVisible()
-  await expect(page.getByText('0/11 misiones')).toBeVisible()
+  await expect(page.getByText('0/16 misiones')).toBeVisible()
 
   await page.getByRole('button', { name: 'Comenzar campaña' }).click()
-  await expect(page.getByText('Ticket #100')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Ticket #100' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Interfaz desactivada' })).toBeVisible()
 
-  // PC-Dirección viene seleccionado por defecto: lanzar ping al servidor
+  // La pestaña Ticket es la predeterminada; abrir Diagnóstico y lanzar ping al servidor
+  await expect(page.getByRole('tab', { name: 'Ticket' })).toHaveAttribute('aria-selected', 'true')
+  await page.getByRole('tab', { name: 'Diagnóstico' }).click()
   await page.getByLabel('Destino del ping').selectOption('192.168.10.10')
   await page.getByRole('button', { name: 'Lanzar ping' }).click()
   await expect(page.getByLabel('Salida de consola del dispositivo seleccionado')).toContainText(
@@ -50,7 +52,7 @@ test('ticket 100: diagnosticar, reparar, cerrar y conservar el progreso', async 
   // El progreso sobrevive a una recarga
   await page.reload()
   await expect(page.getByRole('heading', { name: 'PACKET RESCUE' })).toBeVisible()
-  await expect(page.getByText('1/11 misiones')).toBeVisible()
+  await expect(page.getByText('1/16 misiones')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Continuar campaña' })).toBeVisible()
 })
 

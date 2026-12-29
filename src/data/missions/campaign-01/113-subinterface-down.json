@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 1,
+  "id": "113",
+  "version": 1,
+  "title": "Subinterfaz del router desactivada",
+  "campaign": "campaign-01",
+  "sector": "Trunking",
+  "difficulty": 2,
+  "estimatedMinutes": 8,
+  "description": "PC-Ventas no puede comunicarse con PC-Administración ni con su puerta de enlace 192.168.20.1, aunque el switch y el router están bien conectados y la VLAN 20 existe. PC-Administración sí tiene red.",
+  "context": "Empresa Gestoría Norte. El switch SW-Oficina tiene dos VLAN: VLAN 10 (Administración, 192.168.10.0/24) y VLAN 20 (Ventas, 192.168.20.0/24). El router R-STICK atiende las dos VLAN con subinterfaces sobre el trunk Fa0/24. Tras un cambio de configuración, una de las subinterfaces quedó apagada.",
+  "symptoms": [
+    "PC-Ventas no responde a ping a ningún equipo, ni siquiera a su puerta de enlace 192.168.20.1.",
+    "PC-Administración funciona con normalidad dentro de su VLAN.",
+    "El trunk Fa0/24 permite las VLAN 10 y 20 y los cables están bien."
+  ],
+  "objectives": [
+    "Recuperar la conectividad IP entre PC-Ventas y PC-Administración.",
+    "Recuperar la conectividad IP entre PC-Administración y PC-Ventas.",
+    "Mantener el funcionamiento de la VLAN 10."
+  ],
+  "curriculum": {
+    "topics": ["Trunk", "802.1Q", "VLAN", "Router-on-a-stick", "Subinterfaces"],
+    "unitIds": ["06"],
+    "learningOutcomes": []
+  },
+  "resources": {
+    "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/06-trunking-inter-vlan"
+  },
+  "hints": [
+    "PC-Administración sí tiene red, así que el switch y el trunk funcionan para la VLAN 10. El problema solo afecta a la VLAN 20.",
+    "Cada VLAN del router vive en una subinterfaz (por ejemplo G0/0.20). Si esa subinterfaz está desactivada administrativamente, su puerta de enlace no responde.",
+    "Selecciona R-STICK, mira el estado de sus interfaces y activa la subinterfaz G0/0.20."
+  ],
+  "nodes": [
+    {
+      "kind": "pc",
+      "id": "pc-admin",
+      "name": "PC-Administración",
+      "x": 42,
+      "y": 66,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.10.10",
+          "prefix": 24,
+          "gateway": "192.168.10.1"
+        }
+      ]
+    },
+    {
+      "kind": "pc",
+      "id": "pc-ventas",
+      "name": "PC-Ventas",
+      "x": 42,
+      "y": 194,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.20.10",
+          "prefix": 24,
+          "gateway": "192.168.20.1"
+        }
+      ]
+    },
+    {
+      "kind": "switch",
+      "id": "sw1",
+      "name": "SW-Oficina",
+      "x": 150,
+      "y": 130,
+      "vlans": [
+        { "id": 1, "name": "DEFAULT" },
+        { "id": 10, "name": "ADMIN" },
+        { "id": 20, "name": "VENTAS" }
+      ],
+      "ports": [
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 10, "allowedVlans": [] },
+        { "id": "Fa0/2", "name": "Fa0/2", "adminUp": true, "mode": "access", "accessVlan": 20, "allowedVlans": [] },
+        { "id": "Fa0/24", "name": "Fa0/24", "adminUp": true, "mode": "trunk", "accessVlan": null, "allowedVlans": [10, 20], "nativeVlan": 1 }
+      ]
+    },
+    {
+      "kind": "router",
+      "id": "router1",
+      "name": "R-STICK",
+      "x": 262,
+      "y": 130,
+      "interfaces": [
+        {
+          "id": "G0/0",
+          "name": "G0/0",
+          "adminUp": true,
+          "ip": null,
+          "prefix": null,
+          "subinterfaces": [
+            { "id": "G0/0.10", "name": "G0/0.10", "vlanId": 10, "adminUp": true, "ip": "192.168.10.1", "prefix": 24 },
+            { "id": "G0/0.20", "name": "G0/0.20", "vlanId": 20, "adminUp": false, "ip": "192.168.20.1", "prefix": 24 }
+          ]
+        }
+      ],
+      "staticRoutes": []
+    }
+  ],
+  "links": [
+    { "id": "l1", "a": { "nodeId": "pc-admin", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/1" } },
+    { "id": "l2", "a": { "nodeId": "pc-ventas", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/2" } },
+    { "id": "l3", "a": { "nodeId": "sw1", "interfaceId": "Fa0/24" }, "b": { "nodeId": "router1", "interfaceId": "G0/0" } }
+  ],
+  "winConditions": {
+    "type": "all",
+    "conditions": [
+      { "type": "icmpReachable", "source": "pc-ventas", "target": "pc-admin" },
+      { "type": "icmpReachable", "source": "pc-admin", "target": "pc-ventas" }
+    ]
+  },
+  "scoring": {
+    "threeStarsMaxMoves": 1,
+    "twoStarsMaxMoves": 3,
+    "hintPenalty": 1,
+    "xpBase": 160
+  },
+  "referenceSolution": [
+    { "type": "setAdmin", "nodeId": "router1", "interfaceId": "G0/0.20", "up": true }
+  ],
+  "debrief": {
+    "cause": "La subinterfaz G0/0.20 del router R-STICK estaba desactivada administrativamente, así que la puerta de enlace de la VLAN 20 (192.168.20.1) no respondía.",
+    "why": "El tráfico de PC-Ventas salía por su puerto de acceso, cruzaba el trunk con la etiqueta 802.1Q de la VLAN 20 y llegaba al router. Como la subinterfaz G0/0.20 estaba apagada, nadie respondía a la petición ARP de su puerta de enlace.",
+    "concept": "En un router-on-a-stick cada VLAN tiene su propia subinterfaz. Una subinterfaz desactivada deja sin puerta de enlace solo a esa VLAN, aunque el trunk y las demás subinterfaces funcionen.",
+    "commonMistakes": [
+      "Apagar la interfaz física G0/0 y dejar sin red a todas las VLAN.",
+      "Tocar el trunk o la VLAN de acceso cuando el fallo está en la subinterfaz del router.",
+      "Cambiar la IP del PC-Ventas sin revisar el estado de las subinterfaces."
+    ]
+  }
+}

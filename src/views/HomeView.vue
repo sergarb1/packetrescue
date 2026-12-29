@@ -2,14 +2,16 @@
 import { computed, ref } from 'vue'
 import { useGameStore } from '@/stores/game'
 import { missionOrder } from '@/data/campaigns/campaigns'
+import { getMission } from '@/data/missions'
 import TricksPanel from '@/components/guides/TricksPanel.vue'
 import UiIcon from '@/components/common/UiIcon.vue'
 import { useInstall } from '@/composables/useInstall'
 
 const store = useGameStore()
-const { canInstall, installApp } = useInstall()
+const { canInstall, installed, installApp } = useInstall()
 const showSettings = ref(false)
 const showGuide = ref(false)
+const showInstall = ref(false)
 const confirmReset = ref(false)
 const importMessage = ref<string | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
@@ -23,6 +25,40 @@ const continueLabel = computed(() => {
   return 'Continuar campaña'
 })
 const progressPercent = computed(() => (store.maxStars > 0 ? Math.round((store.totalStars / store.maxStars) * 100) : 0))
+
+interface QuickMission {
+  id: string
+  title: string
+  completed: boolean
+  stars: number
+  next: boolean
+}
+
+const quickMissions = computed<QuickMission[]>(() => {
+  const list: QuickMission[] = []
+  for (const id of missionOrder) {
+    const mission = getMission(id)
+    if (!mission) continue
+    const progress = store.save.progress.completed[id]
+    list.push({
+      id,
+      title: mission.title,
+      completed: !!progress,
+      stars: progress?.stars ?? 0,
+      next: !progress && id === store.nextIncompleteMissionId,
+    })
+  }
+  return list
+})
+
+function openQuickMission(item: QuickMission): void {
+  store.startMission(item.id)
+}
+
+async function handleInstall(): Promise<void> {
+  await installApp()
+  if (installed.value) showInstall.value = false
+}
 
 function exportProgress(): void {
   try {
@@ -147,13 +183,19 @@ const settingRows: { key: 'sound' | 'haptics' | 'animations'; label: string; des
         {{ continueLabel }}
       </button>
       <button
-        v-if="canInstall"
+        v-if="!installed"
         type="button"
-        class="btn min-h-12 w-full border border-accent/50 bg-accent/10 py-3 text-accent"
-        @click="installApp"
+        class="flex min-h-14 w-full items-center gap-3 rounded-2xl border border-accent/30 bg-accent/[0.06] px-3 py-2.5 text-left transition-colors active:border-accent"
+        @click="showInstall = true"
       >
-        <UiIcon name="download" :size="18" />
-        Instalar aplicación
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
+          <UiIcon name="download" :size="19" />
+        </span>
+        <span class="min-w-0 flex-1">
+          <span class="block text-sm font-semibold text-slate-100">Instalar aplicación</span>
+          <span class="block text-[11px] text-slate-400">Opcional: puedes jugar sin instalar</span>
+        </span>
+        <UiIcon name="chevron-right" :size="16" class="shrink-0 text-slate-500" />
       </button>
       <div class="grid grid-cols-2 gap-2.5">
         <button type="button" class="btn btn-ghost min-h-12" @click="store.goCampaign()">
@@ -187,6 +229,52 @@ const settingRows: { key: 'sound' | 'haptics' | 'animations'; label: string; des
         </button>
       </div>
     </nav>
+
+    <section class="surface mt-4 p-3" aria-label="Elegir misión rápidamente">
+      <div class="mb-2.5 flex items-center justify-between gap-2 px-1">
+        <div class="min-w-0">
+          <h2 class="font-display text-sm font-semibold text-slate-50">Elige misión</h2>
+          <p class="text-[11px] text-slate-400">Todos los tickets están disponibles: toca uno para entrar</p>
+        </div>
+        <button type="button" class="chip min-h-9 shrink-0 bg-panel2 px-3 text-slate-200" @click="store.goCampaign()">
+          Ver campaña
+        </button>
+      </div>
+      <div class="grid grid-cols-4 gap-2">
+        <button
+          v-for="item in quickMissions"
+          :key="item.id"
+          type="button"
+          class="relative flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1.5 transition-colors"
+          :class="
+            item.next
+              ? 'border-accent/70 bg-accent/10 active:border-accent'
+              : 'border-line/60 bg-panel2/70 active:border-accent'
+          "
+          :aria-label="`Ir al ticket ${item.id}: ${item.title}`"
+          @click="openQuickMission(item)"
+        >
+          <span
+            class="font-display text-base font-bold leading-none"
+            :class="item.completed ? 'text-ok' : 'text-slate-50'"
+          >
+            {{ item.id }}
+          </span>
+          <span v-if="item.completed" class="flex items-center gap-0.5" aria-hidden="true">
+            <UiIcon
+              v-for="i in 3"
+              :key="i"
+              :name="i <= item.stars ? 'star-filled' : 'star'"
+              :size="9"
+              :class="i <= item.stars ? 'text-warn' : 'text-slate-600'"
+            />
+          </span>
+          <span v-else class="text-[9px] font-semibold uppercase tracking-wide text-accent">
+            {{ item.next ? 'Siguiente' : 'Abrir' }}
+          </span>
+        </button>
+      </div>
+    </section>
 
     <Transition name="fade">
       <section v-if="showSettings" id="home-settings" class="surface mt-3 space-y-2 p-3" aria-label="Ajustes">
@@ -272,7 +360,7 @@ const settingRows: { key: 'sound' | 'haptics' | 'animations'; label: string; des
 
         <p v-if="importMessage" class="px-1 text-xs text-slate-300" role="status">{{ importMessage }}</p>
         <p class="px-1 text-[11px] leading-snug text-slate-400">
-          En iPhone o iPad: toca Compartir y elige «Añadir a pantalla de inicio» para instalar la app.
+          Instalar es opcional: puedes jugar sin instalar. En iPhone o iPad: toca Compartir y elige «Añadir a pantalla de inicio».
         </p>
       </section>
     </Transition>
@@ -282,7 +370,16 @@ const settingRows: { key: 'sound' | 'haptics' | 'animations'; label: string; des
         <UiIcon :name="store.offline ? 'offline' : 'online'" :size="14" :class="store.offline ? 'text-warn' : 'text-ok'" />
         {{ store.offline ? 'Sin conexión · el juego funciona offline' : 'En línea · el juego funciona offline tras la primera carga' }}
       </p>
-      <p class="mt-1">Versión {{ version }} · ApuntesRedes · Sin registro ni publicidad</p>
+      <p class="mt-1">
+        Versión {{ version }} ·
+        <a
+          href="https://sergarb1.github.io/ApuntesRedes/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-slate-400 underline decoration-dotted underline-offset-2 hover:text-accent"
+        >ApuntesRedes</a>
+        · Sin registro ni publicidad
+      </p>
     </footer>
 
     <Transition name="fade">
@@ -312,6 +409,82 @@ const settingRows: { key: 'sound' | 'haptics' | 'animations'; label: string; des
           </header>
           <div class="min-h-0 flex-1 overflow-y-auto px-4 pb-5 pt-1">
             <TricksPanel />
+          </div>
+        </div>
+      </div>
+    </Transition>
+
+    <Transition name="fade">
+      <div
+        v-if="showInstall"
+        class="overlay fixed inset-0 z-40 flex items-end justify-center sm:items-center"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="install-title"
+        @click.self="showInstall = false"
+      >
+        <div class="flex max-h-[86dvh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl border border-line/70 bg-panel sm:rounded-2xl">
+          <div class="mx-auto mt-2 h-1 w-10 rounded-full bg-line2 sm:hidden"></div>
+          <header class="flex items-center justify-between gap-2 px-4 pb-2 pt-2.5">
+            <div class="flex min-w-0 items-center gap-2.5">
+              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
+                <UiIcon name="download" :size="20" />
+              </span>
+              <div class="min-w-0">
+                <h2 id="install-title" class="font-display text-base font-semibold text-slate-50">Instalar Packet Rescue</h2>
+                <p class="text-xs text-slate-400">Acceso desde tu pantalla de inicio</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-300 hover:bg-panel2"
+              aria-label="Cerrar instalación"
+              @click="showInstall = false"
+            >
+              <UiIcon name="close" :size="20" />
+            </button>
+          </header>
+          <div class="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 pb-5 pt-1">
+            <p class="lesson">
+              <strong class="font-semibold text-slate-100">Puedes jugar sin instalar.</strong>
+              La app funciona en el navegador y guarda tu progreso igual. Instalar solo añade un icono en tu pantalla de inicio.
+            </p>
+
+            <div v-if="canInstall" class="grid gap-2">
+              <button type="button" class="btn btn-primary min-h-12 w-full text-base" @click="handleInstall">
+                <UiIcon name="download" :size="18" />
+                Instalar ahora
+              </button>
+              <button type="button" class="btn btn-ghost min-h-12 w-full" @click="showInstall = false">
+                Seguir jugando sin instalar
+              </button>
+            </div>
+
+            <template v-else>
+              <div class="space-y-2">
+                <div class="surface-2 flex items-start gap-3 p-3">
+                  <UiIcon name="device-pc" :size="18" class="mt-0.5 shrink-0 text-accent" />
+                  <p class="text-xs leading-snug text-slate-300">
+                    <strong class="block text-sm font-semibold text-slate-100">En iPhone o iPad</strong>
+                    Toca Compartir y elige «Añadir a pantalla de inicio».
+                  </p>
+                </div>
+                <div class="surface-2 flex items-start gap-3 p-3">
+                  <UiIcon name="grid" :size="18" class="mt-0.5 shrink-0 text-accent" />
+                  <p class="text-xs leading-snug text-slate-300">
+                    <strong class="block text-sm font-semibold text-slate-100">En Android o en un ordenador</strong>
+                    Abre el menú del navegador y elige «Instalar aplicación» o «Añadir a pantalla de inicio».
+                  </p>
+                </div>
+              </div>
+              <button type="button" class="btn btn-primary min-h-12 w-full text-base" @click="showInstall = false">
+                Entendido, seguir jugando
+              </button>
+            </template>
+
+            <p class="px-1 text-[11px] leading-snug text-slate-400">
+              Ventajas de instalar: se abre desde tu inicio y a pantalla completa. No hace falta para jugar.
+            </p>
           </div>
         </div>
       </div>
