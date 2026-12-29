@@ -12,6 +12,8 @@ export interface HostInterface {
   prefix: number
   gateway: string
   dns?: string
+  ntp?: string
+  dhcp?: boolean
   wifiSsid?: string
 }
 
@@ -21,6 +23,19 @@ export interface DnsService {
 }
 
 export interface WebService {
+  enabled: boolean
+}
+
+export interface DhcpService {
+  enabled: boolean
+  poolStart: string
+  poolEnd: string
+  prefix: number
+  gateway: string
+  dns: string
+}
+
+export interface NtpService {
   enabled: boolean
 }
 
@@ -43,6 +58,8 @@ export interface ServerNode {
   services?: {
     dns?: DnsService
     web?: WebService
+    dhcp?: DhcpService
+    ntp?: NtpService
   }
 }
 
@@ -159,6 +176,8 @@ export type Repair =
   | { type: 'setLink'; linkId: string; up: boolean }
   | { type: 'setWifi'; nodeId: string; interfaceId: string; ssid: string }
   | { type: 'setStp'; nodeId: string; interfaceId: string; blocked: boolean }
+  | { type: 'setService'; nodeId: string; service: 'dhcp' | 'ntp'; enabled: boolean }
+  | { type: 'setNtp'; nodeId: string; interfaceId: string; ntp: string }
 
 export type WinCondition =
   | { type: 'all'; conditions: WinCondition[] }
@@ -166,6 +185,7 @@ export type WinCondition =
   | { type: 'not'; condition: WinCondition }
   | { type: 'icmpReachable'; source: string; target: string }
   | { type: 'dnsResolves'; client: string; name: string; expectedIp?: string }
+  | { type: 'ntpSynced'; client: string }
   | { type: 'interfaceUp'; nodeId: string; interfaceId: string }
   | { type: 'addressWithinSubnet'; nodeId: string; interfaceId: string }
   | { type: 'noDuplicateAddresses' }

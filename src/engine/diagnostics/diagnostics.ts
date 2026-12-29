@@ -1,9 +1,12 @@
 import { isHostNode, isRouterNode, isSwitchNode, type MissionNode } from '../../schemas/mission-types'
 import { parse as parseIp } from '../addressing/ipv4-extra'
-import { getNode, hostUnit, routerUnits, unitKey } from '../core/state'
+import { freshState, getNode, hostUnit, routerUnits, unitKey } from '../core/state'
 import type { NetworkState, SimulationResult } from '../core/types'
 import { listRoutes, ospfNeighbors } from '../routing/routing'
-import type { RouterNode, SwitchNode } from '../../schemas/mission-types'
+import type { RouterNode, ServerNode, SwitchNode } from '../../schemas/mission-types'
+import { resolveDhcpLease } from '../services/dhcp'
+import { syncTime } from '../services/ntp'
+import { createContext } from '../simulation/context'
 
 export interface DiagnosticOption {
   id: string
@@ -17,11 +20,14 @@ export interface DiagnosticOutput {
 
 export function getDiagnosticOptions(node: MissionNode): DiagnosticOption[] {
   if (isHostNode(node)) {
-    return [
+    const options: DiagnosticOption[] = [
       { id: 'ipconfig', label: 'Ver configuración IP' },
       { id: 'routes', label: 'Ver tabla de rutas' },
       { id: 'arp', label: 'Ver caché ARP' },
+      { id: 'time', label: 'Ver hora y NTP' },
     ]
+    if (node.kind === 'server') options.push({ id: 'services', label: 'Ver servicios' })
+    return options
   }
   if (isSwitchNode(node)) {
     return [
@@ -46,30 +52,91 @@ function pad(value: string, width: number): string {
   return value.length >= width ? `${value} ` : value.padEnd(width, ' ')
 }
 
-function hostIpConfig(node: MissionNode): DiagnosticOutput {
+function hostIpConfig(state: NetworkState, node: MissionNode): DiagnosticOutput {
   if (!isHostNode(node)) return { command: '$ ip a', text: '' }
   const iface = node.interfaces[0]
   const lines = ['$ ip a', '']
   lines.push(`${iface.name}:`)
   lines.push(`  state ${iface.adminUp ? 'UP' : 'DOWN (administratively down)'}`)
-  lines.push(`  inet ${iface.ip}/${iface.prefix}`)
-  lines.push(`  gateway ${iface.gateway}`)
-  lines.push(`  dns ${iface.dns ?? '(no configurado)'}`)
+  if (iface.dhcp) {
+    lines.push('  modo DHCP')
+    const lease = resolveDhcpLease(state, node.id, iface.id)
+    if (lease.ok && lease.lease) {
+      lines.push(`  inet ${lease.lease.ip}/${lease.lease.prefix}`)
+      lines.push(`  gateway ${lease.lease.gateway}`)
+      lines.push(`  dns ${lease.lease.dns}`)
+      lines.push(`  concesión de ${lease.lease.serverName}`)
+    } else {
+      lines.push('  inet (sin dirección)')
+      lines.push('  gateway (pendiente de DHCP)')
+      lines.push('  dns (pendiente de DHCP)')
+      lines.push('  dhcp sin respuesta del servidor')
+    }
+  } else {
+    lines.push(`  inet ${iface.ip}/${iface.prefix}`)
+    lines.push(`  gateway ${iface.gateway}`)
+    lines.push(`  dns ${iface.dns ?? '(no configurado)'}`)
+  }
+  if (iface.ntp !== undefined) lines.push(`  ntp ${iface.ntp || '(no configurado)'}`)
   if (iface.wifiSsid !== undefined) lines.push(`  wifi ${iface.wifiSsid || '(sin asociar)'}`)
   return { command: `$ ip a`, text: lines.join('\n') }
 }
 
-function hostRoutes(node: MissionNode): DiagnosticOutput {
+function hostRoutes(state: NetworkState, node: MissionNode): DiagnosticOutput {
   if (!isHostNode(node)) return { command: '$ ip route', text: '' }
   const iface = node.interfaces[0]
   const lines = ['$ ip route', '']
-  const net = parseIp(iface.ip)
+  const unit = hostUnit(state, node.id)
+  if (!unit || unit.ip === '0.0.0.0') {
+    lines.push('(sin ruta: la interfaz no tiene dirección IP)')
+    return { command: '$ ip route', text: lines.join('\n') }
+  }
+  const net = parseIp(unit.ip)
   if (net.ok) {
     const info = net.info
     lines.push(`${info.network}/${info.prefix} dev ${iface.name} proto kernel scope link`)
   }
-  lines.push(`default via ${iface.gateway} dev ${iface.name}`)
+  lines.push(`default via ${unit.gateway} dev ${iface.name}`)
   return { command: '$ ip route', text: lines.join('\n') }
+}
+
+function hostTime(state: NetworkState, node: MissionNode): DiagnosticOutput {
+  const lines = ['$ timedatectl', '']
+  if (!isHostNode(node)) return { command: '$ timedatectl', text: '' }
+  const iface = node.interfaces[0]
+  lines.push(`NTP configurado: ${iface.ntp ?? '(no configurado)'}`)
+  const ctx = createContext(freshState(state))
+  const sync = syncTime(ctx, node.id)
+  if (sync.ok) {
+    lines.push(`Estado: sincronizado con ${sync.serverIp}`)
+  } else {
+    lines.push('Estado: reloj sin sincronizar')
+    lines.push(`Causa: ${sync.failure?.reasonMessage ?? 'sin respuesta del servidor NTP'}`)
+  }
+  return { command: '$ timedatectl', text: lines.join('\n') }
+}
+
+function serverServices(node: MissionNode): DiagnosticOutput {
+  if (node.kind !== 'server') return { command: '$ systemctl list-units', text: '' }
+  const server: ServerNode = node
+  const lines = ['$ systemctl list-units', '']
+  const dns = server.services?.dns
+  lines.push(
+    `dns: ${dns ? (dns.enabled ? `activo (${dns.records.length} registro(s))` : 'detenido') : '(no instalado)'}`,
+  )
+  const web = server.services?.web
+  lines.push(`web: ${web ? (web.enabled ? 'activo' : 'detenido') : '(no instalado)'}`)
+  const dhcp = server.services?.dhcp
+  if (dhcp) {
+    lines.push(
+      `dhcp: ${dhcp.enabled ? `activo · rango ${dhcp.poolStart}-${dhcp.poolEnd} · puerta ${dhcp.gateway} · DNS ${dhcp.dns}` : 'detenido'}`,
+    )
+  } else {
+    lines.push('dhcp: (no instalado)')
+  }
+  const ntp = server.services?.ntp
+  lines.push(`ntp: ${ntp ? (ntp.enabled ? 'activo' : 'detenido') : '(no instalado)'}`)
+  return { command: '$ systemctl list-units', text: lines.join('\n') }
 }
 
 function arpTable(state: NetworkState, nodeId: string): { entries: { ip: string; mac: string }[]; interfaceName: string }[] {
@@ -274,9 +341,11 @@ export function runDiagnostic(state: NetworkState, nodeId: string, diagnosticId:
   const node = getNode(state, nodeId)
   if (!node) return { command: '', text: `Dispositivo desconocido: ${nodeId}` }
   if (isHostNode(node)) {
-    if (diagnosticId === 'ipconfig') return hostIpConfig(node)
-    if (diagnosticId === 'routes') return hostRoutes(node)
+    if (diagnosticId === 'ipconfig') return hostIpConfig(state, node)
+    if (diagnosticId === 'routes') return hostRoutes(state, node)
     if (diagnosticId === 'arp') return hostArp(state, nodeId)
+    if (diagnosticId === 'time') return hostTime(state, node)
+    if (diagnosticId === 'services') return serverServices(node)
   }
   if (isSwitchNode(node)) {
     if (diagnosticId === 'vlans') return switchVlans(node)

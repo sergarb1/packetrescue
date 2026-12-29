@@ -45,7 +45,7 @@ export function resolveName(ctx: TraceContext, sourceNodeId: string, name: strin
     return { ok: false, failure }
   }
 
-  const dnsIp = sourceNode.interfaces[0].dns
+  const dnsIp = unit.dns ?? sourceNode.interfaces[0].dns
   if (!dnsIp) {
     const failure: FailureInfo = {
       nodeId: sourceNodeId,

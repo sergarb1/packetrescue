@@ -20,6 +20,8 @@ export const hostInterfaceSchema = z.object({
   prefix: prefixNumber,
   gateway: ipv4String,
   dns: ipv4String.optional(),
+  ntp: ipv4String.optional(),
+  dhcp: z.boolean().optional(),
   wifiSsid: z.string().optional(),
 })
 
@@ -35,6 +37,19 @@ export const dnsServiceSchema = z.object({
 })
 
 export const webServiceSchema = z.object({
+  enabled: z.boolean(),
+})
+
+export const dhcpServiceSchema = z.object({
+  enabled: z.boolean(),
+  poolStart: ipv4String,
+  poolEnd: ipv4String,
+  prefix: prefixNumber,
+  gateway: ipv4String,
+  dns: ipv4String,
+})
+
+export const ntpServiceSchema = z.object({
   enabled: z.boolean(),
 })
 
@@ -58,6 +73,8 @@ export const serverSchema = z.object({
     .object({
       dns: dnsServiceSchema.optional(),
       web: webServiceSchema.optional(),
+      dhcp: dhcpServiceSchema.optional(),
+      ntp: ntpServiceSchema.optional(),
     })
     .optional(),
 })
@@ -209,6 +226,13 @@ export const repairSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('setLink'), linkId: z.string(), up: z.boolean() }),
   z.object({ type: z.literal('setWifi'), nodeId: z.string(), interfaceId: z.string(), ssid: z.string().min(1) }),
   z.object({ type: z.literal('setStp'), nodeId: z.string(), interfaceId: z.string(), blocked: z.boolean() }),
+  z.object({
+    type: z.literal('setService'),
+    nodeId: z.string(),
+    service: z.enum(['dhcp', 'ntp']),
+    enabled: z.boolean(),
+  }),
+  z.object({ type: z.literal('setNtp'), nodeId: z.string(), interfaceId: z.string(), ntp: ipv4String }),
 ])
 
 /* -------------------------------------------------------------------------- */
@@ -222,6 +246,7 @@ export const winConditionSchema: z.ZodType<WinCondition> = z.lazy(() =>
     z.object({ type: z.literal('not'), condition: winConditionSchema }),
     z.object({ type: z.literal('icmpReachable'), source: z.string(), target: z.string() }),
     z.object({ type: z.literal('dnsResolves'), client: z.string(), name: z.string(), expectedIp: ipv4String.optional() }),
+    z.object({ type: z.literal('ntpSynced'), client: z.string() }),
     z.object({ type: z.literal('interfaceUp'), nodeId: z.string(), interfaceId: z.string() }),
     z.object({ type: z.literal('addressWithinSubnet'), nodeId: z.string(), interfaceId: z.string() }),
     z.object({ type: z.literal('noDuplicateAddresses') }),

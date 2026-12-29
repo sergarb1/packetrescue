@@ -112,6 +112,20 @@ export function dnsCandidates(state: NetworkState, nodeId: string): string[] {
   return sortIps([...candidates].filter((ip) => isValidIpv4(ip)))
 }
 
+/** Candidatos de servidor NTP: el actual y las IPs de los equipos de la red. */
+export function ntpCandidates(state: NetworkState, nodeId: string): string[] {
+  const candidates = new Set<string>()
+  const node = getNode(state, nodeId)
+  if (node && isHostNode(node)) {
+    const ntp = node.interfaces[0].ntp
+    if (ntp) candidates.add(ntp)
+  }
+  for (const n of state.nodes) {
+    if (isHostNode(n)) candidates.add(n.interfaces[0].ip)
+  }
+  return sortIps([...candidates].filter((ip) => isValidIpv4(ip)))
+}
+
 export function switchVlans(node: SwitchNode): { id: number; name: string }[] {
   return [...node.vlans].sort((a, b) => a.id - b.id)
 }

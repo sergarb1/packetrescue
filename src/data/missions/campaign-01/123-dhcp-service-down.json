@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 1,
+  "id": "123",
+  "version": 1,
+  "title": "El PC no recibe dirección DHCP",
+  "campaign": "campaign-01",
+  "sector": "Servicios de red",
+  "difficulty": 2,
+  "estimatedMinutes": 6,
+  "description": "PC-Dirección está configurado como cliente DHCP, pero no consigue dirección IP. El resto de equipos de la oficina tiene configurada su IP de forma fija y funciona con normalidad.",
+  "context": "Empresa Gestoría Norte. La red de la oficina es 192.168.10.0/24. SRV-Intranet (192.168.10.10) aloja el DNS de la oficina y además es el servidor DHCP que reparte las direcciones del rango 192.168.10.100-192.168.10.110, con puerta de enlace 192.168.10.1 y DNS 192.168.10.10. El equipo nuevo de Dirección se dejó configurado para pedir la IP automáticamente.",
+  "symptoms": [
+    "PC-Dirección indica que no tiene dirección IP asignada.",
+    "El ping desde PC-Dirección falla porque el equipo no tiene IP.",
+    "Los demás equipos de la oficina llegan a SRV-Intranet sin problemas."
+  ],
+  "objectives": [
+    "Conseguir que PC-Dirección obtenga una dirección IP válida por DHCP.",
+    "Recuperar la conectividad entre PC-Dirección y SRV-Intranet.",
+    "Recuperar la resolución de nombres desde PC-Dirección."
+  ],
+  "curriculum": {
+    "topics": ["DHCP", "Concesión de direcciones", "Servidor DHCP", "Servicios de red"],
+    "unitIds": ["07"],
+    "learningOutcomes": []
+  },
+  "resources": {
+    "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/07-servicios-red"
+  },
+  "hints": [
+    "Un cliente DHCP no tiene IP propia: necesita que un servidor DHCP de su misma red local le conceda una. Mira primero la configuración del PC y después el servidor.",
+    "El servidor DHCP debe estar activo y su rango de direcciones libre. Un servicio detenido no responde a las peticiones del cliente.",
+    "Selecciona SRV-Intranet, revisa sus servicios y activa el servicio DHCP. PC-Dirección recibirá la primera dirección libre del rango."
+  ],
+  "nodes": [
+    {
+      "kind": "pc",
+      "id": "pc-dhcp",
+      "name": "PC-Dirección",
+      "x": 55,
+      "y": 130,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "0.0.0.0",
+          "prefix": 24,
+          "gateway": "0.0.0.0",
+          "dhcp": true
+        }
+      ]
+    },
+    {
+      "kind": "switch",
+      "id": "sw1",
+      "name": "SW-Oficina",
+      "x": 175,
+      "y": 130,
+      "vlans": [{ "id": 1, "name": "DEFAULT" }],
+      "ports": [
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/2", "name": "Fa0/2", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/3", "name": "Fa0/3", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] }
+      ]
+    },
+    {
+      "kind": "server",
+      "id": "server1",
+      "name": "SRV-Intranet",
+      "x": 300,
+      "y": 66,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.10.10",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.10.10"
+        }
+      ],
+      "services": {
+        "dns": {
+          "enabled": true,
+          "records": [{ "name": "intranet.local", "type": "A", "ip": "192.168.10.10" }]
+        },
+        "web": { "enabled": true },
+        "dhcp": {
+          "enabled": false,
+          "poolStart": "192.168.10.100",
+          "poolEnd": "192.168.10.110",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.10.10"
+        },
+        "ntp": { "enabled": true }
+      }
+    },
+    {
+      "kind": "router",
+      "id": "router1",
+      "name": "R-EDGE",
+      "x": 300,
+      "y": 194,
+      "interfaces": [{ "id": "G0/0", "name": "G0/0", "adminUp": true, "ip": "192.168.10.1", "prefix": 24, "subinterfaces": [] }],
+      "staticRoutes": []
+    }
+  ],
+  "links": [
+    { "id": "l1", "a": { "nodeId": "pc-dhcp", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/1" } },
+    { "id": "l2", "a": { "nodeId": "sw1", "interfaceId": "Fa0/2" }, "b": { "nodeId": "server1", "interfaceId": "eth0" } },
+    { "id": "l3", "a": { "nodeId": "sw1", "interfaceId": "Fa0/3" }, "b": { "nodeId": "router1", "interfaceId": "G0/0" } }
+  ],
+  "winConditions": {
+    "type": "all",
+    "conditions": [
+      { "type": "icmpReachable", "source": "pc-dhcp", "target": "server1" },
+      { "type": "icmpReachable", "source": "server1", "target": "pc-dhcp" },
+      { "type": "dnsResolves", "client": "pc-dhcp", "name": "intranet.local", "expectedIp": "192.168.10.10" }
+    ]
+  },
+  "scoring": {
+    "threeStarsMaxMoves": 1,
+    "twoStarsMaxMoves": 3,
+    "hintPenalty": 1,
+    "xpBase": 160
+  },
+  "referenceSolution": [
+    { "type": "setService", "nodeId": "server1", "service": "dhcp", "enabled": true }
+  ],
+  "debrief": {
+    "cause": "El servicio DHCP de SRV-Intranet estaba detenido, así que PC-Dirección no recibía ninguna concesión.",
+    "why": "PC-Dirección emite su petición DHCP en difusión, pero nadie en su red local le responde con una dirección IP, máscara, puerta de enlace y DNS. Sin dirección IP, el equipo no puede hacer ARP ni enviar tráfico.",
+    "concept": "DHCP asigna automáticamente la configuración IP a los clientes desde un rango o pool del servidor. El cliente necesita que el servicio DHCP esté activo en un servidor alcanzable de su misma red local.",
+    "commonMistakes": [
+      "Intentar poner una IP fija a un equipo que debe seguir usando DHCP en lugar de reparar el servidor.",
+      "Pensar que el problema es el DNS o la puerta de enlace antes de comprobar si el equipo tiene dirección IP.",
+      "Buscar el servidor DHCP en otra red: las peticiones DHCP son de difusión y no cruzan routers."
+    ]
+  }
+}

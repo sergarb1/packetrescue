@@ -1,6 +1,7 @@
 import type { MissionLink, MissionNode, RouterNode } from '../../schemas/mission-types'
 import { isHostNode, isRouterNode, isSwitchNode } from '../../schemas/mission-types'
 import type { NetworkState, RuntimeState } from './types'
+import { resolveDhcpLease } from '../services/dhcp'
 
 export function emptyRuntime(): RuntimeState {
   return { arp: {}, macTables: {}, nat: {} }
@@ -101,6 +102,7 @@ export interface L3Unit {
   adminUp: boolean
   mac: string
   gateway?: string
+  dns?: string
 }
 
 export function hostUnit(state: NetworkState, nodeId: string, interfaceId?: string): L3Unit | undefined {
@@ -108,6 +110,24 @@ export function hostUnit(state: NetworkState, nodeId: string, interfaceId?: stri
   if (!node || !isHostNode(node)) return undefined
   const iface = interfaceId ? node.interfaces.find((i) => i.id === interfaceId) : node.interfaces[0]
   if (!iface) return undefined
+  if (iface.dhcp) {
+    // Cliente DHCP: la dirección, máscara, puerta de enlace y DNS salen de la concesión.
+    const resolution = resolveDhcpLease(state, node.id, iface.id)
+    const lease = resolution.ok ? resolution.lease : undefined
+    return {
+      role: 'host',
+      nodeId: node.id,
+      physicalInterfaceId: iface.id,
+      physicalInterfaceName: iface.name,
+      vlanTag: null,
+      ip: lease?.ip ?? '0.0.0.0',
+      prefix: lease?.prefix ?? iface.prefix,
+      adminUp: iface.adminUp,
+      mac: macOf(state, node.id, iface.id),
+      gateway: lease?.gateway ?? '',
+      dns: lease?.dns,
+    }
+  }
   return {
     role: 'host',
     nodeId: node.id,
@@ -119,6 +139,7 @@ export function hostUnit(state: NetworkState, nodeId: string, interfaceId?: stri
     adminUp: iface.adminUp,
     mac: macOf(state, node.id, iface.id),
     gateway: iface.gateway,
+    dns: iface.dns,
   }
 }
 

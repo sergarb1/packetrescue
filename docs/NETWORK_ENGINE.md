@@ -89,13 +89,14 @@ Un ping por IP puede funcionar mientras uno por nombre falla: es el caso típico
 
 Tipos soportados: `setIp`, `setPrefix`, `setGateway`, `setDns`, `setAdmin`, `setAccessVlan`,
 `setPortMode`, `setTrunkAllowed`, `addStaticRoute`, `removeStaticRoute`, `setOspf`, `setNat`,
-`setAcl`, `setHsrp`, `setLink`, `setWifi`, `setStp`. Validan el dispositivo y la interfaz,
+`setAcl`, `setHsrp`, `setLink`, `setWifi`, `setStp`, `setService` (activar o detener DHCP/NTP en un
+servidor) y `setNtp` (servidor NTP de un host). Validan el dispositivo y la interfaz,
 aplican el cambio y reinician las cachés. Devuelven `{ ok, message }` con texto en español para
 el historial.
 
 ## Condiciones de victoria (`validation/winConditions.ts`)
 
-Predicados: `icmpReachable`, `dnsResolves`, `interfaceUp`, `addressWithinSubnet`,
+Predicados: `icmpReachable`, `dnsResolves`, `ntpSynced`, `interfaceUp`, `addressWithinSubnet`,
 `noDuplicateAddresses`, y combinadores `all`, `any`, `not`. Se evalúan sobre un estado con cachés
 vacías. `evaluateWinConditions` devuelve también el estado de cada hoja para mostrar al alumno qué
 objetivos faltan (con un detalle técnico) sin revelar la configuración correcta.
@@ -108,7 +109,10 @@ solución de referencia la resuelva de verdad.
 
 ## Limitaciones actuales
 
-- DHCP, HTTP, NTP y archivos están reservados en el modelo (servicios) pero sin simulación todavía.
+- DHCP es educativo y determinista: un host con `dhcp: true` recibe la primera dirección libre
+  del rango (`services.dhcp`) de un servidor DHCP alcanzable en su misma red local; no hay
+  temporizador de arrendamiento ni renovación. NTP comprueba que el cliente apunta a un servidor
+  accesible con el servicio activo. HTTP y archivos siguen sin simulación.
 - No hay EtherChannel, IPv6, congestión/latencia ni Wi-Fi avanzado (canales, cobertura, seguridad WLAN).
 - Wi-Fi y STP son modelos educativos simplificados: el Wi-Fi comprueba el SSID del enlace y STP se
   representa con puertos en estado blocking/forwarding, sin cálculo de bucles ni convergencia.

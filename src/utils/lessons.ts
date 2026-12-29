@@ -40,6 +40,10 @@ export function lessonForRepair(repair: Repair): string {
       return 'En una red Wi-Fi el cliente debe asociarse al SSID correcto de la red corporativa para poder enviar tráfico a la LAN.'
     case 'setStp':
       return 'STP bloquea puertos para evitar bucles en enlaces redundantes. Un puerto bloqueado no reenvía tráfico hasta que pasa a forwarding.'
+    case 'setService':
+      return 'Los servicios de red (DHCP, DNS, NTP) deben estar activos en el servidor. Si el servicio está detenido, los clientes no reciben respuesta aunque el equipo sea alcanzable.'
+    case 'setNtp':
+      return 'NTP sincroniza el reloj del equipo con un servidor de hora. El cliente debe apuntar a un servidor NTP accesible que tenga el servicio activo.'
   }
 }
 
@@ -78,6 +82,16 @@ const THEORY: { match: RegExp; title: string; text: string }[] = [
     match: /trunk|802\.1q|router-on-a-stick/i,
     title: 'Trunks 802.1Q',
     text: 'Un trunk transporta varias VLAN con etiquetas 802.1Q. Solo deja pasar las VLAN incluidas en su lista de VLANs permitidas.',
+  },
+  {
+    match: /dhcp|concesión|servicio dhcp/i,
+    title: 'DHCP',
+    text: 'DHCP reparte dirección IP, máscara, puerta de enlace y DNS a los clientes que lo piden. El cliente no tiene IP válida hasta que un servidor DHCP de su misma red local le concede una.',
+  },
+  {
+    match: /ntp|sincronización horaria|servidor de hora/i,
+    title: 'NTP',
+    text: 'NTP sincroniza el reloj del equipo con un servidor de hora. El cliente debe apuntar a un servidor NTP accesible y con el servicio activo.',
   },
   {
     match: /dns|resolución de nombres|servidor dns/i,
@@ -145,6 +159,14 @@ const STARTER_TIPS: { match: RegExp; text: string }[] = [
   {
     match: /wi-fi|wifi|inalámbricas|ssid|802\.11/i,
     text: 'Mira a qué red Wi-Fi está asociado el equipo y compárala con el SSID de la red corporativa.',
+  },
+  {
+    match: /dhcp|concesión|servicio dhcp/i,
+    text: 'Comprueba si el equipo tiene dirección IP o la pide por DHCP. Si no la recibe, revisa el servidor DHCP y su servicio.',
+  },
+  {
+    match: /ntp|sincronización horaria|servidor de hora/i,
+    text: 'Mira qué servidor NTP tiene configurado el equipo y si ese servidor es alcanzable y tiene el servicio activo.',
   },
   {
     match: /stp|spanning|bucle/i,

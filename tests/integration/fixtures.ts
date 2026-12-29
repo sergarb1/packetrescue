@@ -10,7 +10,7 @@ export function pcNode(
   ip: string,
   prefix: number,
   gateway: string,
-  extra: { dns?: string; adminUp?: boolean } = {},
+  extra: { dns?: string; adminUp?: boolean; dhcp?: boolean } = {},
 ): PcNode {
   return {
     kind: 'pc',
@@ -27,6 +27,7 @@ export function pcNode(
         prefix,
         gateway,
         ...(extra.dns ? { dns: extra.dns } : {}),
+        ...(extra.dhcp ? { dhcp: true } : {}),
       },
     ],
   }

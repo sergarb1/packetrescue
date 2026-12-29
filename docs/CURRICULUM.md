@@ -13,7 +13,7 @@ Los apuntes de referencia son [ApuntesRedes](https://sergarb1.github.io/ApuntesR
 | 04 · Direccionamiento IP y subnetting | https://sergarb1.github.io/ApuntesRedes/04-direccionamiento-ip | Tickets 101, 102, 104, 105, 107 y 115 |
 | 05 · Switching y redes VLAN | https://sergarb1.github.io/ApuntesRedes/05-switching | Tickets 100, 103, 106 y 108 |
 | 06 · Trunking y enrutamiento inter-VLAN | https://sergarb1.github.io/ApuntesRedes/06-trunking-inter-vlan | Tickets 110, 112 y 113 |
-| 07 · Servicios de red: DHCP, DNS y NTP | https://sergarb1.github.io/ApuntesRedes/07-servicios-red | DNS en tickets 104 y 114; DHCP/NTP pendientes |
+| 07 · Servicios de red: DHCP, DNS y NTP | https://sergarb1.github.io/ApuntesRedes/07-servicios-red | DNS en tickets 104 y 114; DHCP en 123; NTP en 124 |
 | 08 · Enrutamiento estático | https://sergarb1.github.io/ApuntesRedes/08-enrutamiento-estatico | Tickets 109 y 111 |
 | 09 · Enrutamiento dinámico con OSPF | https://sergarb1.github.io/ApuntesRedes/09-ospf | Ticket 116 (OSPF entre dos routers) |
 | 10 · NAT y PAT | https://sergarb1.github.io/ApuntesRedes/10-nat-pat | Ticket 117 (NAT/PAT de salida) |

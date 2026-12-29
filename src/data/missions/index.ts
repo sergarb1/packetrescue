@@ -22,6 +22,8 @@ import hsrpWrongVirtualIp from './campaign-01/119-hsrp-wrong-virtual-ip.json'
 import cableUnplugged from './campaign-01/120-cable-unplugged.json'
 import wifiWrongSsid from './campaign-01/121-wifi-wrong-ssid.json'
 import stpBlockedPort from './campaign-01/122-stp-blocked-port.json'
+import dhcpServiceDown from './campaign-01/123-dhcp-service-down.json'
+import ntpWrongServer from './campaign-01/124-ntp-wrong-server.json'
 
 /**
  * Índice de misiones. Cada misión vive en su propio archivo JSON dentro de
@@ -53,6 +55,8 @@ const rawMissions: Mission[] = [
   cableUnplugged as unknown as Mission,
   wifiWrongSsid as unknown as Mission,
   stpBlockedPort as unknown as Mission,
+  dhcpServiceDown as unknown as Mission,
+  ntpWrongServer as unknown as Mission,
 ]
 
 export const missions: Mission[] = rawMissions

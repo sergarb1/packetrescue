@@ -69,7 +69,8 @@ npm run build
   router desactivada, **114** DNS que no conoce el nombre, **115** IP de otra subred,
   **116** OSPF desactivado, **117** sin NAT hacia Internet, **118** ACL bloquea a invitados,
   **119** HSRP con IP virtual equivocada, **120** cable de red desconectado, **121** Wi-Fi conectado
-  a la red equivocada y **122** puerto bloqueado por STP.
+  a la red equivocada, **122** puerto bloqueado por STP, **123** el PC no recibe dirección DHCP y
+  **124** reloj sin sincronizar por NTP.
 - Desbloqueo (`store.isUnlocked`): todas las misiones están disponibles desde el inicio. El chip
   «Siguiente» sigue marcando la primera pendiente, pero no bloquea ninguna. No rompas partidas guardadas.
 - Los candidatos táctiles de reparación se generan en `src/engine/diagnostics/candidates.ts`; si

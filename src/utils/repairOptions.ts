@@ -9,6 +9,7 @@ import {
   gatewayCandidates,
   hsrpVirtualCandidates,
   maskCandidates,
+  ntpCandidates,
   staticRouteCandidates,
   switchVlans,
   wifiCandidates,
@@ -73,71 +74,75 @@ export function buildRepairOptions(state: NetworkState, node: MissionNode, switc
 
   if (isHostNode(node)) {
     const iface = node.interfaces[0]
-    const options: RepairOption[] = [
-      {
-        key: 'ip',
-        label: 'Cambiar dirección IP',
-        hint: `Actual: ${iface.ip}`,
-        sheet: {
-          kind: 'ip',
-          title: 'Dirección IP',
-          subtitle: `${node.name} · ${iface.name}`,
-          current: iface.ip,
-          candidates: addressCandidates(state, node.id, iface.id),
-          make: (value) => ({ type: 'setIp', nodeId: node.id, interfaceId: iface.id, ip: value }),
+    const options: RepairOption[] = []
+    if (!iface.dhcp) {
+      // Los clientes DHCP reciben IP, máscara, puerta de enlace y DNS del servidor.
+      options.push(
+        {
+          key: 'ip',
+          label: 'Cambiar dirección IP',
+          hint: `Actual: ${iface.ip}`,
+          sheet: {
+            kind: 'ip',
+            title: 'Dirección IP',
+            subtitle: `${node.name} · ${iface.name}`,
+            current: iface.ip,
+            candidates: addressCandidates(state, node.id, iface.id),
+            make: (value) => ({ type: 'setIp', nodeId: node.id, interfaceId: iface.id, ip: value }),
+          },
         },
-      },
-      {
-        key: 'prefix',
-        label: 'Cambiar máscara de subred',
-        hint: `Actual: /${iface.prefix}`,
-        sheet: {
-          kind: 'prefix',
-          title: 'Máscara de subred',
-          subtitle: `${node.name} · ${iface.name}`,
-          current: iface.prefix,
-          candidates: maskCandidates(iface.prefix),
-          make: (value) => ({ type: 'setPrefix', nodeId: node.id, interfaceId: iface.id, prefix: value }),
+        {
+          key: 'prefix',
+          label: 'Cambiar máscara de subred',
+          hint: `Actual: /${iface.prefix}`,
+          sheet: {
+            kind: 'prefix',
+            title: 'Máscara de subred',
+            subtitle: `${node.name} · ${iface.name}`,
+            current: iface.prefix,
+            candidates: maskCandidates(iface.prefix),
+            make: (value) => ({ type: 'setPrefix', nodeId: node.id, interfaceId: iface.id, prefix: value }),
+          },
         },
-      },
-      {
-        key: 'gateway',
-        label: 'Cambiar puerta de enlace',
-        hint: `Actual: ${iface.gateway}`,
-        sheet: {
-          kind: 'ip',
-          title: 'Puerta de enlace',
-          subtitle: `${node.name} · ${iface.name}`,
-          current: iface.gateway,
-          candidates: gatewayCandidates(state, node.id),
-          make: (value) => ({ type: 'setGateway', nodeId: node.id, interfaceId: iface.id, gateway: value }),
+        {
+          key: 'gateway',
+          label: 'Cambiar puerta de enlace',
+          hint: `Actual: ${iface.gateway}`,
+          sheet: {
+            kind: 'ip',
+            title: 'Puerta de enlace',
+            subtitle: `${node.name} · ${iface.name}`,
+            current: iface.gateway,
+            candidates: gatewayCandidates(state, node.id),
+            make: (value) => ({ type: 'setGateway', nodeId: node.id, interfaceId: iface.id, gateway: value }),
+          },
         },
-      },
-      {
-        key: 'dns',
-        label: 'Cambiar servidor DNS',
-        hint: `Actual: ${iface.dns ?? 'sin configurar'}`,
-        sheet: {
-          kind: 'ip',
-          title: 'Servidor DNS',
-          subtitle: `${node.name} · ${iface.name}`,
-          current: iface.dns ?? '',
-          candidates: dnsCandidates(state, node.id),
-          make: (value) => ({ type: 'setDns', nodeId: node.id, interfaceId: iface.id, dns: value }),
+        {
+          key: 'dns',
+          label: 'Cambiar servidor DNS',
+          hint: `Actual: ${iface.dns ?? 'sin configurar'}`,
+          sheet: {
+            kind: 'ip',
+            title: 'Servidor DNS',
+            subtitle: `${node.name} · ${iface.name}`,
+            current: iface.dns ?? '',
+            candidates: dnsCandidates(state, node.id),
+            make: (value) => ({ type: 'setDns', nodeId: node.id, interfaceId: iface.id, dns: value }),
+          },
         },
+      )
+    }
+    options.push({
+      key: 'admin',
+      label: `${iface.adminUp ? 'Desactivar' : 'Activar'} interfaz ${iface.name}`,
+      sheet: {
+        kind: 'confirm',
+        title: `${iface.adminUp ? 'Desactivar' : 'Activar'} interfaz ${iface.name}`,
+        message: `La interfaz ${iface.name} de ${node.name} quedará ${iface.adminUp ? 'desactivada administrativamente' : 'activa'}.`,
+        danger: iface.adminUp,
+        make: () => ({ type: 'setAdmin', nodeId: node.id, interfaceId: iface.id, up: !iface.adminUp }),
       },
-      {
-        key: 'admin',
-        label: `${iface.adminUp ? 'Desactivar' : 'Activar'} interfaz ${iface.name}`,
-        sheet: {
-          kind: 'confirm',
-          title: `${iface.adminUp ? 'Desactivar' : 'Activar'} interfaz ${iface.name}`,
-          message: `La interfaz ${iface.name} de ${node.name} quedará ${iface.adminUp ? 'desactivada administrativamente' : 'activa'}.`,
-          danger: iface.adminUp,
-          make: () => ({ type: 'setAdmin', nodeId: node.id, interfaceId: iface.id, up: !iface.adminUp }),
-        },
-      },
-    ]
+    })
     if (iface.wifiSsid !== undefined) {
       const current = iface.wifiSsid
       const candidates = [...new Set([current, ...wifiCandidates(state)].filter(Boolean))]
@@ -154,6 +159,54 @@ export function buildRepairOptions(state: NetworkState, node: MissionNode, switc
           make: (value) => ({ type: 'setWifi', nodeId: node.id, interfaceId: iface.id, ssid: value }),
         },
       })
+    }
+    if (iface.ntp !== undefined) {
+      const current = iface.ntp
+      options.push({
+        key: 'ntp',
+        label: 'Cambiar servidor NTP',
+        hint: `Actual: ${current || 'sin configurar'}`,
+        sheet: {
+          kind: 'ip',
+          title: 'Servidor NTP',
+          subtitle: `${node.name} · ${iface.name}`,
+          current,
+          candidates: ntpCandidates(state, node.id),
+          make: (value) => ({ type: 'setNtp', nodeId: node.id, interfaceId: iface.id, ntp: value }),
+        },
+      })
+    }
+    if (node.kind === 'server') {
+      const dhcp = node.services?.dhcp
+      if (dhcp) {
+        options.push({
+          key: 'svc-dhcp',
+          label: `${dhcp.enabled ? 'Detener' : 'Activar'} servicio DHCP`,
+          hint: dhcp.enabled ? `Activo · rango ${dhcp.poolStart}-${dhcp.poolEnd}` : 'Estado: detenido',
+          sheet: {
+            kind: 'confirm',
+            title: `${dhcp.enabled ? 'Detener' : 'Activar'} servicio DHCP`,
+            message: `El servicio DHCP de ${node.name} quedará ${dhcp.enabled ? 'detenido' : 'activo'}.`,
+            danger: dhcp.enabled,
+            make: () => ({ type: 'setService', nodeId: node.id, service: 'dhcp', enabled: !dhcp.enabled }),
+          },
+        })
+      }
+      const ntp = node.services?.ntp
+      if (ntp) {
+        options.push({
+          key: 'svc-ntp',
+          label: `${ntp.enabled ? 'Detener' : 'Activar'} servicio NTP`,
+          hint: ntp.enabled ? 'Estado: activo' : 'Estado: detenido',
+          sheet: {
+            kind: 'confirm',
+            title: `${ntp.enabled ? 'Detener' : 'Activar'} servicio NTP`,
+            message: `El servicio NTP de ${node.name} quedará ${ntp.enabled ? 'detenido' : 'activo'}.`,
+            danger: ntp.enabled,
+            make: () => ({ type: 'setService', nodeId: node.id, service: 'ntp', enabled: !ntp.enabled }),
+          },
+        })
+      }
     }
     return [...linkOptions, ...options]
   }

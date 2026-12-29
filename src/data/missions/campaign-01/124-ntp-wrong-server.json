@@ -1,0 +1,135 @@
+{
+  "schemaVersion": 1,
+  "id": "124",
+  "version": 1,
+  "title": "Reloj sin sincronizar por NTP",
+  "campaign": "campaign-01",
+  "sector": "Servicios de red",
+  "difficulty": 2,
+  "estimatedMinutes": 6,
+  "description": "PC-Recepción tiene la hora desfasada y no consigue sincronizar su reloj. La red funciona: el equipo llega al servidor y resuelve nombres sin problemas.",
+  "context": "Empresa Gestoría Norte. La red de la oficina es 192.168.10.0/24. SRV-Intranet (192.168.10.10) aloja el DNS de la oficina y también el servidor NTP con el que se sincronizan los equipos. El resto de equipos ya tiene el reloj en hora; PC-Recepción se configuró con una dirección de servidor NTP que no existe.",
+  "symptoms": [
+    "PC-Recepción hace ping a SRV-Intranet y resuelve intranet.local sin problemas.",
+    "La hora del equipo está desfasada y el diagnóstico NTP indica que no puede alcanzar el servidor configurado.",
+    "Los demás equipos de la oficina sincronizan su reloj correctamente."
+  ],
+  "objectives": [
+    "Conseguir que PC-Recepción sincronice su reloj con el servidor NTP.",
+    "Mantener la conectividad IP y la resolución de nombres de PC-Recepción."
+  ],
+  "curriculum": {
+    "topics": ["NTP", "Sincronización horaria", "Servidor NTP", "Servicios de red"],
+    "unitIds": ["07"],
+    "learningOutcomes": []
+  },
+  "resources": {
+    "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/07-servicios-red"
+  },
+  "hints": [
+    "Si el ping y el DNS funcionan pero la hora no se sincroniza, el problema está en el servicio de hora. Mira el diagnóstico de hora del equipo.",
+    "El cliente NTP debe apuntar a la dirección de un servidor de hora accesible y con el servicio NTP activo.",
+    "En PC-Recepción cambia el servidor NTP a la dirección de SRV-Intranet, que es quien ofrece el servicio de hora."
+  ],
+  "nodes": [
+    {
+      "kind": "pc",
+      "id": "pc-recepcion",
+      "name": "PC-Recepción",
+      "x": 55,
+      "y": 130,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.10.20",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.10.10",
+          "ntp": "192.168.10.99"
+        }
+      ]
+    },
+    {
+      "kind": "switch",
+      "id": "sw1",
+      "name": "SW-Oficina",
+      "x": 175,
+      "y": 130,
+      "vlans": [{ "id": 1, "name": "DEFAULT" }],
+      "ports": [
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/2", "name": "Fa0/2", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/3", "name": "Fa0/3", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] }
+      ]
+    },
+    {
+      "kind": "server",
+      "id": "server1",
+      "name": "SRV-Intranet",
+      "x": 300,
+      "y": 66,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.10.10",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.10.10"
+        }
+      ],
+      "services": {
+        "dns": {
+          "enabled": true,
+          "records": [{ "name": "intranet.local", "type": "A", "ip": "192.168.10.10" }]
+        },
+        "web": { "enabled": true },
+        "ntp": { "enabled": true }
+      }
+    },
+    {
+      "kind": "router",
+      "id": "router1",
+      "name": "R-EDGE",
+      "x": 300,
+      "y": 194,
+      "interfaces": [{ "id": "G0/0", "name": "G0/0", "adminUp": true, "ip": "192.168.10.1", "prefix": 24, "subinterfaces": [] }],
+      "staticRoutes": []
+    }
+  ],
+  "links": [
+    { "id": "l1", "a": { "nodeId": "pc-recepcion", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/1" } },
+    { "id": "l2", "a": { "nodeId": "sw1", "interfaceId": "Fa0/2" }, "b": { "nodeId": "server1", "interfaceId": "eth0" } },
+    { "id": "l3", "a": { "nodeId": "sw1", "interfaceId": "Fa0/3" }, "b": { "nodeId": "router1", "interfaceId": "G0/0" } }
+  ],
+  "winConditions": {
+    "type": "all",
+    "conditions": [
+      { "type": "icmpReachable", "source": "pc-recepcion", "target": "server1" },
+      { "type": "dnsResolves", "client": "pc-recepcion", "name": "intranet.local", "expectedIp": "192.168.10.10" },
+      { "type": "ntpSynced", "client": "pc-recepcion" }
+    ]
+  },
+  "scoring": {
+    "threeStarsMaxMoves": 1,
+    "twoStarsMaxMoves": 3,
+    "hintPenalty": 1,
+    "xpBase": 160
+  },
+  "referenceSolution": [
+    { "type": "setNtp", "nodeId": "pc-recepcion", "interfaceId": "eth0", "ntp": "192.168.10.10" }
+  ],
+  "debrief": {
+    "cause": "PC-Recepción tenía configurado como servidor NTP la dirección 192.168.10.99, donde no hay ningún equipo.",
+    "why": "El cliente pide la hora a esa dirección, pero nadie responde en la red local. El ping y el DNS funcionan porque usan otra configuración; solo falla la sincronización horaria.",
+    "concept": "NTP sincroniza el reloj con un servidor de hora. El cliente debe apuntar a un servidor NTP accesible que tenga el servicio activo, no a una dirección cualquiera.",
+    "commonMistakes": [
+      "Pensar que un fallo de hora es un fallo de conectividad: sin NTP el ping y el DNS siguen funcionando.",
+      "Apuntar al router por defecto sin comprobar que ofrece el servicio NTP.",
+      "Tocar IP, máscara o DNS cuando la configuración de red ya es correcta."
+    ]
+  }
+}

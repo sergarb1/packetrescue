@@ -5,6 +5,7 @@ import type { NetworkState } from '../core/types'
 import { createContext } from '../simulation/context'
 import { ping } from '../simulation/ping'
 import { resolveName } from '../services/dns'
+import { syncTime } from '../services/ntp'
 
 export interface LeafResult {
   condition: WinCondition
@@ -21,7 +22,7 @@ export interface WinEvaluation {
 function targetLabel(state: NetworkState, target: string): string {
   const node = getNode(state, target)
   if (node) {
-    if (isHostNode(node)) return `${node.name} (${node.interfaces[0]?.ip ?? 'sin IP'})`
+    if (isHostNode(node)) return `${node.name} (${hostUnit(state, node.id)?.ip ?? node.interfaces[0]?.ip ?? 'sin IP'})`
     if (node.kind === 'router') {
       const units = routerUnits(state, node).filter((u) => u.ip)
       return `${node.name} (${units[0]?.ip ?? 'sin IP'})`
@@ -43,6 +44,8 @@ export function describeCondition(state: NetworkState, condition: WinCondition):
       return `Hay conectividad IP (ping) entre ${nodeName(state, condition.source)} y ${targetLabel(state, condition.target)}`
     case 'dnsResolves':
       return `${nodeName(state, condition.client)} resuelve el nombre "${condition.name}" por DNS`
+    case 'ntpSynced':
+      return `${nodeName(state, condition.client)} sincroniza su reloj con un servidor NTP`
     case 'interfaceUp':
       return `La interfaz ${condition.interfaceId} de ${nodeName(state, condition.nodeId)} está activa`
     case 'addressWithinSubnet':
@@ -55,7 +58,7 @@ export function describeCondition(state: NetworkState, condition: WinCondition):
 function resolveTargetIp(state: NetworkState, target: string): string {
   const node = getNode(state, target)
   if (node) {
-    if (isHostNode(node)) return node.interfaces[0]?.ip ?? target
+    if (isHostNode(node)) return hostUnit(state, node.id)?.ip ?? node.interfaces[0]?.ip ?? target
     if (node.kind === 'router') {
       const unit = routerUnits(state, node).find((u) => u.adminUp) ?? routerUnits(state, node)[0]
       return unit?.ip ?? target
@@ -112,6 +115,16 @@ function evaluateLeaf(state: NetworkState, condition: WinCondition): LeafEval {
       if (condition.expectedIp && resolution.ip !== condition.expectedIp) {
         return { satisfied: false, detail: `Resuelve a ${resolution.ip} en lugar de ${condition.expectedIp}` }
       }
+      return { satisfied: true }
+    }
+    case 'ntpSynced': {
+      const client = getNode(state, condition.client)
+      if (!client || !isHostNode(client)) {
+        return { satisfied: false, detail: `Cliente desconocido: ${condition.client}` }
+      }
+      const ctx = createContext(freshState(state))
+      const sync = syncTime(ctx, condition.client)
+      if (!sync.ok) return { satisfied: false, detail: sync.failure?.reasonMessage }
       return { satisfied: true }
     }
     case 'interfaceUp': {

@@ -246,6 +246,33 @@ function applyInner(
         message: `Puerto ${port.name} de ${node.name} ${repair.blocked ? 'bloqueado' : 'desbloqueado'} por STP.`,
       }
     }
+
+    case 'setService': {
+      if (node.kind !== 'server') return { ok: false, message: 'Solo un servidor puede tener servicios de red.' }
+      const services = node.services
+      if (repair.service === 'dhcp') {
+        if (!services?.dhcp) return { ok: false, message: `${node.name} no tiene servicio DHCP configurado.` }
+        services.dhcp.enabled = repair.enabled
+        return {
+          ok: true,
+          message: `Servicio DHCP ${repair.enabled ? 'activado' : 'detenido'} en ${node.name}.`,
+        }
+      }
+      if (!services?.ntp) return { ok: false, message: `${node.name} no tiene servicio NTP configurado.` }
+      services.ntp.enabled = repair.enabled
+      return {
+        ok: true,
+        message: `Servicio NTP ${repair.enabled ? 'activado' : 'detenido'} en ${node.name}.`,
+      }
+    }
+
+    case 'setNtp': {
+      if (!isHostish(node)) return { ok: false, message: 'Solo un equipo cliente puede configurar un servidor NTP.' }
+      const iface = node.interfaces.find((i) => i.id === repair.interfaceId) ?? node.interfaces[0]
+      if (!iface) return { ok: false, message: 'El equipo no tiene interfaz.' }
+      iface.ntp = repair.ntp
+      return { ok: true, message: `Servidor NTP de ${node.name} (${iface.name}) cambiado a ${repair.ntp}.` }
+    }
   }
   void state
   return { ok: false, message: 'Reparación no soportada.' }
@@ -298,6 +325,10 @@ export function describeRepair(state: NetworkState, repair: Repair): string {
       return `${node.name}: red Wi-Fi → ${repair.ssid}`
     case 'setStp':
       return `${node.name}: puerto ${repair.interfaceId} STP → ${repair.blocked ? 'blocking' : 'forwarding'}`
+    case 'setService':
+      return `${node.name}: servicio ${repair.service.toUpperCase()} ${repair.enabled ? 'activado' : 'detenido'}`
+    case 'setNtp':
+      return `${node.name}: servidor NTP → ${repair.ntp}`
   }
 }
 

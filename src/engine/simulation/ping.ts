@@ -4,6 +4,7 @@ import { deliverFrame } from '../ethernet/l2'
 import { findUnitsByIp, getNode, hostUnit, nodeName, type L3Unit } from '../core/state'
 import type { FailureInfo, NetworkState, SimulationResult } from '../core/types'
 import { resolveName } from '../services/dns'
+import { resolveDhcpLease } from '../services/dhcp'
 import { createContext, pushEvent, snapshotCaches, type TraceContext } from './context'
 import { tracePacket } from './trace'
 
@@ -97,6 +98,23 @@ export function ping(state: NetworkState, sourceNodeId: string, target: string):
     }
     pushEvent(ctx, { type: 'ping-failed', message: failure.reasonMessage, severity: 'error', protocol: 'ICMP' })
     return finish(ctx, false, failure)
+  }
+
+  const firstIface = sourceNode.interfaces[0]
+  if (firstIface?.dhcp) {
+    const lease = resolveDhcpLease(state, sourceNodeId, firstIface.id)
+    if (!lease.ok) {
+      const failure: FailureInfo = {
+        nodeId: sourceNodeId,
+        interfaceId: sourceUnit.physicalInterfaceId,
+        nodeName: sourceNode.name,
+        reasonCode: 'dhcpNoAddress',
+        reasonMessage: lease.reasonMessage ?? `${sourceNode.name} no tiene dirección IP por DHCP.`,
+      }
+      pushEvent(ctx, { type: 'dhcp-failed', message: failure.reasonMessage, severity: 'error', protocol: 'DHCP' })
+      pushEvent(ctx, { type: 'ping-failed', message: 'El ping falla porque el equipo no tiene dirección IP.', severity: 'error', protocol: 'ICMP' })
+      return finish(ctx, false, failure)
+    }
   }
 
   const targetText = target.trim()

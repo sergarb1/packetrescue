@@ -14,7 +14,15 @@ export interface SimulationEvent {
   metadata?: Record<string, unknown>
 }
 
-export type HopKind = 'arp-request' | 'arp-reply' | 'icmp-request' | 'icmp-reply' | 'dns-query' | 'dns-response'
+export type HopKind =
+  | 'arp-request'
+  | 'arp-reply'
+  | 'icmp-request'
+  | 'icmp-reply'
+  | 'dns-query'
+  | 'dns-response'
+  | 'ntp-request'
+  | 'ntp-response'
 
 /** Un salto físico (enlace) que recorre un paquete en la topología. */
 export interface SimulationHop {

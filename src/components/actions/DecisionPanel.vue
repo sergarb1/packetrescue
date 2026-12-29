@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useGameStore } from '@/stores/game'
 import { getDiagnosticOptions } from '@/engine/diagnostics/diagnostics'
+import { hostUnit } from '@/engine/core/state'
 import { isHostNode, isSwitchNode, type Repair } from '@/schemas/mission-types'
 import { buildRepairOptions } from '@/utils/repairOptions'
 import type { SheetConfig } from '@/components/actions/repair-types'
@@ -36,7 +37,8 @@ const pingTargets = computed<{ value: string; label: string }[]>(() => {
   }
   for (const n of st.nodes) {
     if (isHostNode(n) && n.id !== current.id) {
-      add(n.interfaces[0].ip, `${n.name} · ${n.interfaces[0].ip}`)
+      const ip = hostUnit(st, n.id)?.ip ?? n.interfaces[0].ip
+      if (ip !== '0.0.0.0') add(ip, `${n.name} · ${ip}`)
     }
     if (n.kind === 'server') {
       for (const record of n.services?.dns?.records ?? []) {

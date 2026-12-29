@@ -1,5 +1,5 @@
 import { isHostNode, isRouterNode, isSwitchNode, missionSchema, type Mission } from '../../schemas/mission'
-import { isValidIpv4, isValidPrefix } from '../addressing/ipv4'
+import { ipv4ToInt, isValidIpv4, isValidPrefix } from '../addressing/ipv4'
 import { applyRepair } from '../core/repairs'
 import { createState } from '../core/state'
 import { evaluateWinConditions, satisfiesCondition } from './winConditions'
@@ -50,6 +50,14 @@ function checkConditionReferences(mission: Mission, errors: string[]): void {
       }
       case 'dnsResolves': {
         if (!nodeIds.has(cond.client)) errors.push(`winConditions: el cliente DNS "${cond.client}" no existe.`)
+        return
+      }
+      case 'ntpSynced': {
+        if (!nodeIds.has(cond.client)) {
+          errors.push(`winConditions: el cliente NTP "${cond.client}" no existe.`)
+        } else if (!mission.nodes.some((n) => n.id === cond.client && (n.kind === 'pc' || n.kind === 'server'))) {
+          errors.push(`winConditions: el cliente NTP "${cond.client}" no es un equipo cliente.`)
+        }
         return
       }
       case 'interfaceUp':
@@ -147,6 +155,18 @@ export function validateMission(raw: unknown): MissionValidationResult {
         if (!isValidIpv4(iface.ip)) errors.push(`${node.id}: IP no válida.`)
         if (!isValidPrefix(iface.prefix)) errors.push(`${node.id}: prefijo no válido.`)
         if (!isValidIpv4(iface.gateway)) errors.push(`${node.id}: gateway no válido.`)
+        if (iface.dhcp && iface.ip !== '0.0.0.0') {
+          warnings.push(`${node.id} ${iface.id}: usa DHCP; la IP fija configurada se ignora.`)
+        }
+      }
+      if (node.kind === 'server' && node.services?.dhcp) {
+        const dhcp = node.services.dhcp
+        if (ipv4ToInt(dhcp.poolStart) > ipv4ToInt(dhcp.poolEnd)) {
+          warnings.push(`${node.id}: el rango DHCP está vacío (poolStart mayor que poolEnd).`)
+        }
+        if (dhcp.gateway === dhcp.dns) {
+          warnings.push(`${node.id}: la puerta de enlace y el DNS del pool DHCP son la misma IP.`)
+        }
       }
     }
   }

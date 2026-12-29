@@ -28,13 +28,16 @@ declarativos en JSON.
   ACL entrantes (`permit`/`deny`, `ip`/`icmp`) y HSRP (IP virtual, prioridad, router activo).
 - Enlaces caídos (`link.down`), Wi-Fi por SSID (`host.wifiSsid` frente a `link.wireless.ssid`) y
   puertos de switch bloqueados por STP (`port.stpBlocked`).
+- DHCP determinista: hosts con `dhcp: true` reciben la primera dirección libre del rango del
+  servidor DHCP de su red local (`services.dhcp`). NTP: el cliente sincroniza con un servidor
+  accesible que tenga `services.ntp.enabled`.
 - Reparaciones: `setIp`, `setPrefix`, `setGateway`, `setDns`, `setAdmin`, `setAccessVlan`, `setPortMode`,
   `setTrunkAllowed`, `addStaticRoute`, `removeStaticRoute`, `setOspf`, `setNat`, `setAcl`, `setHsrp`,
-  `setLink`, `setWifi`, `setStp`.
+  `setLink`, `setWifi`, `setStp`, `setService`, `setNtp`.
 - Diagnósticos CLI de solo lectura, condiciones de victoria declarativas, puntuación (estrellas/XP/rangos).
 - Validación completa de misiones con `validateMission`.
 
-### Misiones (`src/data/missions/campaign-01/`) — 23 tickets
+### Misiones (`src/data/missions/campaign-01/`) — 25 tickets
 
 | ID | Título | Fallo | Reparación de referencia |
 | --- | --- | --- | --- |
@@ -61,6 +64,8 @@ declarativos en JSON.
 | 120 | Cable de red desconectado | Enlace PC-Contabilidad ↔ switch con `down: true` | `setLink` |
 | 121 | Wi-Fi conectado a la red equivocada | PC-Móvil con SSID «Invitados» en vez de «Oficina-WiFi» | `setWifi` |
 | 122 | Puerto bloqueado por STP | Fa0/24 de SW-Planta en `stpBlocked: true` | `setStp` |
+| 123 | El PC no recibe dirección DHCP | Servicio DHCP de SRV-Intranet detenido (`services.dhcp.enabled: false`) | `setService` |
+| 124 | Reloj sin sincronizar por NTP | PC-Recepción apunta al servidor NTP 192.168.10.99, que no existe | `setNtp` |
 
 Cada una tiene 3 pistas, debrief, solución de referencia, pings iniciales y reparaciones incorrectas
 probadas en `tests/missions/missions.test.ts`.
@@ -73,7 +78,7 @@ probadas en `tests/missions/missions.test.ts`.
 - Mobile-first (~360×800): objetivos táctiles ≥ 44 px, sin teclado obligatorio, sin desbordamiento.
 - **Inicio**: rango, estrellas, XP, racha, progreso, botones Continuar / Elegir misión / Guía rápida /
   Ajustes / cambio rápido de tema (claro u oscuro), tarjeta de instalación discreta y rejilla
-  «Elige misión» con los 23 tickets para entrar en un toque (estrellas, «Siguiente» o «Abrir»).
+  «Elige misión» con los 25 tickets para entrar en un toque (estrellas, «Siguiente» o «Abrir»).
   En el pie de Inicio, «ApuntesRedes» enlaza a https://sergarb1.github.io/ApuntesRedes/.
 - **Temas y estética**: oscuro (por defecto) y luminoso, con paleta y gradientes tomados de
   SQLab (`github.com/sergarb1/sqlab`): tinta `#070b14`, acento `#3ee9c4`, violeta `#8b9dff`, claro
@@ -167,8 +172,8 @@ Si añades un componente, comprueba que se lee en ambos temas: usa tokens (`bg-p
 
 ## Pendiente / próximos pasos
 
-1. **Pendiente del temario**: EtherChannel/stacking, DHCP/NTP y Wi-Fi avanzado (canales, cobertura y seguridad WLAN).
-2. **Fase 5 — Servicios**: DHCP, web simulada, campañas 4 y 5.
+1. **Pendiente del temario**: EtherChannel/stacking y Wi-Fi avanzado (canales, cobertura y seguridad WLAN).
+2. **Fase 5 — Servicios**: web simulada, campañas 4 y 5.
 3. **Fase 6 — Incidencias integradas**: campaña 6.
 4. **Fase 7 — Generador procedural** de variantes usando `src/engine/core/prng.ts` y `seed`.
 5. **Fase 8 — Modo docente**: editor de misiones, examen, informes (diseño en `docs/TEACHER_MODE.md`).

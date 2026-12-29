@@ -92,7 +92,7 @@ test('ticket 103: VLAN equivocada se resuelve asignando Fa0/3 a la VLAN 20', asy
 test('selector de misiones y capturas de verificación visual', async ({ page }) => {
   await seedProgress(page, { completed: { '100': done(60), '101': done(120), '102': done(130) } })
   await page.goto('./')
-  await expect(page.getByText('3/23 misiones')).toBeVisible()
+  await expect(page.getByText('3/25 misiones')).toBeVisible()
   await page.screenshot({ path: 'test-results/verificacion-inicio.png', fullPage: false })
 
   await page.getByRole('button', { name: 'Elegir misión' }).click()
@@ -222,6 +222,34 @@ test('ticket 120: cable desconectado se resuelve revisando el enlace', async ({ 
   await page.getByRole('button', { name: 'Verificar y cerrar ticket' }).click()
   await expect(page.getByRole('heading', { name: '¡Ticket resuelto!' })).toBeVisible()
   await expect(page.getByText('Ticket #120 · Cable de red desconectado')).toBeVisible()
+})
+
+test('ticket 123: servicio DHCP detenido se resuelve activándolo en el servidor', async ({ page }) => {
+  await page.goto('./')
+  await page.getByRole('button', { name: /Ir al ticket 123: El PC no recibe dirección DHCP/ }).click()
+  await expect(page.getByRole('heading', { name: 'Ticket #123' })).toBeVisible()
+
+  // El PC no tiene IP: el diagnóstico lo muestra
+  await page.getByRole('tab', { name: 'Diagnóstico' }).click()
+  await page.getByRole('button', { name: 'Ver configuración IP' }).click()
+  const consoleArea = page.getByLabel('Salida de consola del dispositivo seleccionado')
+  await expect(consoleArea).toContainText('modo DHCP')
+  await expect(consoleArea).toContainText('sin dirección')
+
+  // En el servidor, el servicio DHCP está detenido
+  await page.getByRole('button', { name: 'SRV-Intranet, Servidor', exact: true }).click()
+  await page.getByRole('button', { name: 'Ver servicios' }).click()
+  await expect(consoleArea).toContainText('dhcp: detenido')
+
+  await page.getByRole('tab', { name: 'Reparar' }).click()
+  await page.getByRole('button', { name: /Activar servicio DHCP/ }).click()
+  const sheet = page.getByRole('dialog')
+  await sheet.getByRole('button', { name: 'Aplicar cambio' }).click()
+  await expect(page.getByText('Servicio DHCP activado en SRV-Intranet.')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Verificar y cerrar ticket' }).click()
+  await expect(page.getByRole('heading', { name: '¡Ticket resuelto!' })).toBeVisible()
+  await expect(page.getByText('Ticket #123 · El PC no recibe dirección DHCP')).toBeVisible()
 })
 
 test('tema claro y oscuro: se cambia desde Inicio y se recuerda', async ({ page }) => {

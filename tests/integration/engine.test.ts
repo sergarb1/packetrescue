@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { freshState, hostUnit } from '../../src/engine/core/state'
+import { createContext } from '../../src/engine/simulation/context'
+import { syncTime } from '../../src/engine/services/ntp'
 import {
   applyRepair,
   evaluateWinConditions,
@@ -603,6 +606,89 @@ describe('Integración: DNS y servicios', () => {
     const res = ping(dnsScenario(), 'pc1', 'no-existe.local')
     expect(res.success).toBe(false)
     expect(res.failure?.reasonCode).toBe('dnsNameNotFound')
+  })
+})
+
+describe('Integración: DHCP y NTP', () => {
+  function dhcpScenario(serviceEnabled: boolean) {
+    const state = stateOf(
+      [
+        pcNode('pc1', '0.0.0.0', 24, '0.0.0.0', { dhcp: true }),
+        switchNode('sw1', [{ id: 'Fa0/1' }, { id: 'Fa0/2' }, { id: 'Fa0/3' }]),
+        serverNode('srv1', '192.168.10.10', 24, '192.168.10.1', { dns: '192.168.10.10', records: [{ name: 'intranet.local', ip: '192.168.10.10' }] }),
+        routerNode('r1', [{ id: 'G0/0', ip: '192.168.10.1', prefix: 24 }]),
+      ],
+      [
+        ln('l1', 'pc1', 'eth0', 'sw1', 'Fa0/1'),
+        ln('l2', 'sw1', 'Fa0/2', 'srv1', 'eth0'),
+        ln('l3', 'sw1', 'Fa0/3', 'r1', 'G0/0'),
+      ],
+    )
+    const srv = state.nodes[2]
+    if (srv.kind !== 'server' || !srv.services) throw new Error('fixture')
+    srv.services.dhcp = {
+      enabled: serviceEnabled,
+      poolStart: '192.168.10.100',
+      poolEnd: '192.168.10.105',
+      prefix: 24,
+      gateway: '192.168.10.1',
+      dns: '192.168.10.10',
+    }
+    srv.services.ntp = { enabled: true }
+    return state
+  }
+
+  it('DHCP: sin concesión no hay IP; con el servicio activo el cliente obtiene una dirección libre', () => {
+    const state = dhcpScenario(false)
+    const before = ping(state, 'pc1', '192.168.10.10')
+    expect(before.success).toBe(false)
+    expect(before.failure?.reasonCode).toBe('dhcpNoAddress')
+
+    const fixed = applyRepair(state, { type: 'setService', nodeId: 'srv1', service: 'dhcp', enabled: true })
+    expect(fixed.ok).toBe(true)
+    expect(ping(state, 'pc1', '192.168.10.10').success).toBe(true)
+    const unit = hostUnit(state, 'pc1')
+    expect(unit?.ip).toBe('192.168.10.100')
+    expect(unit?.gateway).toBe('192.168.10.1')
+    expect(unit?.dns).toBe('192.168.10.10')
+    expect(ping(state, 'pc1', 'intranet.local').success).toBe(true)
+  })
+
+  it('DHCP: el rango se agota y no repite direcciones', () => {
+    const state = dhcpScenario(true)
+    const srv = state.nodes[2]
+    if (srv.kind !== 'server' || !srv.services?.dhcp) throw new Error('fixture')
+    srv.services.dhcp.poolStart = '192.168.10.101'
+    srv.services.dhcp.poolEnd = '192.168.10.101'
+    // El primer cliente recibe la única dirección libre; se añade un segundo cliente DHCP
+    const second = pcNode('pc2', '0.0.0.0', 24, '0.0.0.0', { dhcp: true })
+    state.nodes.push(second)
+    state.links.push(ln('l4', 'pc2', 'eth0', 'sw1', 'Fa0/4'))
+    const sw = state.nodes[1]
+    if (sw.kind !== 'switch') throw new Error('fixture')
+    sw.ports.push({ id: 'Fa0/4', name: 'Fa0/4', adminUp: true, mode: 'access', accessVlan: 1, allowedVlans: [] })
+    expect(ping(state, 'pc1', '192.168.10.10').success).toBe(true)
+    const res = ping(state, 'pc2', '192.168.10.10')
+    expect(res.success).toBe(false)
+    expect(res.failure?.reasonCode).toBe('dhcpNoAddress')
+  })
+
+  it('NTP: un servidor equivocado impide sincronizar; el servicio detenido también falla', () => {
+    const state = dhcpScenario(true)
+    const pc = state.nodes[0]
+    if (pc.kind !== 'pc') throw new Error('fixture')
+    pc.interfaces[0].ntp = '192.168.10.99'
+    const fail = syncTime(createContext(freshState(state)), 'pc1')
+    expect(fail.ok).toBe(false)
+    expect(fail.failure?.reasonCode).toBe('ntpUnreachable')
+
+    applyRepair(state, { type: 'setNtp', nodeId: 'pc1', interfaceId: 'eth0', ntp: '192.168.10.10' })
+    expect(syncTime(createContext(freshState(state)), 'pc1').ok).toBe(true)
+
+    applyRepair(state, { type: 'setService', nodeId: 'srv1', service: 'ntp', enabled: false })
+    const down = syncTime(createContext(freshState(state)), 'pc1')
+    expect(down.ok).toBe(false)
+    expect(down.failure?.reasonCode).toBe('ntpServiceDown')
   })
 })
 

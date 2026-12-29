@@ -175,8 +175,8 @@ const packet = computed(() => {
   let fill = 'var(--color-accent)'
   if (!hop.ok) fill = 'var(--color-err)'
   else if (hop.kind === 'arp-request' || hop.kind === 'arp-reply') fill = 'var(--color-warn)'
-  else if (hop.kind === 'icmp-reply' || hop.kind === 'dns-response') fill = 'var(--color-ok)'
-  else if (hop.kind === 'dns-query') fill = 'var(--color-srv)'
+  else if (hop.kind === 'icmp-reply' || hop.kind === 'dns-response' || hop.kind === 'ntp-response') fill = 'var(--color-ok)'
+  else if (hop.kind === 'dns-query' || hop.kind === 'ntp-request') fill = 'var(--color-srv)'
   return { x, y, fill }
 })
 

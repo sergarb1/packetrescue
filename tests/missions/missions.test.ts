@@ -6,6 +6,8 @@ import { createState, freshState, getNode, hostUnit } from '../../src/engine/cor
 import { applyRepair } from '../../src/engine/core/repairs'
 import { evaluateWinConditions, satisfiesCondition } from '../../src/engine/validation/winConditions'
 import { ping } from '../../src/engine/simulation/ping'
+import { createContext } from '../../src/engine/simulation/context'
+import { syncTime } from '../../src/engine/services/ntp'
 import type { Mission, Repair } from '../../src/schemas/mission'
 
 const MISSIONS_DIR = join(process.cwd(), 'src', 'data', 'missions')
@@ -57,6 +59,12 @@ const initialFailingPings: Record<string, { source: string; target: string; code
   '120': { source: 'pc-contabilidad', target: '192.168.10.10', code: 'arpNoReply' },
   '121': { source: 'pc-movil', target: '192.168.10.10', code: 'arpNoReply' },
   '122': { source: 'pc1', target: '192.168.10.10', code: 'arpNoReply' },
+  '123': { source: 'pc-dhcp', target: '192.168.10.10', code: 'dhcpNoAddress' },
+}
+
+/** Misiones cuyo fallo inicial no es un ping sino un servicio (NTP). */
+const initialNtpFailures: Record<string, { client: string; code: string }> = {
+  '124': { client: 'pc-recepcion', code: 'ntpUnreachable' },
 }
 
 /** Reparaciones incorrectas que NO deben resolver la misión. */
@@ -175,6 +183,16 @@ const wrongRepairs: Record<string, Repair[]> = {
     { type: 'setAccessVlan', nodeId: 'sw2', interfaceId: 'Fa0/24', vlan: 1 },
     { type: 'setAdmin', nodeId: 'sw2', interfaceId: 'Fa0/1', up: false },
   ],
+  '123': [
+    { type: 'setService', nodeId: 'server1', service: 'ntp', enabled: false },
+    { type: 'setDns', nodeId: 'pc-dhcp', interfaceId: 'eth0', dns: '192.168.10.10' },
+    { type: 'setAdmin', nodeId: 'sw1', interfaceId: 'Fa0/2', up: false },
+  ],
+  '124': [
+    { type: 'setNtp', nodeId: 'pc-recepcion', interfaceId: 'eth0', ntp: '192.168.10.1' },
+    { type: 'setService', nodeId: 'server1', service: 'ntp', enabled: false },
+    { type: 'setGateway', nodeId: 'pc-recepcion', interfaceId: 'eth0', gateway: '192.168.10.254' },
+  ],
 }
 
 describe('Misiones: carga y validación', () => {
@@ -201,14 +219,22 @@ describe('Misiones: carga y validación', () => {
         expect(mission.debrief.concept.length).toBeGreaterThan(10)
       })
 
-      it('no está resuelta inicialmente y el fallo se reproduce con un ping real', () => {
+      it('no está resuelta inicialmente y el fallo se reproduce con un ping o servicio real', () => {
         const state = createState(mission)
         expect(evaluateWinConditions(state, mission.winConditions).satisfied).toBe(false)
         const failing = initialFailingPings[id]
-        expect(failing, `Falta el ping inicial esperado para la misión ${id}`).toBeDefined()
-        const res = ping(freshState(state), failing.source, failing.target)
-        expect(res.success).toBe(false)
-        expect(res.failure?.reasonCode).toBe(failing.code)
+        const ntpFailing = initialNtpFailures[id]
+        expect(failing ?? ntpFailing, `Falta la prueba inicial esperada para la misión ${id}`).toBeDefined()
+        if (failing) {
+          const res = ping(freshState(state), failing.source, failing.target)
+          expect(res.success).toBe(false)
+          expect(res.failure?.reasonCode).toBe(failing.code)
+        } else if (ntpFailing) {
+          const ctx = createContext(freshState(state))
+          const res = syncTime(ctx, ntpFailing.client)
+          expect(res.ok).toBe(false)
+          expect(res.failure?.reasonCode).toBe(ntpFailing.code)
+        }
       })
 
       it('la solución de referencia resuelve la misión y deja todos los objetivos cumplidos', () => {

@@ -132,6 +132,28 @@
       "evaluationCriteria": []
     },
     {
+      "id": "dhcp-servicio",
+      "title": "DHCP: configuración automática",
+      "module": "Redes locales (borrador)",
+      "unitIds": ["07"],
+      "topics": ["DHCP", "Concesión de direcciones", "Servidor DHCP", "Pool"],
+      "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/07-servicios-red",
+      "relatedMissionIds": ["123"],
+      "learningOutcomes": [],
+      "evaluationCriteria": []
+    },
+    {
+      "id": "ntp-sincronizacion",
+      "title": "Sincronización horaria (NTP)",
+      "module": "Redes locales (borrador)",
+      "unitIds": ["07"],
+      "topics": ["NTP", "Servidor NTP", "Reloj"],
+      "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/07-servicios-red",
+      "relatedMissionIds": ["124"],
+      "learningOutcomes": [],
+      "evaluationCriteria": []
+    },
+    {
       "id": "static-routing",
       "title": "Enrutamiento estático y ruta por defecto",
       "module": "Redes locales (borrador)",

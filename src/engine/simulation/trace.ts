@@ -47,6 +47,10 @@ function packetName(kind: HopKind): string {
       return 'consulta DNS'
     case 'dns-response':
       return 'respuesta DNS'
+    case 'ntp-request':
+      return 'petición NTP'
+    case 'ntp-response':
+      return 'respuesta NTP'
     default:
       return 'trama'
   }
@@ -135,9 +139,14 @@ export function tracePacket(
 ): TraceOutcome {
   const state = ctx.state
   let destIp = targetDestIp
-  const proto = kind === 'dns-query' || kind === 'dns-response' ? 'DNS' : 'ICMP'
+  const proto =
+    kind === 'dns-query' || kind === 'dns-response'
+      ? 'DNS'
+      : kind === 'ntp-request' || kind === 'ntp-response'
+        ? 'NTP'
+        : 'ICMP'
   ctx.protocols.add(proto)
-  const isFirstForward = kind === 'icmp-request' || kind === 'dns-query'
+  const isFirstForward = kind === 'icmp-request' || kind === 'dns-query' || kind === 'ntp-request'
   const pkt = packetName(kind)
   const originName = unitLabel(ctx, origin)
   let currentSourceIp = origin.ip
