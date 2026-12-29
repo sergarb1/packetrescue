@@ -13,7 +13,8 @@ interfaz, desde Vitest y desde Node.
 - `server` puede alojar servicios: `dns` (activado/desactivado y registros A), `web` (reservado),
   `dhcp` (pool determinista) y `ntp` (servicio de hora).
 - Puertos de switch con `channelGroup` (EtherChannel) y switch con `stack: { enabled, member }`
-  (stacking). Hosts Wi-Fi con `wifiSsid`, `wifiSecurity` (`abierta`/`WPA2`/`WPA3`) y `wifiChannel`.
+  (stacking). Hosts Wi-Fi con `wifiSsid`, `wifiSecurity` (`abierta`/`WPA2`/`WPA3`), `wifiChannel` y
+  `wifiPower` (`baja` 15 m, `media` 30 m, `alta` 50 m; por defecto `alta`).
 
 ## Direccionamiento IPv4 (`addressing/ipv4.ts`)
 
@@ -28,7 +29,10 @@ total y hosts utilizables, pertenencia a subred, solapamientos, validación de g
 - **Enlaces**: un enlace con `down: true` no transporta tramas. Un enlace con `wireless` solo
   funciona si el host conectado tiene el mismo `wifiSsid`, la misma seguridad (`wifiSecurity` frente
   a `wireless.security`, por defecto `abierta`) y, si el host fija `wifiChannel`, el mismo canal
-  que `wireless.channel`. Un enlace `stack: true` solo funciona si los dos switches tienen
+  que `wireless.channel`. Cobertura: si `wireless.distanceM` supera el alcance de `wifiPower` del
+  cliente, el enlace no funciona. Interferencia: si algún canal de `wireless.noiseChannels` se solapa
+  con `wireless.channel` (diferencia ≤ 4; en 2,4 GHz 1, 6 y 11 no se solapan), el enlace no funciona
+  (`wifiInterferingChannels`). Un enlace `stack: true` solo funciona si los dos switches tienen
   `stack.enabled`. Los enlaces entre switches con `channelGroup` forman un bundle EtherChannel: si
   algún miembro no tiene el mismo grupo en los dos extremos, o los miembros del mismo par de
   switches no comparten grupo, el port-channel se suspende entero (`suspendedEtherChannelLinkIds`).
@@ -99,7 +103,8 @@ Tipos soportados: `setIp`, `setPrefix`, `setGateway`, `setDns`, `setAdmin`, `set
 `setPortMode`, `setTrunkAllowed`, `addStaticRoute`, `removeStaticRoute`, `setOspf`, `setNat`,
 `setAcl`, `setHsrp`, `setLink`, `setWifi`, `setStp`, `setService` (activar o detener DHCP/NTP en un
 servidor), `setNtp` (servidor NTP de un host), `setWifiSecurity`, `setWifiChannel`,
-`setEtherChannel` y `setStack`. Validan el dispositivo y la interfaz, aplican el cambio y
+`setEtherChannel`, `setStack`, `setWifiPower` y `setApChannel` (cambia el canal del punto de acceso
+en el enlace inalámbrico del puerto). Validan el dispositivo y la interfaz, aplican el cambio y
 reinician las cachés. Devuelven `{ ok, message }` con texto en español para el historial.
 
 ## Condiciones de victoria (`validation/winConditions.ts`)
@@ -121,9 +126,10 @@ solución de referencia la resuelva de verdad.
   del rango (`services.dhcp`) de un servidor DHCP alcanzable en su misma red local; no hay
   temporizador de arrendamiento ni renovación. NTP comprueba que el cliente apunta a un servidor
   accesible con el servicio activo. HTTP y archivos siguen sin simulación.
-- No hay IPv6 ni congestión/latencia. Wi-Fi avanzado es educativo: comprueba SSID, seguridad
-  (abierta/WPA2/WPA3) y canal fijado en el host; no hay cobertura, interferencias ni canales
-  solapados ni negociación de WPA real. EtherChannel solo valida el grupo de los puertos de los
+- No hay IPv6 ni congestión/latencia. Wi-Fi es educativo: comprueba SSID, seguridad
+  (abierta/WPA2/WPA3), canal fijado en el host, cobertura (potencia del cliente frente a
+  `distanceM`) e interferencia por canales solapados (`noiseChannels`); no hay negociación de WPA
+  real ni atenuación por paredes. EtherChannel solo valida el grupo de los puertos de los
   dos extremos (sin LACP/PAgP real); stacking es un enlace de pila que exige stacking activo en
   ambos switches.
 - Wi-Fi y STP son modelos educativos simplificados: STP se representa con puertos en estado

@@ -71,8 +71,9 @@ npm run build
   **119** HSRP con IP virtual equivocada, **120** cable de red desconectado, **121** Wi-Fi conectado
   a la red equivocada, **122** puerto bloqueado por STP, **123** el PC no recibe dirección DHCP,
   **124** reloj sin sincronizar por NTP, **125** EtherChannel con extremos incompatibles,
-  **126** switch de planta fuera de la pila (stacking), **127** Wi-Fi con seguridad incompatible
-  y **128** Wi-Fi en el canal equivocado.
+  **126** switch de planta fuera de la pila (stacking), **127** Wi-Fi con seguridad incompatible,
+  **128** Wi-Fi en el canal equivocado, **129** Wi-Fi sin cobertura por potencia baja y
+  **130** Wi-Fi con interferencia del vecino.
 - Desbloqueo (`store.isUnlocked`): todas las misiones están disponibles desde el inicio. El chip
   «Siguiente» sigue marcando la primera pendiente, pero no bloquea ninguna. No rompas partidas guardadas.
 - Los candidatos táctiles de reparación se generan en `src/engine/diagnostics/candidates.ts`; si

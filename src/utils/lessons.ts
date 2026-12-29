@@ -52,6 +52,10 @@ export function lessonForRepair(repair: Repair): string {
       return 'EtherChannel agrupa varios enlaces entre dos switches en un port-channel. Los dos extremos deben usar el mismo grupo en todos los miembros; si no, el port-channel se suspende.'
     case 'setStack':
       return 'El stacking une varios switches en una sola pila lógica mediante enlaces de stack. Un switch en modo autónomo no se integra en la pila ni reenvía por esos enlaces.'
+    case 'setWifiPower':
+      return 'La potencia Wi-Fi del cliente marca su alcance. Si el equipo está más lejos que su alcance, no oye al punto de acceso aunque el SSID, la seguridad y el canal coincidan.'
+    case 'setApChannel':
+      return 'Una red vecina en el mismo canal o en uno solapado interfiere y degrada el Wi-Fi. En 2,4 GHz conviene emitir en 1, 6 u 11, lejos de las redes vecinas.'
   }
 }
 
@@ -127,8 +131,18 @@ const THEORY: { match: RegExp; title: string; text: string }[] = [
     text: 'Una red Wi-Fi protegida exige que el cliente use el mismo tipo de seguridad que el punto de acceso. Con WPA2 en un cliente y WPA3 en el punto de acceso no hay asociación.',
   },
   {
-    match: /canal wi-fi|canal 2,4|canales wi-fi|cobertura/i,
-    title: 'Canales Wi-Fi y cobertura',
+    match: /potencia wi-fi|cobertura|alcance|distancia/i,
+    title: 'Cobertura y potencia Wi-Fi',
+    text: 'La señal Wi-Fi se debilita con la distancia. El cliente debe tener potencia suficiente para alcanzar el punto de acceso: una potencia baja cubre pocos metros.',
+  },
+  {
+    match: /interferencia|redes vecinas|solapamiento/i,
+    title: 'Interferencias Wi-Fi',
+    text: 'Una red vecina en el mismo canal o en uno solapado interfiere. En 2,4 GHz los canales 1, 6 y 11 no se solapan; el punto de acceso debe elegir uno libre.',
+  },
+  {
+    match: /canal wi-fi|canal 2,4|canales wi-fi/i,
+    title: 'Canales Wi-Fi',
     text: 'Un punto de acceso emite en un canal concreto (en 2,4 GHz los que no se solapan son 1, 6 y 11). Si el cliente está fijado a otro canal, no recibe la red.',
   },
   {
@@ -189,7 +203,15 @@ const STARTER_TIPS: { match: RegExp; text: string }[] = [
     text: 'Compara la seguridad Wi-Fi del equipo (WPA2/WPA3) con la que anuncia el punto de acceso.',
   },
   {
-    match: /canal wi-fi|canal 2,4|canales wi-fi|cobertura/i,
+    match: /potencia wi-fi|cobertura|alcance|distancia/i,
+    text: 'Compara la distancia al punto de acceso con el alcance de la potencia Wi-Fi del equipo.',
+  },
+  {
+    match: /interferencia|redes vecinas|solapamiento/i,
+    text: 'Mira en qué canal emite el punto de acceso y si hay redes vecinas en ese canal o en uno solapado.',
+  },
+  {
+    match: /canal wi-fi|canal 2,4|canales wi-fi/i,
     text: 'Mira en qué canal está fijado el equipo y en qué canal emite el punto de acceso.',
   },
   {

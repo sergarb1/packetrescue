@@ -6,6 +6,9 @@
 
 export type WifiSecurity = 'abierta' | 'WPA2' | 'WPA3'
 
+/** Potencia de transmisión Wi-Fi del cliente (alcance educativo: baja 15 m, media 30 m, alta 50 m). */
+export type WifiPower = 'baja' | 'media' | 'alta'
+
 export interface HostInterface {
   id: string
   name: string
@@ -19,6 +22,7 @@ export interface HostInterface {
   wifiSsid?: string
   wifiSecurity?: WifiSecurity
   wifiChannel?: number
+  wifiPower?: WifiPower
 }
 
 export interface DnsService {
@@ -166,7 +170,15 @@ export interface MissionLink {
   a: { nodeId: string; interfaceId: string }
   b: { nodeId: string; interfaceId: string }
   down?: boolean
-  wireless?: { ssid: string; security?: WifiSecurity; channel?: number }
+  wireless?: {
+    ssid: string
+    security?: WifiSecurity
+    channel?: number
+    /** Distancia cliente-punto de acceso en metros (cobertura). */
+    distanceM?: number
+    /** Canales usados por redes vecinas que interfieren (solape de ±4 canales en 2,4 GHz). */
+    noiseChannels?: number[]
+  }
   /** Enlace de stack entre dos switches de la misma pila. */
   stack?: boolean
 }
@@ -195,6 +207,8 @@ export type Repair =
   | { type: 'setWifiChannel'; nodeId: string; interfaceId: string; channel: number }
   | { type: 'setEtherChannel'; nodeId: string; interfaceId: string; group: number | null }
   | { type: 'setStack'; nodeId: string; enabled: boolean }
+  | { type: 'setWifiPower'; nodeId: string; interfaceId: string; power: WifiPower }
+  | { type: 'setApChannel'; nodeId: string; interfaceId: string; channel: number }
 
 export type WinCondition =
   | { type: 'all'; conditions: WinCondition[] }

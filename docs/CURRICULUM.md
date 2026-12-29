@@ -18,7 +18,7 @@ Los apuntes de referencia son [ApuntesRedes](https://sergarb1.github.io/ApuntesR
 | 09 · Enrutamiento dinámico con OSPF | https://sergarb1.github.io/ApuntesRedes/09-ospf | Ticket 116 (OSPF entre dos routers) |
 | 10 · NAT y PAT | https://sergarb1.github.io/ApuntesRedes/10-nat-pat | Ticket 117 (NAT/PAT de salida) |
 | 11 · ACL y seguridad básica | https://sergarb1.github.io/ApuntesRedes/11-acl-seguridad | Ticket 118 (ACL entrante) |
-| 12 · Redes inalámbricas | https://sergarb1.github.io/ApuntesRedes/12-redes-inalambricas | Tickets 121 (SSID equivocado), 127 (seguridad WPA2/WPA3) y 128 (canal Wi-Fi) |
+| 12 · Redes inalámbricas | https://sergarb1.github.io/ApuntesRedes/12-redes-inalambricas | Tickets 121 (SSID equivocado), 127 (seguridad WPA2/WPA3), 128 (canal Wi-Fi), 129 (cobertura y potencia) y 130 (interferencia) |
 | 13 · Alta disponibilidad y redundancia | https://sergarb1.github.io/ApuntesRedes/13-alta-disponibilidad | Tickets 119 (HSRP), 122 (puerto STP bloqueado), 125 (EtherChannel) y 126 (stacking) |
 
 ## Catálogo desacoplado

@@ -1,4 +1,4 @@
-import { isHostNode, isRouterNode, isSwitchNode, type SwitchNode, type SwitchPort } from '../../schemas/mission-types'
+import { isHostNode, isRouterNode, isSwitchNode, type SwitchNode, type SwitchPort, type WifiPower } from '../../schemas/mission-types'
 import { getNode, linksFromInterface, otherEnd } from '../core/state'
 import type { MissionLink } from '../../schemas/mission-types'
 import type { NetworkState } from '../core/types'
@@ -148,8 +148,28 @@ export function switchEtherChannelGroups(state: NetworkState, switchId: string):
   return result
 }
 
+/** Alcance educativo de cada potencia Wi-Fi del cliente, en metros. */
+export const WIFI_POWER_RANGE_M: Record<WifiPower, number> = { baja: 15, media: 30, alta: 50 }
+
+export function wifiPowerRangeM(power: WifiPower | undefined): number {
+  return WIFI_POWER_RANGE_M[power ?? 'alta']
+}
+
+/** En 2,4 GHz dos canales se solapan si difieren en 4 o menos (1, 6 y 11 no se solapan). */
+export function wifiChannelsOverlap(a: number, b: number): boolean {
+  return Math.abs(a - b) <= 4
+}
+
+/** Canales de redes vecinas que interfieren con el canal del punto de acceso. */
+export function wifiInterferingChannels(link: MissionLink): number[] {
+  const w = link.wireless
+  if (!w || w.channel === undefined || !w.noiseChannels) return []
+  return w.noiseChannels.filter((noise) => wifiChannelsOverlap(noise, w.channel as number))
+}
+
 function wifiLinkUsable(state: NetworkState, link: MissionLink): boolean {
   if (!link.wireless) return true
+  if (wifiInterferingChannels(link).length > 0) return false
   for (const end of [link.a, link.b]) {
     const node = getNode(state, end.nodeId)
     if (!node || !isHostNode(node)) continue
@@ -157,6 +177,9 @@ function wifiLinkUsable(state: NetworkState, link: MissionLink): boolean {
     if (!iface || iface.wifiSsid !== link.wireless.ssid) return false
     if (link.wireless.security !== undefined && (iface.wifiSecurity ?? 'abierta') !== link.wireless.security) return false
     if (link.wireless.channel !== undefined && iface.wifiChannel !== undefined && iface.wifiChannel !== link.wireless.channel) {
+      return false
+    }
+    if (link.wireless.distanceM !== undefined && link.wireless.distanceM > wifiPowerRangeM(iface.wifiPower)) {
       return false
     }
   }

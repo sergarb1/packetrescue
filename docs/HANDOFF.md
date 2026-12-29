@@ -35,16 +35,20 @@ declarativos en JSON.
   del mismo par de switches no coinciden en el grupo, el port-channel se suspende entero y no
   reenvía tráfico. Stacking: enlaces `stack: true` solo activos si los dos switches tienen
   `stack.enabled`. Wi-Fi avanzado: `wifiSecurity` (abierta/WPA2/WPA3) y `wifiChannel` del host
-  deben coincidir con la `wireless` del enlace. Diagnósticos nuevos: `show etherchannel summary`,
-  `show stack` y `show dot11` en switches (además de `ip a` con seguridad y canal Wi-Fi).
+  deben coincidir con la `wireless` del enlace. Cobertura e interferencia: `wifiPower` del cliente
+  (`baja` 15 m, `media` 30 m, `alta` 50 m) frente a `wireless.distanceM`, y `wireless.noiseChannels`
+  (redes vecinas): el enlace falla si algún canal vecino se solapa con el del punto de acceso
+  (diferencia ≤ 4 en 2,4 GHz). Diagnósticos: `show etherchannel summary`, `show stack` y
+  `show dot11` (canal, distancia y interferencia) en switches; `ip a` muestra seguridad, canal y
+  potencia Wi-Fi.
 - Reparaciones: `setIp`, `setPrefix`, `setGateway`, `setDns`, `setAdmin`, `setAccessVlan`, `setPortMode`,
   `setTrunkAllowed`, `addStaticRoute`, `removeStaticRoute`, `setOspf`, `setNat`, `setAcl`, `setHsrp`,
   `setLink`, `setWifi`, `setStp`, `setService`, `setNtp`, `setWifiSecurity`, `setWifiChannel`,
-  `setEtherChannel`, `setStack`.
+  `setEtherChannel`, `setStack`, `setWifiPower`, `setApChannel`.
 - Diagnósticos CLI de solo lectura, condiciones de victoria declarativas, puntuación (estrellas/XP/rangos).
 - Validación completa de misiones con `validateMission`.
 
-### Misiones (`src/data/missions/campaign-01/`) — 29 tickets
+### Misiones (`src/data/missions/campaign-01/`) — 31 tickets
 
 | ID | Título | Fallo | Reparación de referencia |
 | --- | --- | --- | --- |
@@ -77,6 +81,8 @@ declarativos en JSON.
 | 126 | Switch de planta fuera de la pila (stacking) | SW-Planta con `stack.enabled: false`: enlace de stack inactivo | `setStack` |
 | 127 | Wi-Fi con seguridad incompatible (WPA3) | PC-Móvil con WPA2 en una red WPA3 | `setWifiSecurity` |
 | 128 | Wi-Fi en el canal equivocado | PC-Móvil fijado al canal 11 y el AP emite en el canal 6 | `setWifiChannel` |
+| 129 | Wi-Fi sin cobertura por potencia baja | PC-Móvil con potencia baja (15 m) a 38 m del AP | `setWifiPower` |
+| 130 | Wi-Fi con interferencia del vecino | AP en canal 6 con red vecina en canal 6 | `setApChannel` |
 
 Cada una tiene 3 pistas, debrief, solución de referencia, pings iniciales y reparaciones incorrectas
 probadas en `tests/missions/missions.test.ts`.
@@ -189,7 +195,7 @@ Si añades un componente, comprueba que se lee en ambos temas: usa tokens (`bg-p
 4. **Fase 8 — Modo docente**: editor de misiones, examen, informes (diseño en `docs/TEACHER_MODE.md`).
 5. **Fase 9 — Pulido**: logros, estadísticas por RA, más accesibilidad, ampliación de pistas/trucos.
 6. Documentación: ampliar `docs/CURRICULUM.md` con RA y criterios oficiales reales (no inventar).
-7. Ampliar el temario si se pide: cobertura e interferencias Wi-Fi, campañas 2 y 3 (switching y routing avanzado).
+7. Ampliar el temario si se pide: campañas 2 y 3 (switching y routing avanzado).
 
 ## Riesgos y notas
 

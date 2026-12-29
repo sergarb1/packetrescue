@@ -1,4 +1,4 @@
-import { isHostNode, isRouterNode, isSwitchNode, type MissionNode, type WifiSecurity } from '@/schemas/mission-types'
+import { isHostNode, isRouterNode, isSwitchNode, type MissionNode, type WifiPower, type WifiSecurity } from '@/schemas/mission-types'
 import type { NetworkState } from '@/engine/core/types'
 import { allL3Units, getNode } from '@/engine/core/state'
 import { intToIpv4, ipv4ToInt, isValidIpv4, subnetInfo } from '@/engine/addressing/ipv4'
@@ -12,10 +12,12 @@ import {
   ntpCandidates,
   staticRouteCandidates,
   switchVlans,
+  WIFI_POWER_OPTIONS,
   WIFI_SECURITY_OPTIONS,
   wifiCandidates,
   wifiChannelCandidates,
 } from '@/engine/diagnostics/candidates'
+import { WIFI_POWER_RANGE_M } from '@/engine/ethernet/l2'
 import type { SheetConfig } from '@/components/actions/repair-types'
 
 export interface RepairOption {
@@ -209,6 +211,31 @@ export function buildRepairOptions(state: NetworkState, node: MissionNode, switc
         },
       })
     }
+    if (iface.wifiSsid !== undefined) {
+      const current = iface.wifiPower ?? 'alta'
+      options.push({
+        key: 'wifi-power',
+        label: 'Cambiar potencia Wi-Fi',
+        hint: `Actual: ${current} (${WIFI_POWER_RANGE_M[current]} m)`,
+        sheet: {
+          kind: 'option',
+          title: 'Potencia Wi-Fi',
+          subtitle: `${node.name} · ${iface.name}`,
+          prompt: 'Selecciona la potencia de transmisión (alcance):',
+          current,
+          candidates: WIFI_POWER_OPTIONS.map((power) => ({
+            value: power,
+            label: `${power.charAt(0).toUpperCase()}${power.slice(1)} (${WIFI_POWER_RANGE_M[power]} m)`,
+          })),
+          make: (value) => ({
+            type: 'setWifiPower',
+            nodeId: node.id,
+            interfaceId: iface.id,
+            power: value as WifiPower,
+          }),
+        },
+      })
+    }
     if (iface.ntp !== undefined) {
       const current = iface.ntp
       options.push({
@@ -350,6 +377,36 @@ export function buildRepairOptions(state: NetworkState, node: MissionNode, switc
         }),
       },
     })
+    const apLink = state.links.find(
+      (l) =>
+        l.wireless &&
+        ((l.a.nodeId === node.id && l.a.interfaceId === port.id) || (l.b.nodeId === node.id && l.b.interfaceId === port.id)),
+    )
+    if (apLink?.wireless) {
+      const apChannel = apLink.wireless.channel
+      options.push({
+        key: 'ap-channel',
+        label: 'Cambiar canal del punto de acceso',
+        hint: `Actual: ${apChannel !== undefined ? `canal ${apChannel}` : 'canal auto'}`,
+        sheet: {
+          kind: 'option',
+          title: `Punto de acceso · ${port.name}`,
+          subtitle: `${node.name} · Wi-Fi ${apLink.wireless.ssid}`,
+          prompt: 'Selecciona el canal del punto de acceso (2,4 GHz):',
+          current: apChannel !== undefined ? String(apChannel) : '',
+          candidates: wifiChannelCandidates(state).map((channel) => ({
+            value: String(channel),
+            label: `Canal ${channel}`,
+          })),
+          make: (value) => ({
+            type: 'setApChannel',
+            nodeId: node.id,
+            interfaceId: port.id,
+            channel: Number(value),
+          }),
+        },
+      })
+    }
     if (node.stack) {
       const enabled = node.stack.enabled
       options.push({

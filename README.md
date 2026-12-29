@@ -6,7 +6,7 @@ configuración y cierra el ticket cuando la red funciona de verdad.
 
 **Estado actual: versión 0.4 jugable.** Incluye el motor de simulación de red, la interfaz
 mobile-first con tema oscuro y tema luminoso (estética y sistema de temas inspirados en SQLab),
-la PWA instalable y offline, **29 tickets** de la campaña 1: **100 (interfaz desactivada)**,
+la PWA instalable y offline, **31 tickets** de la campaña 1: **100 (interfaz desactivada)**,
 **101 (gateway incorrecto)**, **102 (máscara incorrecta)**, **103 (VLAN equivocada)**,
 **104 (servidor DNS incorrecto)**, **105 (dirección IP duplicada)**, **106 (puerto del switch
 desactivado)**, **107 (dirección de red en el PC)**, **108 (el servidor no responde)**,
@@ -17,8 +17,9 @@ un router)**, **117 (sin NAT hacia Internet)**, **118 (ACL bloquea a invitados)*
 con IP virtual equivocada)**, **120 (cable de red desconectado)**, **121 (Wi-Fi conectado a la
 red equivocada)**, **122 (puerto bloqueado por STP)**, **123 (el PC no recibe dirección DHCP)**,
 **124 (reloj sin sincronizar por NTP)**, **125 (EtherChannel con extremos incompatibles)**,
-**126 (switch de planta fuera de la pila)**, **127 (Wi-Fi con seguridad incompatible)** y
-**128 (Wi-Fi en el canal equivocado)**. Todas las misiones están disponibles
+**126 (switch de planta fuera de la pila)**, **127 (Wi-Fi con seguridad incompatible)**,
+**128 (Wi-Fi en el canal equivocado)**, **129 (Wi-Fi sin cobertura por potencia baja)** y
+**130 (Wi-Fi con interferencia del vecino)**. Todas las misiones están disponibles
 desde el inicio. El resto de campañas y
 herramientas docentes están planificadas en las fases 4 a 9 (ver
 [Limitaciones conocidas](#limitaciones-conocidas)). El estado para retomar el trabajo está en
@@ -32,9 +33,10 @@ herramientas docentes están planificadas en las fases 4 a 9 (ver
   caché ARP, router-on-a-stick, rutas estáticas, ruta por defecto, prefijo más largo, TTL y bucles.
 - OSPF educativo entre routers vecinos de la misma área, NAT/PAT de salida con traducción de
   vuelta, ACL entrantes (permit/deny) y HSRP con IP virtual y prioridad.
-- Enlaces caídos a propósito, asociación Wi-Fi por SSID, seguridad (WPA2/WPA3/abierta) y canal,
-  puertos de switch bloqueados por STP, EtherChannel (port-channel con detección de desajuste entre
-  extremos) y stacking de switches.
+- Enlaces caídos a propósito, asociación Wi-Fi por SSID, seguridad (WPA2/WPA3/abierta), canal,
+  cobertura (potencia del cliente frente a la distancia) e interferencia por redes vecinas en canales
+  solapados, puertos de switch bloqueados por STP, EtherChannel (port-channel con detección de
+  desajuste entre extremos) y stacking de switches.
 - ICMP (ping de ida y vuelta), DNS educativo (registros A, servidor detenido, NXDOMAIN),
   DHCP con concesión determinista desde un pool y NTP con servicio de hora.
 - Diagnósticos de solo lectura con salida tipo CLI (`ip a`, `ip route`, `arp -a`, `show vlan brief`,

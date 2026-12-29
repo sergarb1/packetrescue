@@ -6,6 +6,7 @@ import {
   type MissionNode,
   type RouterNode,
   type SwitchNode,
+  type WifiPower,
   type WifiSecurity,
 } from '../../schemas/mission-types'
 import { firstHostOf, intToIpv4, ipv4ToInt, isValidIpv4, lastHostOf, networkOf, sameSubnet, subnetInfo } from '../addressing/ipv4'
@@ -204,6 +205,8 @@ export function wifiCandidates(state: NetworkState): string[] {
 }
 
 export const WIFI_SECURITY_OPTIONS: WifiSecurity[] = ['abierta', 'WPA2', 'WPA3']
+
+export const WIFI_POWER_OPTIONS: WifiPower[] = ['baja', 'media', 'alta']
 
 /** Canales 2,4 GHz habituales (sin solape: 1, 6 y 11) y los que usan los enlaces de la misión. */
 export function wifiChannelCandidates(state: NetworkState): number[] {

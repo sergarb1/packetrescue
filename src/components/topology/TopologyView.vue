@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { MissionLink, MissionNode } from '@/schemas/mission-types'
 import { isHostNode, isRouterNode, isSwitchNode } from '@/schemas/mission-types'
 import type { SimulationHop } from '@/engine/core/types'
+import { wifiInterferingChannels, wifiPowerRangeM } from '@/engine/ethernet/l2'
 
 const props = withDefaults(
   defineProps<{
@@ -50,6 +51,7 @@ function portStpBlocked(nodeId: string, interfaceId: string): boolean {
 
 function wifiMatches(link: MissionLink): boolean {
   if (!link.wireless) return true
+  if (wifiInterferingChannels(link).length > 0) return false
   for (const end of [link.a, link.b]) {
     const node = nodeMap.value.get(end.nodeId)
     if (node && isHostNode(node)) {
@@ -57,6 +59,9 @@ function wifiMatches(link: MissionLink): boolean {
       if (!iface || iface.wifiSsid !== link.wireless.ssid) return false
       if (link.wireless.security !== undefined && (iface.wifiSecurity ?? 'abierta') !== link.wireless.security) return false
       if (link.wireless.channel !== undefined && iface.wifiChannel !== undefined && iface.wifiChannel !== link.wireless.channel) {
+        return false
+      }
+      if (link.wireless.distanceM !== undefined && link.wireless.distanceM > wifiPowerRangeM(iface.wifiPower)) {
         return false
       }
     }

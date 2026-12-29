@@ -25,6 +25,7 @@ export const hostInterfaceSchema = z.object({
   wifiSsid: z.string().optional(),
   wifiSecurity: z.enum(['abierta', 'WPA2', 'WPA3']).optional(),
   wifiChannel: z.number().int().min(1).max(14).optional(),
+  wifiPower: z.enum(['baja', 'media', 'alta']).optional(),
 })
 
 export const dnsServiceSchema = z.object({
@@ -189,6 +190,8 @@ export const linkSchema = z.object({
       ssid: z.string().min(1),
       security: z.enum(['abierta', 'WPA2', 'WPA3']).optional(),
       channel: z.number().int().min(1).max(14).optional(),
+      distanceM: z.number().int().min(1).max(500).optional(),
+      noiseChannels: z.array(z.number().int().min(1).max(14)).optional(),
     })
     .optional(),
   stack: z.boolean().optional(),
@@ -268,6 +271,18 @@ export const repairSchema = z.discriminatedUnion('type', [
     group: z.number().int().min(1).nullable(),
   }),
   z.object({ type: z.literal('setStack'), nodeId: z.string(), enabled: z.boolean() }),
+  z.object({
+    type: z.literal('setWifiPower'),
+    nodeId: z.string(),
+    interfaceId: z.string(),
+    power: z.enum(['baja', 'media', 'alta']),
+  }),
+  z.object({
+    type: z.literal('setApChannel'),
+    nodeId: z.string(),
+    interfaceId: z.string(),
+    channel: z.number().int().min(1).max(14),
+  }),
 ])
 
 /* -------------------------------------------------------------------------- */

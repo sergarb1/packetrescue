@@ -224,9 +224,9 @@
       "title": "Redes inalámbricas",
       "module": "Redes locales (borrador)",
       "unitIds": ["12"],
-      "topics": ["Wi-Fi", "802.11", "SSID", "WLAN"],
+      "topics": ["Wi-Fi", "802.11", "SSID", "WLAN", "Cobertura", "Interferencia"],
       "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/12-redes-inalambricas",
-      "relatedMissionIds": ["121", "127", "128"],
+      "relatedMissionIds": ["121", "127", "128", "129", "130"],
       "learningOutcomes": [],
       "evaluationCriteria": []
     }

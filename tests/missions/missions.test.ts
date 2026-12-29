@@ -64,6 +64,8 @@ const initialFailingPings: Record<string, { source: string; target: string; code
   '126': { source: 'pc1', target: '192.168.10.10', code: 'arpNoReply' },
   '127': { source: 'pc-movil', target: '192.168.10.10', code: 'arpNoReply' },
   '128': { source: 'pc-movil', target: '192.168.10.10', code: 'arpNoReply' },
+  '129': { source: 'pc-movil', target: '192.168.10.10', code: 'arpNoReply' },
+  '130': { source: 'pc-movil', target: '192.168.10.10', code: 'arpNoReply' },
 }
 
 /** Misiones cuyo fallo inicial no es un ping sino un servicio (NTP). */
@@ -216,6 +218,18 @@ const wrongRepairs: Record<string, Repair[]> = {
     { type: 'setWifiChannel', nodeId: 'pc-movil', interfaceId: 'eth0', channel: 1 },
     { type: 'setWifiSecurity', nodeId: 'pc-movil', interfaceId: 'eth0', security: 'WPA2' },
     { type: 'setWifi', nodeId: 'pc-movil', interfaceId: 'eth0', ssid: 'Oficina-WiFi' },
+  ],
+  '129': [
+    { type: 'setWifiPower', nodeId: 'pc-movil', interfaceId: 'eth0', power: 'media' },
+    { type: 'setWifiPower', nodeId: 'pc-movil', interfaceId: 'eth0', power: 'baja' },
+    { type: 'setWifiChannel', nodeId: 'pc-movil', interfaceId: 'eth0', channel: 11 },
+    { type: 'setWifiSecurity', nodeId: 'pc-movil', interfaceId: 'eth0', security: 'abierta' },
+  ],
+  '130': [
+    { type: 'setApChannel', nodeId: 'sw1', interfaceId: 'Fa0/1', channel: 6 },
+    { type: 'setApChannel', nodeId: 'sw1', interfaceId: 'Fa0/1', channel: 4 },
+    { type: 'setWifiChannel', nodeId: 'pc-movil', interfaceId: 'eth0', channel: 6 },
+    { type: 'setWifiSecurity', nodeId: 'pc-movil', interfaceId: 'eth0', security: 'WPA3' },
   ],
 }
 

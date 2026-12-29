@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 1,
+  "id": "130",
+  "version": 1,
+  "title": "Wi-Fi con interferencia del vecino",
+  "campaign": "campaign-01",
+  "sector": "Soporte",
+  "difficulty": 2,
+  "estimatedMinutes": 8,
+  "description": "Un portátil no alcanza el servidor por Wi-Fi. El cliente está bien asociado, pero el punto de acceso emite en el canal 6, donde una red vecina interfiere y el enlace no es utilizable. Hay que mover el punto de acceso a un canal sin solape.",
+  "context": "Empresa Gestoría Norte. El punto de acceso de SW-Oficina emite «Oficina-WiFi» en el canal 6 (2,4 GHz). En la oficina de al lado, una red vecina emite en el mismo canal 6 y provoca interferencias. El portátil de Dirección está configurado en canal automático.",
+  "symptoms": [
+    "PC-Móvil no llega al servidor 192.168.10.10 ni a su puerta de enlace 192.168.10.1.",
+    "PC-Admin, conectado por cable, sí llega al servidor.",
+    "El diagnóstico Wi-Fi del punto de acceso muestra una red vecina en el canal 6, que se solapa con el canal del punto de acceso."
+  ],
+  "objectives": [
+    "Elegir en el punto de acceso un canal 2,4 GHz que no se solape con la red vecina.",
+    "Recuperar la conectividad entre PC-Móvil y el servidor.",
+    "Recuperar la resolución del nombre archivos.local desde PC-Móvil."
+  ],
+  "curriculum": {
+    "topics": ["Redes inalámbricas", "Wi-Fi", "Interferencia", "Canal Wi-Fi", "Redes vecinas", "802.11"],
+    "unitIds": ["12"],
+    "learningOutcomes": []
+  },
+  "resources": {
+    "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/12-redes-inalambricas"
+  },
+  "hints": [
+    "PC-Móvil está en el SSID correcto y con la seguridad correcta en canal automático. Mira el diagnóstico Wi-Fi del switch: hay una red vecina en el canal 6.",
+    "En 2,4 GHz los canales que no se solapan son 1, 6 y 11. El punto de acceso debe estar en un canal que no se solape con el canal 6 de la red vecina.",
+    "En SW-Oficina cambia el canal del punto de acceso (puerto Fa0/1) del 6 al 11."
+  ],
+  "nodes": [
+    {
+      "kind": "pc",
+      "id": "pc-movil",
+      "name": "PC-Móvil",
+      "x": 34,
+      "y": 72,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "wlan0",
+          "adminUp": true,
+          "ip": "192.168.10.40",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.10.10",
+          "wifiSsid": "Oficina-WiFi",
+          "wifiSecurity": "WPA2"
+        }
+      ]
+    },
+    {
+      "kind": "pc",
+      "id": "pc-admin",
+      "name": "PC-Admin",
+      "x": 34,
+      "y": 180,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.10.20",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.10.10"
+        }
+      ]
+    },
+    {
+      "kind": "switch",
+      "id": "sw1",
+      "name": "SW-Oficina",
+      "x": 125,
+      "y": 130,
+      "vlans": [{ "id": 1, "name": "DEFAULT" }],
+      "ports": [
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/2", "name": "Fa0/2", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/3", "name": "Fa0/3", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/4", "name": "Fa0/4", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] }
+      ]
+    },
+    {
+      "kind": "router",
+      "id": "router1",
+      "name": "R-EDGE",
+      "x": 215,
+      "y": 190,
+      "interfaces": [
+        { "id": "G0/0", "name": "G0/0", "adminUp": true, "ip": "192.168.10.1", "prefix": 24, "subinterfaces": [] }
+      ],
+      "staticRoutes": []
+    },
+    {
+      "kind": "server",
+      "id": "server1",
+      "name": "SRV-Archivos",
+      "x": 205,
+      "y": 70,
+      "interfaces": [
+        {
+          "id": "eth0",
+          "name": "eth0",
+          "adminUp": true,
+          "ip": "192.168.10.10",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.10.10"
+        }
+      ],
+      "services": {
+        "dns": {
+          "enabled": true,
+          "records": [{ "name": "archivos.local", "type": "A", "ip": "192.168.10.10" }]
+        },
+        "web": { "enabled": true }
+      }
+    }
+  ],
+  "links": [
+    { "id": "l1", "a": { "nodeId": "pc-movil", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/1" }, "wireless": { "ssid": "Oficina-WiFi", "security": "WPA2", "channel": 6, "noiseChannels": [6] } },
+    { "id": "l2", "a": { "nodeId": "pc-admin", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/2" } },
+    { "id": "l3", "a": { "nodeId": "sw1", "interfaceId": "Fa0/3" }, "b": { "nodeId": "server1", "interfaceId": "eth0" } },
+    { "id": "l4", "a": { "nodeId": "sw1", "interfaceId": "Fa0/4" }, "b": { "nodeId": "router1", "interfaceId": "G0/0" } }
+  ],
+  "winConditions": {
+    "type": "all",
+    "conditions": [
+      { "type": "icmpReachable", "source": "pc-movil", "target": "server1" },
+      { "type": "icmpReachable", "source": "server1", "target": "pc-movil" },
+      { "type": "icmpReachable", "source": "pc-movil", "target": "pc-admin" },
+      { "type": "dnsResolves", "client": "pc-movil", "name": "archivos.local", "expectedIp": "192.168.10.10" }
+    ]
+  },
+  "scoring": {
+    "threeStarsMaxMoves": 1,
+    "twoStarsMaxMoves": 3,
+    "hintPenalty": 1,
+    "xpBase": 170
+  },
+  "referenceSolution": [
+    { "type": "setApChannel", "nodeId": "sw1", "interfaceId": "Fa0/1", "channel": 11 }
+  ],
+  "debrief": {
+    "cause": "El punto de acceso emitía en el canal 6, el mismo que usa una red vecina. Ese solapamiento interfería el enlace Wi-Fi y el cliente no podía asociarse de forma útil.",
+    "why": "En 2,4 GHz los canales se solapan entre sí: dos redes en el mismo canal o en canales cercanos se interfieren. El punto de acceso debe emitir en un canal libre (1, 6 u 11) para no chocar con los vecinos.",
+    "concept": "La interferencia Wi-Fi aparece cuando varias redes usan el mismo canal o canales solapados. En 2,4 GHz solo los canales 1, 6 y 11 no se solapan; si el 6 está ocupado por un vecino, el punto de acceso debe moverse al 1 o al 11.",
+    "commonMistakes": [
+      "Fijar el cliente en el canal 6 cuando el problema es la interferencia en ese canal.",
+      "Elegir un canal que se solapa con el de la red vecina (por ejemplo, el 4 o el 8 respecto al 6).",
+      "Cambiar la seguridad WPA2 o el SSID cuando ambos ya coinciden."
+    ]
+  }
+}

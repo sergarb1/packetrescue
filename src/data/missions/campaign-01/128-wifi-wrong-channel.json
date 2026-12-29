@@ -20,7 +20,7 @@
     "Recuperar la resolución del nombre archivos.local desde PC-Móvil."
   ],
   "curriculum": {
-    "topics": ["Redes inalámbricas", "Wi-Fi", "Canal Wi-Fi", "Cobertura", "802.11"],
+    "topics": ["Redes inalámbricas", "Wi-Fi", "Canal Wi-Fi", "802.11"],
     "unitIds": ["12"],
     "learningOutcomes": []
   },

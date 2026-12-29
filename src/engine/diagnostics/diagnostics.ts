@@ -7,7 +7,7 @@ import type { RouterNode, ServerNode, SwitchNode } from '../../schemas/mission-t
 import { resolveDhcpLease } from '../services/dhcp'
 import { syncTime } from '../services/ntp'
 import { createContext } from '../simulation/context'
-import { switchEtherChannelGroups } from '../ethernet/l2'
+import { switchEtherChannelGroups, wifiInterferingChannels, wifiPowerRangeM } from '../ethernet/l2'
 
 export interface DiagnosticOption {
   id: string
@@ -85,7 +85,8 @@ function hostIpConfig(state: NetworkState, node: MissionNode): DiagnosticOutput 
   if (iface.wifiSsid !== undefined) {
     const security = iface.wifiSecurity ?? 'abierta'
     const channel = iface.wifiChannel !== undefined ? `canal ${iface.wifiChannel}` : 'canal auto'
-    lines.push(`  wifi ${iface.wifiSsid || '(sin asociar)'} · seguridad ${security} · ${channel}`)
+    const power = `${iface.wifiPower ?? 'alta'} (${wifiPowerRangeM(iface.wifiPower)} m)`
+    lines.push(`  wifi ${iface.wifiSsid || '(sin asociar)'} · seguridad ${security} · ${channel} · potencia ${power}`)
   }
   return { command: `$ ip a`, text: lines.join('\n') }
 }
@@ -283,6 +284,15 @@ function switchWireless(state: NetworkState, node: MissionNode): DiagnosticOutpu
       lines.push(
         `SSID ${w.ssid} · puerto ${local.interfaceId} · seguridad ${w.security ?? 'abierta'} · canal ${w.channel ?? 'auto'}`,
       )
+      if (w.distanceM !== undefined) {
+        lines.push(`  distancia al cliente: ${w.distanceM} m`)
+      }
+      const interfering = wifiInterferingChannels(link)
+      if (interfering.length > 0) {
+        lines.push(
+          `  ! interferencia: red vecina en canal ${interfering.join(', ')} (se solapa con el canal ${w.channel})`,
+        )
+      }
     }
   }
   return { command: '$ show dot11', text: lines.join('\n') }

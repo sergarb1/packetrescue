@@ -1,6 +1,7 @@
 import { isSwitchNode } from '../../schemas/mission-types'
 import type { PcNode, Repair, RouterNode, ServerNode, SwitchNode } from '../../schemas/mission-types'
-import { getNode, resetRuntime } from './state'
+import { linksFromInterface, getNode, resetRuntime } from './state'
+import { wifiPowerRangeM } from '../ethernet/l2'
 import type { NetworkState } from './types'
 
 export interface RepairOutcome {
@@ -322,6 +323,33 @@ function applyInner(
         message: `Stacking ${repair.enabled ? 'activado' : 'desactivado'} en ${node.name} (miembro ${node.stack.member}).`,
       }
     }
+
+    case 'setWifiPower': {
+      if (!isHostish(node)) return { ok: false, message: 'Solo un equipo cliente puede cambiar la potencia Wi-Fi.' }
+      const iface = node.interfaces.find((i) => i.id === repair.interfaceId) ?? node.interfaces[0]
+      if (!iface) return { ok: false, message: 'El equipo no tiene interfaz.' }
+      if (iface.wifiSsid === undefined) return { ok: false, message: `${node.name} (${iface.name}) no es una interfaz Wi-Fi.` }
+      iface.wifiPower = repair.power
+      return {
+        ok: true,
+        message: `Potencia Wi-Fi de ${node.name} (${iface.name}) cambiada a ${repair.power} (${wifiPowerRangeM(repair.power)} m).`,
+      }
+    }
+
+    case 'setApChannel': {
+      if (!isSwitchNode(node)) return { ok: false, message: 'Solo un switch puede cambiar el canal de un punto de acceso.' }
+      const port = node.ports.find((p) => p.id === repair.interfaceId)
+      if (!port) return { ok: false, message: `No existe el puerto ${repair.interfaceId} en ${node.name}.` }
+      const link = linksFromInterface(state, node.id, port.id).find((l) => l.wireless)
+      if (!link || !link.wireless) {
+        return { ok: false, message: `${node.name} ${port.name} no tiene un punto de acceso Wi-Fi.` }
+      }
+      link.wireless.channel = repair.channel
+      return {
+        ok: true,
+        message: `Canal del punto de acceso en ${port.name} de ${node.name} cambiado al canal ${repair.channel}.`,
+      }
+    }
   }
   void state
   return { ok: false, message: 'Reparación no soportada.' }
@@ -386,6 +414,10 @@ export function describeRepair(state: NetworkState, repair: Repair): string {
       return `${node.name}: puerto ${repair.interfaceId} → ${repair.group === null ? 'sin EtherChannel' : `EtherChannel ${repair.group}`}`
     case 'setStack':
       return `${node.name}: stacking ${repair.enabled ? 'activado' : 'desactivado'}`
+    case 'setWifiPower':
+      return `${node.name}: potencia Wi-Fi -> ${repair.power}`
+    case 'setApChannel':
+      return `${node.name}: canal del punto de acceso ${repair.interfaceId} -> ${repair.channel}`
   }
 }
 

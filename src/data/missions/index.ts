@@ -28,6 +28,8 @@ import etherChannelMismatch from './campaign-01/125-etherchannel-mismatch.json'
 import stackDisabled from './campaign-01/126-stack-disabled.json'
 import wifiSecurityMismatch from './campaign-01/127-wifi-security-mismatch.json'
 import wifiWrongChannel from './campaign-01/128-wifi-wrong-channel.json'
+import wifiOutOfCoverage from './campaign-01/129-wifi-out-of-coverage.json'
+import wifiInterference from './campaign-01/130-wifi-interference.json'
 
 /**
  * Índice de misiones. Cada misión vive en su propio archivo JSON dentro de
@@ -65,6 +67,8 @@ const rawMissions: Mission[] = [
   stackDisabled as unknown as Mission,
   wifiSecurityMismatch as unknown as Mission,
   wifiWrongChannel as unknown as Mission,
+  wifiOutOfCoverage as unknown as Mission,
+  wifiInterference as unknown as Mission,
 ]
 
 export const missions: Mission[] = rawMissions

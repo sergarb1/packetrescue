@@ -17,6 +17,7 @@ export function pcNode(
     wifiSsid?: string
     wifiSecurity?: 'abierta' | 'WPA2' | 'WPA3'
     wifiChannel?: number
+    wifiPower?: 'baja' | 'media' | 'alta'
   } = {},
 ): PcNode {
   return {
@@ -38,6 +39,7 @@ export function pcNode(
         ...(extra.wifiSsid !== undefined ? { wifiSsid: extra.wifiSsid } : {}),
         ...(extra.wifiSecurity !== undefined ? { wifiSecurity: extra.wifiSecurity } : {}),
         ...(extra.wifiChannel !== undefined ? { wifiChannel: extra.wifiChannel } : {}),
+        ...(extra.wifiPower !== undefined ? { wifiPower: extra.wifiPower } : {}),
       },
     ],
   }

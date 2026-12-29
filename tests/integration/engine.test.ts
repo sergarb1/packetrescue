@@ -809,6 +809,57 @@ describe('Integración: EtherChannel, stacking y Wi-Fi avanzado', () => {
     applyRepair(state, { type: 'setWifiChannel', nodeId: 'pc1', interfaceId: 'eth0', channel: 6 })
     expect(ping(state, 'pc1', '192.168.10.20').success).toBe(true)
   })
+
+  function wifiSignalScenario(extra: { wifiPower?: 'baja' | 'media' | 'alta'; distanceM?: number; noiseChannels?: number[] }) {
+    const state = stateOf(
+      [
+        pcNode('pc1', '192.168.10.10', 24, '192.168.10.1', {
+          wifiSsid: 'Corporativa',
+          wifiSecurity: 'WPA2',
+          wifiPower: extra.wifiPower,
+        }),
+        switchNode('sw1', [{ id: 'Fa0/1' }, { id: 'Fa0/2' }]),
+        serverNode('srv1', '192.168.10.20', 24, '192.168.10.1'),
+      ],
+      [ln('l1', 'pc1', 'eth0', 'sw1', 'Fa0/1'), ln('l2', 'sw1', 'Fa0/2', 'srv1', 'eth0')],
+    )
+    state.links[0].wireless = {
+      ssid: 'Corporativa',
+      security: 'WPA2',
+      channel: 6,
+      ...(extra.distanceM !== undefined ? { distanceM: extra.distanceM } : {}),
+      ...(extra.noiseChannels !== undefined ? { noiseChannels: extra.noiseChannels } : {}),
+    }
+    return state
+  }
+
+  it('Wi-Fi: una distancia mayor que el alcance de la potencia del cliente deja el enlace sin cobertura', () => {
+    const state = wifiSignalScenario({ wifiPower: 'baja', distanceM: 38 })
+    const before = ping(state, 'pc1', '192.168.10.20')
+    expect(before.success).toBe(false)
+    expect(before.failure?.reasonCode).toBe('arpNoReply')
+
+    applyRepair(state, { type: 'setWifiPower', nodeId: 'pc1', interfaceId: 'eth0', power: 'media' })
+    expect(ping(state, 'pc1', '192.168.10.20').success).toBe(false)
+
+    applyRepair(state, { type: 'setWifiPower', nodeId: 'pc1', interfaceId: 'eth0', power: 'alta' })
+    expect(ping(state, 'pc1', '192.168.10.20').success).toBe(true)
+  })
+
+  it('Wi-Fi: una red vecina en un canal solapado interfiere y se evita cambiando el canal del punto de acceso', () => {
+    const state = wifiSignalScenario({ noiseChannels: [6] })
+    const before = ping(state, 'pc1', '192.168.10.20')
+    expect(before.success).toBe(false)
+    expect(before.failure?.reasonCode).toBe('arpNoReply')
+
+    // El canal 4 se solapa con el 6 de la red vecina (diferencia <= 4)
+    applyRepair(state, { type: 'setApChannel', nodeId: 'sw1', interfaceId: 'Fa0/1', channel: 4 })
+    expect(ping(state, 'pc1', '192.168.10.20').success).toBe(false)
+
+    // El canal 11 no se solapa con el 6
+    applyRepair(state, { type: 'setApChannel', nodeId: 'sw1', interfaceId: 'Fa0/1', channel: 11 })
+    expect(ping(state, 'pc1', '192.168.10.20').success).toBe(true)
+  })
 })
 
 describe('Determinismo y evaluación de condiciones', () => {

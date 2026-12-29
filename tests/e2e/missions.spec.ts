@@ -92,7 +92,7 @@ test('ticket 103: VLAN equivocada se resuelve asignando Fa0/3 a la VLAN 20', asy
 test('selector de misiones y capturas de verificación visual', async ({ page }) => {
   await seedProgress(page, { completed: { '100': done(60), '101': done(120), '102': done(130) } })
   await page.goto('./')
-  await expect(page.getByText('3/29 misiones')).toBeVisible()
+  await expect(page.getByText('3/31 misiones')).toBeVisible()
   await page.screenshot({ path: 'test-results/verificacion-inicio.png', fullPage: false })
 
   await page.getByRole('button', { name: 'Elegir misión' }).click()
@@ -292,6 +292,60 @@ test('ticket 127: seguridad Wi-Fi incompatible se resuelve cambiando a WPA3', as
   await page.getByRole('button', { name: 'Verificar y cerrar ticket' }).click()
   await expect(page.getByRole('heading', { name: '¡Ticket resuelto!' })).toBeVisible()
   await expect(page.getByText('Ticket #127 · Wi-Fi con seguridad incompatible (WPA3)')).toBeVisible()
+})
+
+test('ticket 129: Wi-Fi sin cobertura se resuelve subiendo la potencia del cliente', async ({ page }) => {
+  await page.goto('./')
+  await page.getByRole('button', { name: /Ir al ticket 129: Wi-Fi sin cobertura por potencia baja/ }).click()
+  await expect(page.getByRole('heading', { name: 'Ticket #129' })).toBeVisible()
+
+  // El cliente ya está seleccionado y está en el SSID, seguridad y canal correctos, pero con potencia baja
+  await page.getByRole('tab', { name: 'Diagnóstico' }).click()
+  await page.getByRole('button', { name: 'Ver configuración IP' }).click()
+  const consoleArea = page.getByLabel('Salida de consola del dispositivo seleccionado')
+  await expect(consoleArea).toContainText('potencia baja (15 m)')
+
+  // El punto de acceso confirma que el cliente está a 38 m
+  await page.getByRole('button', { name: 'SW-Oficina, Switch', exact: true }).click()
+  await page.getByRole('button', { name: 'Ver Wi-Fi' }).click()
+  await expect(consoleArea).toContainText('distancia al cliente: 38 m')
+
+  await page.getByRole('button', { name: /^PC-Móvil, PC/ }).click()
+  await page.getByRole('tab', { name: 'Reparar' }).click()
+  await page.getByRole('button', { name: /Cambiar potencia Wi-Fi/ }).click()
+  const sheet = page.getByRole('dialog')
+  await sheet.getByRole('button', { name: 'Alta (50 m)' }).click()
+  await sheet.getByRole('button', { name: 'Aplicar cambio' }).click()
+  await expect(page.getByText('Potencia Wi-Fi de PC-Móvil (wlan0) cambiada a alta (50 m).')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Verificar y cerrar ticket' }).click()
+  await expect(page.getByRole('heading', { name: '¡Ticket resuelto!' })).toBeVisible()
+  await expect(page.getByText('Ticket #129 · Wi-Fi sin cobertura por potencia baja')).toBeVisible()
+})
+
+test('ticket 130: la interferencia Wi-Fi se resuelve cambiando el canal del punto de acceso', async ({ page }) => {
+  await page.goto('./')
+  await page.getByRole('button', { name: /Ir al ticket 130: Wi-Fi con interferencia del vecino/ }).click()
+  await expect(page.getByRole('heading', { name: 'Ticket #130' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'SW-Oficina, Switch', exact: true }).click()
+  await page.getByRole('tab', { name: 'Diagnóstico' }).click()
+  await page.getByRole('button', { name: 'Ver Wi-Fi' }).click()
+  const consoleArea = page.getByLabel('Salida de consola del dispositivo seleccionado')
+  await expect(consoleArea).toContainText('interferencia')
+  await expect(consoleArea).toContainText('red vecina en canal 6')
+
+  await page.getByRole('tab', { name: 'Reparar' }).click()
+  await page.getByRole('button', { name: 'Fa0/1', exact: true }).click()
+  await page.getByRole('button', { name: /Cambiar canal del punto de acceso/ }).click()
+  const sheet = page.getByRole('dialog')
+  await sheet.getByRole('button', { name: 'Canal 11', exact: true }).click()
+  await sheet.getByRole('button', { name: 'Aplicar cambio' }).click()
+  await expect(page.getByText('Canal del punto de acceso en Fa0/1 de SW-Oficina cambiado al canal 11.')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Verificar y cerrar ticket' }).click()
+  await expect(page.getByRole('heading', { name: '¡Ticket resuelto!' })).toBeVisible()
+  await expect(page.getByText('Ticket #130 · Wi-Fi con interferencia del vecino')).toBeVisible()
 })
 
 test('tema claro y oscuro: se cambia desde Inicio y se recuerda', async ({ page }) => {
