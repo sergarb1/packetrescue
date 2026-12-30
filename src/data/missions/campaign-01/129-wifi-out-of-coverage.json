@@ -8,7 +8,7 @@
   "difficulty": 2,
   "estimatedMinutes": 7,
   "description": "Un portátil no alcanza el servidor por Wi-Fi. Está en el SSID correcto, con la seguridad correcta y en el canal correcto, pero su potencia de transmisión está en baja y el punto de acceso está a 38 metros, fuera de su alcance.",
-  "context": "Empresa Gestoría Norte. El punto de acceso de SW-Oficina emite «Oficina-WiFi» en el canal 6 (2,4 GHz) y cubre hasta 50 metros. El portátil de Almacén está a 38 metros del punto de acceso y quedó configurado en potencia baja (alcance 15 m) tras activar un perfil de ahorro de energía.",
+  "context": "Empresa Gestoría Norte. El punto de acceso de SW-Oficina emite «Oficina-WiFi» en el canal 6 (2,4 GHz). El portátil de Dirección (PC-Móvil) está a 38 metros del punto de acceso y quedó configurado en potencia baja (alcance 15 m) tras activar un perfil de ahorro de energía.",
   "symptoms": [
     "PC-Móvil no llega al servidor 192.168.10.10 ni a su puerta de enlace 192.168.10.1.",
     "PC-Móvil está asociado a «Oficina-WiFi» con seguridad WPA2 y en el canal del punto de acceso.",

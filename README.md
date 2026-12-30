@@ -142,13 +142,14 @@ Diseño previsto en [docs/TEACHER_MODE.md](docs/TEACHER_MODE.md). No implementad
 - `tests/unit`: IPv4/CIDR/VLSM, puntuación, feedback, PRNG.
 - `tests/integration`: ping en subred y entre subredes, gateway, máscara, VLAN, trunks,
   router-on-a-stick, ruta ausente/retorno/prefijo más largo, bucle TTL, DNS, IP duplicada,
-  interfaz desactivada, OSPF, NAT/PAT, ACL, HSRP, enlace caído, Wi-Fi (SSID, seguridad y canal),
-  STP, EtherChannel, stacking, DHCP, NTP y determinismo.
+  interfaz desactivada, OSPF, NAT/PAT, ACL, HSRP, enlace caído, Wi-Fi (SSID, seguridad, canal,
+  cobertura e interferencia), STP, EtherChannel, stacking, DHCP, NTP y determinismo.
 - `tests/missions`: validación de cada JSON, fallo inicial real, solución de referencia,
   reparaciones incorrectas que no deben ganar, reinicio y estructura de la misión.
-- `tests/e2e`: flujo completo de los tickets 100, 102, 103, 107, 116, 120, 123, 125 y 127 en viewport móvil, selector de
-  misiones, panel de pistas, trucos y teoría, cambio y persistencia de tema claro/oscuro,
-  reparación incorrecta que no cierra el ticket, persistencia tras recarga y funcionamiento offline.
+- `tests/e2e`: flujo completo de los tickets 100, 102, 103, 107, 116, 120, 123, 125, 127, 129 y 130
+  en viewport móvil, selector de misiones, panel de pistas, trucos y teoría, cambio y persistencia
+  de tema claro/oscuro, reparación incorrecta que no cierra el ticket, persistencia tras recarga y
+  funcionamiento offline.
 
 Detalle en [docs/TESTING.md](docs/TESTING.md).
 
@@ -168,15 +169,15 @@ dejan vacíos a propósito hasta incorporar el currículo oficial. Ver [docs/CUR
 
 ## Limitaciones conocidas
 
-- Solo está implementada la campaña 1 con los tickets 100–128. Las campañas 2–6 y el resto de
+- Solo está implementada la campaña 1 con los tickets 100–130. Las campañas 2–6 y el resto de
   misiones (201–606) están planificadas. OSPF se modela entre routers vecinos directos del mismo
-  área; NAT/PAT, ACL, Wi-Fi (SSID, seguridad y canal sin cobertura ni interferencias), STP,
-  EtherChannel (grupo y suspensión del bundle), stacking (enlace de pila activo si ambos switches
-  tienen stacking), DHCP (concesión sin temporizador de arrendamiento) y NTP usan un modelo
-  educativo simplificado.
+  área; NAT/PAT, ACL, Wi-Fi (SSID, seguridad, canal, cobertura por potencia y distancia e
+  interferencia por canales solapados), STP, EtherChannel (grupo y suspensión del bundle),
+  stacking (enlace de pila activo si ambos switches tienen stacking), DHCP (concesión sin
+  temporizador de arrendamiento) y NTP usan un modelo educativo simplificado.
 - No implementados todavía: modo entrenamiento libre, modo examen, modo profesor/editor de
   misiones, constructor de evaluaciones, generador de variantes, estadísticas por resultado de
-  aprendizaje, logros, servicios web simulados, IPv6 ni cobertura/interferencias Wi-Fi.
+  aprendizaje, logros, servicios web simulados ni IPv6.
 - La animación de paquetes ofrece velocidad ×1/×2, repetición y respeto a `prefers-reduced-motion`;
   no incluye pausa ni modo paso a paso.
 - El DNS se simula a nivel educativo; el ping usa 1 paquete lógico por prueba.

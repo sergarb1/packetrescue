@@ -54,9 +54,11 @@ arranca `vite preview` en `http://localhost:4173/packetrescue/` con viewport Pix
 - `smoke.spec.ts`: resolver el ticket 100 (ping fallido con interfaz desactivada → activar interfaz →
   ping correcto → cerrar → estrellas y recarga con progreso), tarjeta de truco tras el fallo,
   reparación incorrecta que no cierra el ticket y carga offline con Service Worker activo.
-- `missions.spec.ts`: resolver los tickets 102 y 103 desde la interfaz, selector de misiones con
-  filtros, modal de pistas y trucos, sin desbordamiento horizontal. Guarda capturas de verificación
-  en `test-results/` (inicio, misiones, juego 100, pistas, trucos y ticket 103).
+- `missions.spec.ts`: resolver desde la interfaz los tickets 102, 103, 107, 116, 120, 123, 125,
+  127, 129 y 130; selector de misiones con filtros, instalación opcional, modal de pistas, trucos y
+  teoría, cambio y persistencia del tema claro/oscuro, sin desbordamiento horizontal. Guarda
+  capturas de verificación en `test-results/` (inicio, misiones, juego 100, pistas, trucos, teoría,
+  instalación, tickets 103, 116, 129 y 130 y tema claro).
 
 Las capturas y resultados de Playwright no se versionan (`test-results/`, `playwright-report/`).
 

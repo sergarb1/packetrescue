@@ -148,7 +148,7 @@
   ],
   "debrief": {
     "cause": "El punto de acceso emitía en el canal 6, el mismo que usa una red vecina. Ese solapamiento interfería el enlace Wi-Fi y el cliente no podía asociarse de forma útil.",
-    "why": "En 2,4 GHz los canales se solapan entre sí: dos redes en el mismo canal o en canales cercanos se interfieren. El punto de acceso debe emitir en un canal libre (1, 6 u 11) para no chocar con los vecinos.",
+    "why": "En 2,4 GHz los canales se solapan entre sí: dos redes en el mismo canal o en canales cercanos se interfieren. El punto de acceso debe emitir en un canal que no use ni solape con los vecinos; en 2,4 GHz solo 1, 6 y 11 no se solapan entre sí.",
     "concept": "La interferencia Wi-Fi aparece cuando varias redes usan el mismo canal o canales solapados. En 2,4 GHz solo los canales 1, 6 y 11 no se solapan; si el 6 está ocupado por un vecino, el punto de acceso debe moverse al 1 o al 11.",
     "commonMistakes": [
       "Fijar el cliente en el canal 6 cuando el problema es la interferencia en ese canal.",

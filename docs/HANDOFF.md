@@ -95,7 +95,7 @@ probadas en `tests/missions/missions.test.ts`.
 - Mobile-first (~360×800): objetivos táctiles ≥ 44 px, sin teclado obligatorio, sin desbordamiento.
 - **Inicio**: rango, estrellas, XP, racha, progreso, botones Continuar / Elegir misión / Guía rápida /
   Ajustes / cambio rápido de tema (claro u oscuro), tarjeta de instalación discreta y rejilla
-  «Elige misión» con los 25 tickets para entrar en un toque (estrellas, «Siguiente» o «Abrir»).
+  «Elige misión» con los 31 tickets para entrar en un toque (estrellas, «Siguiente» o «Abrir»).
   En el pie de Inicio, «ApuntesRedes» enlaza a https://sergarb1.github.io/ApuntesRedes/.
 - **Temas y estética**: oscuro (por defecto) y luminoso, con paleta y gradientes tomados de
   SQLab (`github.com/sergarb1/sqlab`): tinta `#070b14`, acento `#3ee9c4`, violeta `#8b9dff`, claro
@@ -138,8 +138,8 @@ probadas en `tests/missions/missions.test.ts`.
   `src/services/persistence/storage.ts` (`parseSaveData`).
 - Las misiones se validan en tiempo de desarrollo con `npm run validate:missions` y se importan
   como JSON ya validado (`src/data/missions/index.ts`).
-- Bundle aproximado (v0.4.0, con 11 misiones y lecciones): JS inicial 210 KB (65 KB gzip),
-  GameView 49 KB (15 KB gzip), CSS 40 KB; precache PWA de 18 entradas (353 KiB).
+- Bundle aproximado (v0.4.0, con 31 misiones y lecciones): JS inicial 342 KB (89 KB gzip),
+  GameView 62 KB (18 KB gzip), CSS 40 KB; precache PWA de 18 entradas (494 KiB).
 
 ### Desbloqueo de misiones
 
@@ -178,7 +178,8 @@ Las capturas quedan en `test-results/` (ignorado por git): `verificacion-inicio.
 `verificacion-misiones.png`, `verificacion-juego-100.png`, `verificacion-pistas.png`,
 `verificacion-trucos.png`, `verificacion-teoria.png`, `verificacion-103-juego.png`,
 `verificacion-103-resultados.png`, `verificacion-inicio-claro.png`,
-`verificacion-juego-100-claro.png`, `verificacion-116-resultados.png`.
+`verificacion-juego-100-claro.png`, `verificacion-116-resultados.png`,
+`verificacion-129-juego.png` y `verificacion-130-juego.png`.
 
 ## Tema claro: qué revisar
 

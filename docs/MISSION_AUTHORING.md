@@ -51,7 +51,9 @@ y añádela a la campaña correspondiente en `src/data/campaigns/campaigns.ts`.
 ## Reparaciones (`referenceSolution` y acciones permitidas)
 
 `setIp`, `setPrefix`, `setGateway`, `setDns`, `setAdmin`, `setAccessVlan`, `setPortMode`,
-`setTrunkAllowed`, `addStaticRoute`, `removeStaticRoute`. La interfaz de «Reparar» genera las
+`setTrunkAllowed`, `addStaticRoute`, `removeStaticRoute`, `setOspf`, `setNat`, `setAcl`, `setHsrp`,
+`setLink`, `setWifi`, `setStp`, `setService`, `setNtp`, `setWifiSecurity`, `setWifiChannel`,
+`setEtherChannel`, `setStack`, `setWifiPower` y `setApChannel`. La interfaz de «Reparar» genera las
 opciones táctiles automáticamente a partir del estado; no hay campo de texto.
 
 ## Condiciones de victoria

@@ -317,6 +317,13 @@ test('ticket 129: Wi-Fi sin cobertura se resuelve subiendo la potencia del clien
   await sheet.getByRole('button', { name: 'Alta (50 m)' }).click()
   await sheet.getByRole('button', { name: 'Aplicar cambio' }).click()
   await expect(page.getByText('Potencia Wi-Fi de PC-Móvil (wlan0) cambiada a alta (50 m).')).toBeVisible()
+  await expect(sheet).toBeHidden()
+
+  // El diagnóstico confirma la nueva potencia del cliente
+  await page.getByRole('tab', { name: 'Diagnóstico' }).click()
+  await page.getByRole('button', { name: 'Ver configuración IP' }).click()
+  await expect(consoleArea).toContainText('potencia alta (50 m)')
+  await page.screenshot({ path: 'test-results/verificacion-129-juego.png', fullPage: false })
 
   await page.getByRole('button', { name: 'Verificar y cerrar ticket' }).click()
   await expect(page.getByRole('heading', { name: '¡Ticket resuelto!' })).toBeVisible()
@@ -342,6 +349,13 @@ test('ticket 130: la interferencia Wi-Fi se resuelve cambiando el canal del punt
   await sheet.getByRole('button', { name: 'Canal 11', exact: true }).click()
   await sheet.getByRole('button', { name: 'Aplicar cambio' }).click()
   await expect(page.getByText('Canal del punto de acceso en Fa0/1 de SW-Oficina cambiado al canal 11.')).toBeVisible()
+  await expect(sheet).toBeHidden()
+
+  // El punto de acceso emite ahora en el canal 11 y ya no hay interferencia
+  await page.getByRole('tab', { name: 'Diagnóstico' }).click()
+  await page.getByRole('button', { name: 'Ver Wi-Fi' }).click()
+  await expect(consoleArea).toContainText('canal 11')
+  await page.screenshot({ path: 'test-results/verificacion-130-juego.png', fullPage: false })
 
   await page.getByRole('button', { name: 'Verificar y cerrar ticket' }).click()
   await expect(page.getByRole('heading', { name: '¡Ticket resuelto!' })).toBeVisible()
