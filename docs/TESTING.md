@@ -17,6 +17,9 @@ npm run check:missions-solutions   # detalle del fallo inicial y de la solución
 - `ipv4.test.ts`: conversiones IPv4/entero sin signo, máscara/CIDR, red/difusión/hosts, `/31` y
   `/32`, subredes, solapamientos, validación de gateway, VLSM.
 - `scoring.test.ts`: estrellas, XP, rangos, reglas de feedback, PRNG con semilla.
+- `variants.test.ts`: las nueve plantillas procedurales generan misiones válidas para varias
+  semillas, la misma semilla produce la misma misión y las semillas distintas cambian el
+  direccionamiento.
 
 ## Pruebas de integración (`tests/integration`)
 

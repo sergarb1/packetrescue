@@ -21,6 +21,12 @@ export interface Settings {
   theme: ThemeName
 }
 
+export interface ActionStats {
+  repairs: number
+  diagnostics: number
+  hints: number
+}
+
 export interface SaveData {
   version: 1
   progress: {
@@ -30,6 +36,7 @@ export interface SaveData {
     streak: number
     bestStreak: number
   }
+  stats: ActionStats
   settings: Settings
 }
 
@@ -50,8 +57,13 @@ export function defaultSave(): SaveData {
       streak: 0,
       bestStreak: 0,
     },
+    stats: { repairs: 0, diagnostics: 0, hints: 0 },
     settings: defaultSettings(),
   }
+}
+
+function defaultStats(): ActionStats {
+  return { repairs: 0, diagnostics: 0, hints: 0 }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -77,6 +89,14 @@ export function parseSaveData(value: unknown): SaveData | null {
   const progressRaw = value.progress
   const settingsRaw = value.settings
   if (!isRecord(progressRaw) || !isRecord(settingsRaw)) return null
+  const statsRaw = value.stats
+  let stats = defaultStats()
+  if (statsRaw !== undefined) {
+    if (!isRecord(statsRaw)) return null
+    const { repairs, diagnostics, hints } = statsRaw
+    if (!isNonNegativeInt(repairs) || !isNonNegativeInt(diagnostics) || !isNonNegativeInt(hints)) return null
+    stats = { repairs, diagnostics, hints }
+  }
   if (!isNonNegativeInt(progressRaw.xp)) return null
   if (!isNonNegativeInt(progressRaw.streak) || !isNonNegativeInt(progressRaw.bestStreak)) return null
   if (progressRaw.lastMissionId !== null && typeof progressRaw.lastMissionId !== 'string') return null
@@ -103,6 +123,7 @@ export function parseSaveData(value: unknown): SaveData | null {
       streak: progressRaw.streak,
       bestStreak: progressRaw.bestStreak,
     },
+    stats,
     settings: { sound, haptics, animations, theme: (theme as ThemeName | undefined) ?? 'dark' },
   }
 }

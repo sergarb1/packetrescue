@@ -345,6 +345,10 @@ export const useGameStore = defineStore('game', {
       this.pushConsole(node.id, output.command, output.text)
       this.session.diagnosticsCount += 1
       this.pushHistory('diagnostic', `${node.name}: ${output.command}`)
+      if (this.session.mode === 'normal') {
+        this.save.stats.diagnostics += 1
+        this.persist()
+      }
       sfx.select()
       vibrate(8)
     },
@@ -358,6 +362,10 @@ export const useGameStore = defineStore('game', {
       this.pushConsole(node.id, output.command, output.text)
       this.session.diagnosticsCount += 1
       this.pushHistory('diagnostic', `${node.name}: ${output.command}`)
+      if (this.session.mode === 'normal') {
+        this.save.stats.diagnostics += 1
+        this.persist()
+      }
       this.session.lastPing = { target, result }
       this.session.pingToken += 1
       this.session.lastEvaluation = null
@@ -390,6 +398,10 @@ export const useGameStore = defineStore('game', {
         message: outcome.message,
       }
       this.session.repairs.push(record)
+      if (this.session.mode === 'normal') {
+        this.save.stats.repairs += 1
+        this.persist()
+      }
       this.pushHistory('repair', record.description)
       this.session.previousNodes = previousNodes
       this.session.previousLinks = previousLinks
@@ -439,6 +451,10 @@ export const useGameStore = defineStore('game', {
       if (this.session.hintsUnlocked >= 3) return
       this.session.hintsUnlocked += 1
       this.pushHistory('hint', `Pista ${this.session.hintsUnlocked} consultada`)
+      if (this.session.mode === 'normal') {
+        this.save.stats.hints += 1
+        this.persist()
+      }
       sfx.hint()
     },
 

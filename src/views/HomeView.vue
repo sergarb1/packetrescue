@@ -7,7 +7,7 @@ import TricksPanel from '@/components/guides/TricksPanel.vue'
 import UiIcon from '@/components/common/UiIcon.vue'
 import { useInstall } from '@/composables/useInstall'
 import { GENERATOR_TEMPLATES } from '@/engine/generator/variants'
-import { computeCampaignStats, computeTopicStats, evaluateAchievements, summaryCounts } from '@/utils/progress'
+import { computeCampaignStats, computeGlobalStats, computeTopicStats, evaluateAchievements, summaryCounts } from '@/utils/progress'
 
 const store = useGameStore()
 const { canInstall, installed, installApp } = useInstall()
@@ -65,6 +65,7 @@ const achievements = computed(() => evaluateAchievements(store.save))
 const achievementCounts = computed(() => summaryCounts(store.save))
 const campaignStats = computed(() => computeCampaignStats(store.save))
 const topicStats = computed(() => computeTopicStats(store.save).slice(0, 8))
+const globalStats = computed(() => computeGlobalStats(store.save))
 
 function startPractice(): void {
   if (store.startPractice(practiceTemplate.value, practiceSeed.value.trim() || '1')) {
@@ -617,6 +618,23 @@ const settingRows: { key: 'sound' | 'haptics' | 'animations'; label: string; des
                     <p class="text-xs text-slate-400">{{ a.description }}</p>
                   </div>
                   <span class="shrink-0 font-mono text-[11px]" :class="a.unlocked ? 'text-ok' : 'text-slate-500'">{{ a.progress }}</span>
+                </li>
+              </ul>
+            </section>
+            <section aria-label="Actividad">
+              <h3 class="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Actividad</h3>
+              <ul class="grid grid-cols-3 gap-2">
+                <li class="surface-2 p-2.5 text-center">
+                  <p class="font-mono text-base font-semibold text-slate-100">{{ globalStats.repairs }}</p>
+                  <p class="text-[11px] text-slate-400">Reparaciones</p>
+                </li>
+                <li class="surface-2 p-2.5 text-center">
+                  <p class="font-mono text-base font-semibold text-slate-100">{{ globalStats.diagnostics }}</p>
+                  <p class="text-[11px] text-slate-400">Diagnósticos</p>
+                </li>
+                <li class="surface-2 p-2.5 text-center">
+                  <p class="font-mono text-base font-semibold text-slate-100">{{ globalStats.hints }}</p>
+                  <p class="text-[11px] text-slate-400">Pistas</p>
                 </li>
               </ul>
             </section>

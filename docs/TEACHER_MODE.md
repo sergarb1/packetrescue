@@ -22,10 +22,12 @@ que las siguientes iteraciones mantengan la misma arquitectura.
   `shuffle(createPrng(normalizeSeed(seed)))`. Durante el examen las pistas están desactivadas y no
   se guarda progreso; se encadenan las misiones y se exporta la configuración en JSON o CSV.
 - **Informe de progreso**: exportación del progreso guardado en JSON o CSV.
-- **Generador de variantes**: cinco plantillas procedurales (gateway, máscara, DNS, IP duplicada y
-  VLAN) con direccionamiento variable; cada variante se valida en tests con `validateMission`.
+- **Generador de variantes**: nueve plantillas procedurales (gateway, máscara, DNS, IP duplicada,
+  VLAN, trunk sin VLAN permitida, ruta estática ausente, DHCP y máscara incorrecta en el servidor)
+  con direccionamiento variable; cada variante se valida en tests con `validateMission`.
 - **Logros y estadísticas**: evaluación determinista a partir del progreso guardado (logros por
-  tickets, estrellas, racha y campañas) y estadísticas por campaña y tema.
+  tickets, estrellas, racha y campañas), estadísticas por campaña y tema y contadores de actividad
+  (reparaciones aplicadas, diagnósticos lanzados y pistas consultadas) en el guardado.
 
 ## Piezas previstas para iteraciones futuras
 
@@ -54,13 +56,12 @@ que las siguientes iteraciones mantengan la misma arquitectura.
   aprendizaje y reglas de evaluación.
 
 ### Generador de variantes
-- Plantillas procedurales (gateway incorrecto, máscara, IP duplicada, VLAN, trunk incompleto, ruta
-  ausente, ruta de retorno, DNS, pool DHCP, VLSM) usando el PRNG con semilla ya incluido.
+- Añadir plantillas procedurales para ruta de retorno, pool DHCP agotado y VLSM entre subredes.
 - Cada variante se valida con el motor antes de mostrarse; la misma semilla produce la misma misión.
 
 ### Estadísticas e informes
 - Indicadores de diagnóstico, comprensión, eficiencia, calidad de reparación y autonomía a partir
-  del historial de acciones, no solo del resultado.
+  del historial de acciones, no solo del resultado (hoy hay contadores de actividad en `save.stats`).
 - Evolución por resultado de aprendizaje y errores frecuentes.
 
 Al ampliar estas piezas, actualizar este documento, el README y `docs/HANDOFF.md`.

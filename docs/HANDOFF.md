@@ -111,7 +111,7 @@ probadas en `tests/missions/missions.test.ts`.
 - **Inicio**: rango, estrellas, XP, racha, progreso, botones Continuar / Elegir misión / Guía rápida /
   Ajustes / cambio rápido de tema (claro u oscuro) / Logros / Práctica infinita / Modo docente, tarjeta
   de instalación discreta y rejilla
-  «Elige misión» con los 31 tickets para entrar en un toque (estrellas, «Siguiente» o «Abrir»).
+  «Elige misión» con los 44 tickets para entrar en un toque (estrellas, «Siguiente» o «Abrir»).
   En el pie de Inicio, «ApuntesRedes» enlaza a https://sergarb1.github.io/ApuntesRedes/.
 - **Temas y estética**: oscuro (por defecto) y luminoso, con paleta y gradientes tomados de
   SQLab (`github.com/sergarb1/sqlab`): tinta `#070b14`, acento `#3ee9c4`, violeta `#8b9dff`, claro
@@ -154,8 +154,8 @@ probadas en `tests/missions/missions.test.ts`.
   `src/services/persistence/storage.ts` (`parseSaveData`).
 - Las misiones se validan en tiempo de desarrollo con `npm run validate:missions` y se importan
   como JSON ya validado (`src/data/missions/index.ts`).
-- Bundle aproximado (v0.4.0, con 31 misiones y lecciones): JS inicial 342 KB (89 KB gzip),
-  GameView 62 KB (18 KB gzip), CSS 40 KB; precache PWA de 18 entradas (494 KiB).
+- Bundle aproximado (v0.4.0, con 44 misiones y lecciones): JS inicial 438.6 KB (107.2 KB gzip),
+  GameView 63.6 KB (17.9 KB gzip), CSS 40.4 KB; precache PWA de 20 entradas (698.3 KiB).
 
 ### Desbloqueo de misiones
 
@@ -211,19 +211,23 @@ Si añades un componente, comprueba que se lee en ambos temas: usa tokens (`bg-p
 - **Fase 5**: servicio web (`fetchWeb`, `webReachable`, `setService` web, diagnóstico `curl`), campañas
   4 (401–402) y 5 (501–502).
 - **Fase 6**: campaña 6 de incidencias integradas (601–603).
-- **Fase 7**: generador procedural en `src/engine/generator/variants.ts` con 5 plantillas y 5 semillas
+- **Fase 7**: generador procedural en `src/engine/generator/variants.ts` con 9 plantillas (gateway,
+  máscara, DNS, IP duplicada, VLAN, trunk, ruta ausente, DHCP y máscara del servidor) y 4 semillas
   probadas en `tests/unit/variants.test.ts`; «Práctica infinita» en Inicio (sin guardar progreso).
 - **Fase 8**: «Modo docente» (`src/views/TeacherView.vue`): importar/exportar misiones, examen
   determinista sin pistas, informe JSON/CSV. Misiones propias en `localStorage`.
-- **Fase 9**: logros y estadísticas por campaña y tema en Inicio (`src/utils/progress.ts`); pistas
+- **Fase 9**: logros y estadísticas por campaña y tema en Inicio (`src/utils/progress.ts`), con
+  contadores de actividad (reparaciones, diagnósticos y pistas) en `save.stats`; pistas
   desactivadas en examen; E2E nuevos en `tests/e2e/phases.spec.ts`.
 
 ## Pendiente / próximos pasos
 
-1. Editor visual de misiones (hoy se importa JSON validado) y criterios de evaluación oficiales.
+1. Editor visual de misiones (hoy se importa JSON validado).
 2. Ampliar `docs/CURRICULUM.md` con RA y criterios reales (no inventar).
-3. Más plantillas procedurales (trunk incompleto, ruta ausente/retorno, DHCP, VLSM).
-4. Estadísticas basadas en el historial de acciones, no solo en el progreso guardado.
+3. Indicadores por resultado de aprendizaje y evolución a partir del historial de acciones
+   (hoy hay contadores de reparaciones, diagnósticos y pistas en `save.stats`).
+4. Más plantillas procedurales (ruta de retorno, pool DHCP agotado, VLSM entre subredes).
+5. Soporte IPv6 (fuera del alcance actual).
 
 ## Riesgos y notas
 
@@ -231,6 +235,7 @@ Si añades un componente, comprueba que se lee en ambos temas: usa tokens (`bg-p
 - Las cachés ARP/MAC se vacían tras cada reparación (determinismo).
 - Los textos de los tests E2E dependen de etiquetas visibles concretas («Ticket #100», «Aplicar cambio»,
   «Verificar y cerrar ticket», etc.). Si se renombran, actualizar `tests/e2e`.
+- `save.stats` es opcional al leer guardados antiguos: `parseSaveData` lo normaliza a ceros si falta.
 - La animación de paquetes admite ×1/×2, repetición y `prefers-reduced-motion`; no hay pausa/paso a paso.
 - En GitHub Actions aparece un aviso de deprecación de Node 20 en algunas actions; no rompe el
   despliegue, pero conviene actualizar versiones de actions en `deploy.yml` cuando se pueda.

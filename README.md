@@ -132,7 +132,8 @@ Guía completa: [docs/MISSION_AUTHORING.md](docs/MISSION_AUTHORING.md).
 ## Generación de variantes
 
 El proyecto incluye un PRNG determinista con semilla (`src/engine/core/prng.ts`) y plantillas
-procedurales en `src/engine/generator/variants.ts` (gateway, máscara, DNS, IP duplicada y VLAN).
+procedurales en `src/engine/generator/variants.ts` (nueve: gateway, máscara, DNS, IP duplicada,
+VLAN, trunk sin VLAN permitida, ruta estática ausente, DHCP y máscara incorrecta en el servidor).
 La misma semilla produce siempre la misma variante; se juega desde «Práctica infinita» en Inicio
 sin guardar progreso. Detalle en [docs/TEACHER_MODE.md](docs/TEACHER_MODE.md).
 
@@ -140,12 +141,14 @@ sin guardar progreso. Detalle en [docs/TEACHER_MODE.md](docs/TEACHER_MODE.md).
 
 Implementado en «Modo docente» (`src/views/TeacherView.vue`): importar/exportar misiones JSON
 validadas con Zod bajo demanda, examen determinista por semilla (sin pistas y sin guardar
-progreso), informes de progreso en JSON/CSV y logros/estadísticas por campaña y tema en Inicio.
+progreso), informes de progreso en JSON/CSV, logros/estadísticas por campaña y tema en Inicio y
+contadores de actividad (reparaciones, diagnósticos y pistas) guardados con el progreso.
 Diseño y alcance en [docs/TEACHER_MODE.md](docs/TEACHER_MODE.md).
 
 ## Pruebas
 
-- `tests/unit`: IPv4/CIDR/VLSM, puntuación, feedback, PRNG y validez de las variantes procedurales.
+- `tests/unit`: IPv4/CIDR/VLSM, puntuación, feedback, PRNG y validez de las nueve plantillas
+  procedurales con varias semillas.
 - `tests/integration`: ping en subred y entre subredes, gateway, máscara, VLAN, trunks,
   router-on-a-stick, ruta ausente/retorno/prefijo más largo, bucle TTL, DNS, IP duplicada,
   interfaz desactivada, OSPF, NAT/PAT, ACL, HSRP, enlace caído, Wi-Fi (SSID, seguridad, canal,
@@ -176,15 +179,15 @@ dejan vacíos a propósito hasta incorporar el currículo oficial. Ver [docs/CUR
 
 ## Limitaciones conocidas
 
-- Solo está implementada la campaña 1 con los tickets 100–130. Las campañas 2–6 y el resto de
-  misiones (201–606) están planificadas. OSPF se modela entre routers vecinos directos del mismo
-  área; NAT/PAT, ACL, Wi-Fi (SSID, seguridad, canal, cobertura por potencia y distancia e
-  interferencia por canales solapados), STP, EtherChannel (grupo y suspensión del bundle),
-  stacking (enlace de pila activo si ambos switches tienen stacking), DHCP (concesión sin
-  temporizador de arrendamiento) y NTP usan un modelo educativo simplificado.
-- No implementados todavía: modo entrenamiento libre, modo examen, modo profesor/editor de
-  misiones, constructor de evaluaciones, generador de variantes, estadísticas por resultado de
-  aprendizaje, logros, servicios web simulados ni IPv6.
+- OSPF se modela entre routers vecinos directos del mismo área; NAT/PAT, ACL, Wi-Fi (SSID,
+  seguridad, canal, cobertura por potencia y distancia e interferencia por canales solapados),
+  STP, EtherChannel (grupo y suspensión del bundle), stacking (enlace de pila activo si ambos
+  switches tienen stacking), DHCP (concesión sin temporizador de arrendamiento), NTP y servicio
+  web usan un modelo educativo simplificado.
+- Pendiente para próximas iteraciones: editor visual de misiones (hoy se importa JSON validado),
+  resultados de aprendizaje y criterios de evaluación oficiales, indicadores por resultado de
+  aprendizaje y evolución a partir del historial de acciones (hoy se guardan contadores de
+  reparaciones, diagnósticos y pistas), más plantillas procedurales y soporte IPv6.
 - La animación de paquetes ofrece velocidad ×1/×2, repetición y respeto a `prefers-reduced-motion`;
   no incluye pausa ni modo paso a paso.
 - El DNS se simula a nivel educativo; el ping usa 1 paquete lógico por prueba.

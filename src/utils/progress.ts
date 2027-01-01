@@ -36,6 +36,9 @@ export interface GlobalStats {
   attempts: number
   streak: number
   bestStreak: number
+  repairs: number
+  diagnostics: number
+  hints: number
 }
 
 /** Estadísticas por campaña a partir del progreso guardado. */
@@ -86,6 +89,9 @@ export function computeGlobalStats(save: SaveData): GlobalStats {
     attempts: entries.reduce((acc, p) => acc + p.attempts, 0),
     streak: save.progress.streak,
     bestStreak: save.progress.bestStreak,
+    repairs: save.stats.repairs,
+    diagnostics: save.stats.diagnostics,
+    hints: save.stats.hints,
   }
 }
 
