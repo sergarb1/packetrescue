@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { getMission } from '@/data/missions'
+import { generateMission } from '@/engine/generator/variants'
 import { missionOrder } from '@/data/campaigns/campaigns'
 import { applyRepair, describeRepair } from '@/engine/core/repairs'
 import { cloneData, createState, freshState, getNode, resetRuntime } from '@/engine/core/state'
@@ -13,7 +14,9 @@ import { isHostNode, type Mission, type MissionLink, type MissionNode, type Repa
 import {
   defaultSave,
   clearSave,
+  loadCustomMissions,
   loadSave,
+  persistCustomMissions,
   parseProgress,
   persistSave,
   serializeProgress,
@@ -25,7 +28,13 @@ import { setHapticsEnabled, vibrate } from '@/services/haptics/haptics'
 import { applyTheme } from '@/services/theme/theme'
 import { lessonForRepair } from '@/utils/lessons'
 
-export type ViewName = 'home' | 'campaign' | 'game' | 'results'
+export type ViewName = 'home' | 'campaign' | 'game' | 'results' | 'teacher'
+export type SessionMode = 'normal' | 'practice' | 'exam'
+export interface ExamState {
+  seed: string
+  missionIds: string[]
+  index: number
+}
 
 export interface ConsoleEntry {
   id: string
@@ -48,6 +57,8 @@ export interface HistoryEntry {
 
 export interface GameSession {
   missionId: string
+  mission: Mission | null
+  mode: SessionMode
   state: NetworkState
   selectedNodeId: string
   moves: number
@@ -69,6 +80,7 @@ export interface GameSession {
 }
 
 export interface ResultSummary {
+  mode: SessionMode
   missionId: string
   title: string
   stars: Stars
@@ -93,13 +105,16 @@ export const useGameStore = defineStore('game', {
     save: defaultSave() as SaveData,
     session: null as GameSession | null,
     result: null as ResultSummary | null,
+    customMissions: [] as Mission[],
+    exam: null as ExamState | null,
     offline: false,
     initialized: false,
   }),
 
   getters: {
     currentMission(state): Mission | null {
-      return state.session ? (getMission(state.session.missionId) ?? null) : null
+      if (!state.session) return null
+      return state.session.mission ?? getMission(state.session.missionId) ?? state.customMissions.find((m) => m.id === state.session?.missionId) ?? null
     },
     selectedNode(state): MissionNode | null {
       if (!state.session) return null
@@ -126,6 +141,7 @@ export const useGameStore = defineStore('game', {
     init(): void {
       if (this.initialized) return
       this.save = loadSave()
+      this.customMissions = loadCustomMissions() as unknown as Mission[]
       this.applySettings()
       this.offline = typeof navigator !== 'undefined' ? !navigator.onLine : false
       if (typeof window !== 'undefined') {
@@ -158,18 +174,27 @@ export const useGameStore = defineStore('game', {
     isUnlocked(missionId: string): boolean {
       // Todas las misiones están disponibles desde el inicio: el técnico elige el ticket
       // que quiera practicar sin completar los anteriores.
-      return missionOrder.includes(missionId)
+      return missionOrder.includes(missionId) || this.customMissions.some((m) => m.id === missionId)
+    },
+
+    goTeacher(): void {
+      this.view = 'teacher'
+      this.session = null
+      this.result = null
+      sfx.select()
     },
 
     goHome(): void {
       this.view = 'home'
       this.session = null
       this.result = null
+      this.exam = null
       sfx.select()
     },
 
     goCampaign(): void {
       this.view = 'campaign'
+      this.exam = null
       sfx.select()
     },
 
@@ -184,13 +209,21 @@ export const useGameStore = defineStore('game', {
     },
 
     startMission(missionId: string): boolean {
-      const mission = getMission(missionId)
+      const mission = getMission(missionId) ?? this.customMissions.find((m) => m.id === missionId) ?? null
       if (!mission) return false
       if (!this.isUnlocked(missionId)) return false
+      return this.beginMission(mission, 'normal')
+    },
+
+    beginMission(mission: Mission, mode: SessionMode): boolean {
+      if (!this.isUnlocked(mission.id) && mode === 'normal') return false
+      this.exam = mode === 'exam' ? this.exam : null
       const state = createState(mission)
       const firstHost = mission.nodes.find((n) => isHostNode(n)) ?? mission.nodes[0]
       this.session = {
-        missionId,
+        missionId: mission.id,
+        mission,
+        mode,
         state,
         selectedNodeId: firstHost.id,
         moves: 0,
@@ -212,19 +245,69 @@ export const useGameStore = defineStore('game', {
       }
       this.result = null
       this.view = 'game'
-      this.save.progress.lastMissionId = missionId
-      this.persist()
+      if (mode === 'normal') {
+        this.save.progress.lastMissionId = mission.id
+        this.persist()
+      }
       sfx.select()
       return true
     },
 
+    startPractice(templateId: string, seed: string): boolean {
+      try {
+        const mission = generateMission(templateId, seed)
+        return this.beginMission(mission, 'practice')
+      } catch {
+        return false
+      }
+    },
+
+    startExam(missionIds: string[], seed: string): boolean {
+      const first = missionIds[0]
+      const mission = first ? getMission(first) ?? this.customMissions.find((m) => m.id === first) : null
+      if (!mission) return false
+      this.exam = { seed, missionIds: [...missionIds], index: 0 }
+      return this.beginMission(mission, 'exam')
+    },
+
+    saveCustomMission(mission: Mission): boolean {
+      const index = this.customMissions.findIndex((m) => m.id === mission.id)
+      if (index >= 0) this.customMissions.splice(index, 1, mission)
+      else this.customMissions.push(mission)
+      return persistCustomMissions(this.customMissions)
+    },
+
+    removeCustomMission(missionId: string): void {
+      this.customMissions = this.customMissions.filter((m) => m.id !== missionId)
+      persistCustomMissions(this.customMissions)
+    },
+
     retryMission(): void {
       if (!this.session) return
+      if (this.session.mode === 'exam' && this.exam && this.session.mission) {
+        this.beginMission(this.session.mission, 'exam')
+        return
+      }
+      if (this.session.mode === 'practice' && this.session.mission) {
+        this.beginMission(this.session.mission, 'practice')
+        return
+      }
       this.startMission(this.session.missionId)
     },
 
     nextMission(): void {
       if (!this.result) return
+      if (this.result.mode === 'exam' && this.exam) {
+        const nextIndex = this.exam.index + 1
+        const nextId = this.exam.missionIds[nextIndex]
+        const nextMission = nextId ? getMission(nextId) ?? this.customMissions.find((m) => m.id === nextId) : null
+        if (nextMission) {
+          this.exam.index = nextIndex
+          this.beginMission(nextMission, 'exam')
+          return
+        }
+        this.exam = null
+      }
       if (this.result.nextMissionId && this.isUnlocked(this.result.nextMissionId)) {
         this.startMission(this.result.nextMissionId)
       } else {
@@ -352,6 +435,7 @@ export const useGameStore = defineStore('game', {
 
     unlockHint(): void {
       if (!this.session) return
+      if (this.session.mode === 'exam') return
       if (this.session.hintsUnlocked >= 3) return
       this.session.hintsUnlocked += 1
       this.pushHistory('hint', `Pista ${this.session.hintsUnlocked} consultada`)
@@ -377,27 +461,37 @@ export const useGameStore = defineStore('game', {
       }
 
       const missionId = mission.id
+      const mode = this.session.mode
       const stars = computeStars(mission.scoring, {
         moves: this.session.moves,
         hintsUsed: this.session.hintsUnlocked,
       })
       const xp = computeXp(mission.scoring, stars)
       const previous = this.save.progress.completed[missionId]
-      const xpEarned = Math.max(0, xp - (previous?.bestXp ?? 0))
-      const newBest = !previous || stars > previous.stars || (stars === previous.stars && this.session.moves < previous.bestMoves)
-      this.save.progress.completed[missionId] = {
-        stars: previous ? (Math.max(previous.stars, stars) as Stars) : stars,
-        bestMoves: previous ? Math.min(previous.bestMoves, this.session.moves) : this.session.moves,
-        bestXp: previous ? Math.max(previous.bestXp, xp) : xp,
-        attempts: (previous?.attempts ?? 0) + 1,
-        completedAt: new Date().toISOString(),
+      const xpEarned = mode === 'normal' ? Math.max(0, xp - (previous?.bestXp ?? 0)) : 0
+      const newBest =
+        mode === 'normal' && (!previous || stars > previous.stars || (stars === previous.stars && this.session.moves < previous.bestMoves))
+      if (mode === 'normal') {
+        this.save.progress.completed[missionId] = {
+          stars: previous ? (Math.max(previous.stars, stars) as Stars) : stars,
+          bestMoves: previous ? Math.min(previous.bestMoves, this.session.moves) : this.session.moves,
+          bestXp: previous ? Math.max(previous.bestXp, xp) : xp,
+          attempts: (previous?.attempts ?? 0) + 1,
+          completedAt: new Date().toISOString(),
+        }
+        this.save.progress.xp += xpEarned
+        this.save.progress.streak += 1
+        this.save.progress.bestStreak = Math.max(this.save.progress.bestStreak, this.save.progress.streak)
       }
-      this.save.progress.xp += xpEarned
-      this.save.progress.streak += 1
-      this.save.progress.bestStreak = Math.max(this.save.progress.bestStreak, this.save.progress.streak)
       const idx = missionOrder.indexOf(missionId)
-      const nextMissionId = idx >= 0 && idx + 1 < missionOrder.length ? missionOrder[idx + 1] : null
+      const nextMissionId =
+        mode === 'exam' && this.exam
+          ? this.exam.missionIds[this.exam.index + 1] ?? null
+          : mode === 'normal' && idx >= 0 && idx + 1 < missionOrder.length
+            ? missionOrder[idx + 1]
+            : null
       this.result = {
+        mode,
         missionId,
         title: mission.title,
         stars,
@@ -426,6 +520,7 @@ export const useGameStore = defineStore('game', {
       this.applySettings()
       this.session = null
       this.result = null
+      this.exam = null
       this.view = 'home'
     },
 

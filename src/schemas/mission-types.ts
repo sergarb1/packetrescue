@@ -192,6 +192,7 @@ export type Repair =
   | { type: 'setAccessVlan'; nodeId: string; interfaceId: string; vlan: number }
   | { type: 'setPortMode'; nodeId: string; interfaceId: string; mode: 'access' | 'trunk' }
   | { type: 'setTrunkAllowed'; nodeId: string; interfaceId: string; allowedVlans: number[] }
+  | { type: 'setNativeVlan'; nodeId: string; interfaceId: string; nativeVlan: number }
   | { type: 'addStaticRoute'; nodeId: string; network: string; prefix: number; nextHop: string }
   | { type: 'removeStaticRoute'; nodeId: string; routeId: string }
   | { type: 'setOspf'; nodeId: string; enabled: boolean; area: number }
@@ -201,7 +202,7 @@ export type Repair =
   | { type: 'setLink'; linkId: string; up: boolean }
   | { type: 'setWifi'; nodeId: string; interfaceId: string; ssid: string }
   | { type: 'setStp'; nodeId: string; interfaceId: string; blocked: boolean }
-  | { type: 'setService'; nodeId: string; service: 'dhcp' | 'ntp'; enabled: boolean }
+  | { type: 'setService'; nodeId: string; service: 'dhcp' | 'ntp' | 'web'; enabled: boolean }
   | { type: 'setNtp'; nodeId: string; interfaceId: string; ntp: string }
   | { type: 'setWifiSecurity'; nodeId: string; interfaceId: string; security: WifiSecurity }
   | { type: 'setWifiChannel'; nodeId: string; interfaceId: string; channel: number }
@@ -217,6 +218,7 @@ export type WinCondition =
   | { type: 'icmpReachable'; source: string; target: string }
   | { type: 'dnsResolves'; client: string; name: string; expectedIp?: string }
   | { type: 'ntpSynced'; client: string }
+  | { type: 'webReachable'; client: string; target: string }
   | { type: 'interfaceUp'; nodeId: string; interfaceId: string }
   | { type: 'addressWithinSubnet'; nodeId: string; interfaceId: string }
   | { type: 'noDuplicateAddresses' }

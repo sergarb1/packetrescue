@@ -216,6 +216,12 @@ export const repairSchema = z.discriminatedUnion('type', [
     allowedVlans: z.array(vlanIdNumber),
   }),
   z.object({
+    type: z.literal('setNativeVlan'),
+    nodeId: z.string(),
+    interfaceId: z.string(),
+    nativeVlan: vlanIdNumber,
+  }),
+  z.object({
     type: z.literal('addStaticRoute'),
     nodeId: z.string(),
     network: ipv4String,
@@ -248,7 +254,7 @@ export const repairSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('setService'),
     nodeId: z.string(),
-    service: z.enum(['dhcp', 'ntp']),
+    service: z.enum(['dhcp', 'ntp', 'web']),
     enabled: z.boolean(),
   }),
   z.object({ type: z.literal('setNtp'), nodeId: z.string(), interfaceId: z.string(), ntp: ipv4String }),
@@ -297,6 +303,7 @@ export const winConditionSchema: z.ZodType<WinCondition> = z.lazy(() =>
     z.object({ type: z.literal('icmpReachable'), source: z.string(), target: z.string() }),
     z.object({ type: z.literal('dnsResolves'), client: z.string(), name: z.string(), expectedIp: ipv4String.optional() }),
     z.object({ type: z.literal('ntpSynced'), client: z.string() }),
+    z.object({ type: z.literal('webReachable'), client: z.string(), target: z.string() }),
     z.object({ type: z.literal('interfaceUp'), nodeId: z.string(), interfaceId: z.string() }),
     z.object({ type: z.literal('addressWithinSubnet'), nodeId: z.string(), interfaceId: z.string() }),
     z.object({ type: z.literal('noDuplicateAddresses') }),

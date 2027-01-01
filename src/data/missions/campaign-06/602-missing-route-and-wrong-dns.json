@@ -1,0 +1,121 @@
+{
+  "schemaVersion": 1,
+  "id": "602",
+  "version": 1,
+  "title": "Sin ruta a la otra sede y DNS equivocado",
+  "campaign": "campaign-06",
+  "sector": "Incidencias integradas",
+  "difficulty": 4,
+  "estimatedMinutes": 12,
+  "description": "PC-Sede no llega ni por nombre ni por IP al servidor de la otra sede. Faltan dos cosas: la ruta en el router de la sede y el DNS correcto en el PC.",
+  "context": "Empresa Gestoría Norte. PC-Sede (10.10.1.10/24, gw 10.10.1.1) debe llegar a SRV-Datos (10.30.1.10) en la otra sede. R-SEDE tiene las redes 10.10.1.0/24 y 10.20.1.0/24, pero no tiene ruta hacia 10.30.1.0/24; R-DATACENTER ya tiene la ruta de vuelta. Además, PC-Sede tiene configurado el DNS 10.30.1.99 en lugar de 10.30.1.10, que es el servidor DNS con el registro datos.local.",
+  "symptoms": [
+    "PC-Sede no llega por ping a 10.30.1.10.",
+    "R-SEDE no tiene ninguna ruta hacia 10.30.1.0/24.",
+    "Aunque se arregle el ping, PC-Sede no resuelve datos.local porque su DNS apunta a 10.30.1.99."
+  ],
+  "objectives": [
+    "Añadir en R-SEDE la ruta hacia la red 10.30.1.0/24.",
+    "Corregir el servidor DNS de PC-Sede.",
+    "Conseguir que PC-Sede resuelva datos.local y cargue la web del servidor."
+  ],
+  "curriculum": {
+    "topics": ["Enrutamiento estático", "DNS", "Servicios de red", "Incidencias múltiples", "Routing"],
+    "unitIds": ["08", "07", "12"],
+    "learningOutcomes": []
+  },
+  "resources": {
+    "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/08-enrutamiento-ip"
+  },
+  "hints": [
+    "Hay un fallo de encaminamiento y otro de DNS. Comprueba primero si el ping por IP funciona y después el DNS.",
+    "R-SEDE necesita una ruta a 10.30.1.0/24 con siguiente salto 10.20.1.2. El DNS del PC debe apuntar a 10.30.1.10.",
+    "Añade en R-SEDE la ruta 10.30.1.0/24 vía 10.20.1.2 y cambia el DNS de PC-Sede a 10.30.1.10."
+  ],
+  "nodes": [
+    {
+      "kind": "pc",
+      "id": "pc1",
+      "name": "PC-Sede",
+      "x": 34,
+      "y": 130,
+      "interfaces": [
+        { "id": "eth0", "name": "eth0", "adminUp": true, "ip": "10.10.1.10", "prefix": 24, "gateway": "10.10.1.1", "dns": "10.30.1.99" }
+      ]
+    },
+    {
+      "kind": "router",
+      "id": "r1",
+      "name": "R-SEDE",
+      "x": 130,
+      "y": 130,
+      "interfaces": [
+        { "id": "G0/0", "name": "G0/0", "adminUp": true, "ip": "10.10.1.1", "prefix": 24, "subinterfaces": [] },
+        { "id": "G0/1", "name": "G0/1", "adminUp": true, "ip": "10.20.1.1", "prefix": 24, "subinterfaces": [] }
+      ],
+      "staticRoutes": []
+    },
+    {
+      "kind": "router",
+      "id": "r2",
+      "name": "R-DATACENTER",
+      "x": 225,
+      "y": 130,
+      "interfaces": [
+        { "id": "G0/0", "name": "G0/0", "adminUp": true, "ip": "10.20.1.2", "prefix": 24, "subinterfaces": [] },
+        { "id": "G0/1", "name": "G0/1", "adminUp": true, "ip": "10.30.1.1", "prefix": 24, "subinterfaces": [] }
+      ],
+      "staticRoutes": [
+        { "id": "r-602", "network": "10.10.1.0", "prefix": 24, "nextHop": "10.20.1.1" }
+      ]
+    },
+    {
+      "kind": "server",
+      "id": "server1",
+      "name": "SRV-Datos",
+      "x": 306,
+      "y": 130,
+      "interfaces": [
+        { "id": "eth0", "name": "eth0", "adminUp": true, "ip": "10.30.1.10", "prefix": 24, "gateway": "10.30.1.1", "dns": "10.30.1.10" }
+      ],
+      "services": {
+        "dns": { "enabled": true, "records": [{ "name": "datos.local", "type": "A", "ip": "10.30.1.10" }] },
+        "web": { "enabled": true }
+      }
+    }
+  ],
+  "links": [
+    { "id": "l1", "a": { "nodeId": "pc1", "interfaceId": "eth0" }, "b": { "nodeId": "r1", "interfaceId": "G0/0" } },
+    { "id": "l2", "a": { "nodeId": "r1", "interfaceId": "G0/1" }, "b": { "nodeId": "r2", "interfaceId": "G0/0" } },
+    { "id": "l3", "a": { "nodeId": "r2", "interfaceId": "G0/1" }, "b": { "nodeId": "server1", "interfaceId": "eth0" } }
+  ],
+  "winConditions": {
+    "type": "all",
+    "conditions": [
+      { "type": "icmpReachable", "source": "pc1", "target": "server1" },
+      { "type": "icmpReachable", "source": "server1", "target": "pc1" },
+      { "type": "dnsResolves", "client": "pc1", "name": "datos.local", "expectedIp": "10.30.1.10" },
+      { "type": "webReachable", "client": "pc1", "target": "datos.local" }
+    ]
+  },
+  "scoring": {
+    "threeStarsMaxMoves": 2,
+    "twoStarsMaxMoves": 5,
+    "hintPenalty": 1,
+    "xpBase": 240
+  },
+  "referenceSolution": [
+    { "type": "addStaticRoute", "nodeId": "r1", "network": "10.30.1.0", "prefix": 24, "nextHop": "10.20.1.2" },
+    { "type": "setDns", "nodeId": "pc1", "interfaceId": "eth0", "dns": "10.30.1.10" }
+  ],
+  "debrief": {
+    "cause": "R-SEDE no tenía ruta hacia 10.30.1.0/24, así que el tráfico del PC se descartaba. Además, PC-Sede usaba el DNS 10.30.1.99, que no existe, en lugar de 10.30.1.10.",
+    "why": "Sin la ruta, el ping por IP fallaba en R-SEDE. Al añadirla, el ping funcionó, pero el nombre datos.local seguía sin resolverse porque el PC enviaba sus consultas DNS a una IP inexistente.",
+    "concept": "El encaminamiento y el DNS son capas distintas. Primero se comprueba la conectividad por IP (rutas) y después la resolución de nombres (DNS). Un fallo puede esconder al otro.",
+    "commonMistakes": [
+      "Añadir la ruta en R-DATACENTER, que ya tenía la ruta de vuelta.",
+      "Corregir el DNS del servidor cuando el que estaba mal era el del PC.",
+      "Probar solo por nombre y no comprobar el ping por IP."
+    ]
+  }
+}

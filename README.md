@@ -6,7 +6,7 @@ configuración y cierra el ticket cuando la red funciona de verdad.
 
 **Estado actual: versión 0.4 jugable.** Incluye el motor de simulación de red, la interfaz
 mobile-first con tema oscuro y tema luminoso (estética y sistema de temas inspirados en SQLab),
-la PWA instalable y offline, **31 tickets** de la campaña 1: **100 (interfaz desactivada)**,
+la PWA instalable y offline, **44 tickets** en 6 campañas. La campaña 1 incluye **100 (interfaz desactivada)**,
 **101 (gateway incorrecto)**, **102 (máscara incorrecta)**, **103 (VLAN equivocada)**,
 **104 (servidor DNS incorrecto)**, **105 (dirección IP duplicada)**, **106 (puerto del switch
 desactivado)**, **107 (dirección de red en el PC)**, **108 (el servidor no responde)**,
@@ -19,10 +19,11 @@ red equivocada)**, **122 (puerto bloqueado por STP)**, **123 (el PC no recibe di
 **124 (reloj sin sincronizar por NTP)**, **125 (EtherChannel con extremos incompatibles)**,
 **126 (switch de planta fuera de la pila)**, **127 (Wi-Fi con seguridad incompatible)**,
 **128 (Wi-Fi en el canal equivocado)**, **129 (Wi-Fi sin cobertura por potencia baja)** y
-**130 (Wi-Fi con interferencia del vecino)**. Todas las misiones están disponibles
-desde el inicio. El resto de campañas y
-herramientas docentes están planificadas en las fases 4 a 9 (ver
-[Limitaciones conocidas](#limitaciones-conocidas)). El estado para retomar el trabajo está en
+**130 (Wi-Fi con interferencia del vecino)**. Las campañas 2–6 añaden switching avanzado (201–203),
+routing avanzado (301–303), servicio web (401–402), servicios combinados (501–502) e incidencias
+integradas (601–603). Incluye práctica procedural con semilla, modo docente (importar/exportar
+misiones, examen determinista e informes) y logros/estadísticas. Todas las misiones están
+disponibles desde el inicio (ver [Limitaciones conocidas](#limitaciones-conocidas)). El estado para retomar el trabajo está en
 [docs/HANDOFF.md](docs/HANDOFF.md).
 
 ## Qué incluye esta versión
@@ -38,7 +39,8 @@ herramientas docentes están planificadas en las fases 4 a 9 (ver
   solapados, puertos de switch bloqueados por STP, EtherChannel (port-channel con detección de
   desajuste entre extremos) y stacking de switches.
 - ICMP (ping de ida y vuelta), DNS educativo (registros A, servidor detenido, NXDOMAIN),
-  DHCP con concesión determinista desde un pool y NTP con servicio de hora.
+  DHCP con concesión determinista desde un pool, NTP con servicio de hora y servicio web (HTTP)
+  con comprobación `curl` desde el host.
 - Diagnósticos de solo lectura con salida tipo CLI (`ip a`, `ip route`, `arp -a`, `show vlan brief`,
   `show interfaces status`, `show mac address-table`, `show etherchannel summary`, `show stack`,
   `show dot11`, `show ip interface brief`, `show ip route`, `show arp`).
@@ -129,24 +131,29 @@ Guía completa: [docs/MISSION_AUTHORING.md](docs/MISSION_AUTHORING.md).
 
 ## Generación de variantes
 
-El proyecto incluye un PRNG determinista con semilla (`src/engine/core/prng.ts`) y las misiones
-admiten un campo `seed`. Las plantillas procedurales y el generador de variantes masivo están
-planificados para la fase 7 (ver limitaciones).
+El proyecto incluye un PRNG determinista con semilla (`src/engine/core/prng.ts`) y plantillas
+procedurales en `src/engine/generator/variants.ts` (gateway, máscara, DNS, IP duplicada y VLAN).
+La misma semilla produce siempre la misma variante; se juega desde «Práctica infinita» en Inicio
+sin guardar progreso. Detalle en [docs/TEACHER_MODE.md](docs/TEACHER_MODE.md).
 
-## Modo profesor, examen y estadísticas
+## Modo docente, examen y estadísticas
 
-Diseño previsto en [docs/TEACHER_MODE.md](docs/TEACHER_MODE.md). No implementado en esta fase.
+Implementado en «Modo docente» (`src/views/TeacherView.vue`): importar/exportar misiones JSON
+validadas con Zod bajo demanda, examen determinista por semilla (sin pistas y sin guardar
+progreso), informes de progreso en JSON/CSV y logros/estadísticas por campaña y tema en Inicio.
+Diseño y alcance en [docs/TEACHER_MODE.md](docs/TEACHER_MODE.md).
 
 ## Pruebas
 
-- `tests/unit`: IPv4/CIDR/VLSM, puntuación, feedback, PRNG.
+- `tests/unit`: IPv4/CIDR/VLSM, puntuación, feedback, PRNG y validez de las variantes procedurales.
 - `tests/integration`: ping en subred y entre subredes, gateway, máscara, VLAN, trunks,
   router-on-a-stick, ruta ausente/retorno/prefijo más largo, bucle TTL, DNS, IP duplicada,
   interfaz desactivada, OSPF, NAT/PAT, ACL, HSRP, enlace caído, Wi-Fi (SSID, seguridad, canal,
   cobertura e interferencia), STP, EtherChannel, stacking, DHCP, NTP y determinismo.
 - `tests/missions`: validación de cada JSON, fallo inicial real, solución de referencia,
   reparaciones incorrectas que no deben ganar, reinicio y estructura de la misión.
-- `tests/e2e`: flujo completo de los tickets 100, 102, 103, 107, 116, 120, 123, 125, 127, 129 y 130
+- `tests/e2e`: flujo completo de los tickets 100, 102, 103, 107, 116, 120, 123, 125, 127, 129, 130, 203 y 401,
+  además de logros, práctica infinita y modo docente/examen
   en viewport móvil, selector de misiones, panel de pistas, trucos y teoría, cambio y persistencia
   de tema claro/oscuro, reparación incorrecta que no cierra el ticket, persistencia tras recarga y
   funcionamiento offline.

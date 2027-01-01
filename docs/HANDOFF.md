@@ -1,6 +1,6 @@
 # Handoff · Estado del proyecto
 
-Última actualización: 2026-12-29 · Versión 0.4.0
+Última actualización: 2027-01-01 · Versión 0.4.0 (fases 4–9 implementadas)
 
 ## Resumen
 
@@ -30,7 +30,9 @@ declarativos en JSON.
   puertos de switch bloqueados por STP (`port.stpBlocked`).
 - DHCP determinista: hosts con `dhcp: true` reciben la primera dirección libre del rango del
   servidor DHCP de su red local (`services.dhcp`). NTP: el cliente sincroniza con un servidor
-  accesible que tenga `services.ntp.enabled`.
+  accesible que tenga `services.ntp.enabled`. Web: `fetchWeb` (`src/engine/services/web.ts`)
+  resuelve el nombre por DNS, comprueba ping de ida y vuelta y exige `services.web.enabled` en el
+  servidor; el diagnóstico `Probar web (HTTP)` del host ejecuta `curl` simulado.
 - EtherChannel educativo: puertos de switch con `channelGroup`; si los dos extremos o los miembros
   del mismo par de switches no coinciden en el grupo, el port-channel se suspende entero y no
   reenvía tráfico. Stacking: enlaces `stack: true` solo activos si los dos switches tienen
@@ -42,13 +44,13 @@ declarativos en JSON.
   `show dot11` (canal, distancia y interferencia) en switches; `ip a` muestra seguridad, canal y
   potencia Wi-Fi.
 - Reparaciones: `setIp`, `setPrefix`, `setGateway`, `setDns`, `setAdmin`, `setAccessVlan`, `setPortMode`,
-  `setTrunkAllowed`, `addStaticRoute`, `removeStaticRoute`, `setOspf`, `setNat`, `setAcl`, `setHsrp`,
-  `setLink`, `setWifi`, `setStp`, `setService`, `setNtp`, `setWifiSecurity`, `setWifiChannel`,
-  `setEtherChannel`, `setStack`, `setWifiPower`, `setApChannel`.
+  `setTrunkAllowed`, `setNativeVlan`, `addStaticRoute`, `removeStaticRoute`, `setOspf`, `setNat`, `setAcl`,
+  `setHsrp`, `setLink`, `setWifi`, `setStp`, `setService` (dhcp/ntp/web), `setNtp`, `setWifiSecurity`,
+  `setWifiChannel`, `setEtherChannel`, `setStack`, `setWifiPower`, `setApChannel`.
 - Diagnósticos CLI de solo lectura, condiciones de victoria declarativas, puntuación (estrellas/XP/rangos).
 - Validación completa de misiones con `validateMission`.
 
-### Misiones (`src/data/missions/campaign-01/`) — 31 tickets
+### Misiones (`src/data/missions/`) — 44 tickets en 6 campañas
 
 | ID | Título | Fallo | Reparación de referencia |
 | --- | --- | --- | --- |
@@ -83,6 +85,19 @@ declarativos en JSON.
 | 128 | Wi-Fi en el canal equivocado | PC-Móvil fijado al canal 11 y el AP emite en el canal 6 | `setWifiChannel` |
 | 129 | Wi-Fi sin cobertura por potencia baja | PC-Móvil con potencia baja (15 m) a 38 m del AP | `setWifiPower` |
 | 130 | Wi-Fi con interferencia del vecino | AP en canal 6 con red vecina en canal 6 | `setApChannel` |
+| 201 | EtherChannel con un miembro sin grupo | Fa0/23 de SW-Acceso sin `channelGroup` | `setEtherChannel` |
+| 202 | Trunk sin la VLAN de Ventas | Trunk Fa0/24 de SW-Acceso solo permite VLAN 10 | `setTrunkAllowed` |
+| 203 | VLAN nativa incoherente en el trunk | Trunk con VLAN nativa 99 en un extremo y 1 en el otro | `setNativeVlan` |
+| 301 | Falta la ruta de retorno | R-DATACENTER sin ruta hacia 10.10.1.0/24 | `addStaticRoute` |
+| 302 | Siguiente salto inalcanzable | Ruta de R-SEDE apunta a 10.20.1.99 | `removeStaticRoute` + `addStaticRoute` |
+| 303 | Vecinos OSPF en áreas distintas | R-SEDE área 0 y R-DATACENTER área 1 | `setOspf` |
+| 401 | Servicio web detenido | `services.web.enabled: false` en SRV-Web | `setService` (web) |
+| 402 | Interfaz del servidor web desactivada | eth0 de SRV-Web en `adminUp: false` | `setAdmin` |
+| 501 | DHCP detenido y DNS incorrecto | DHCP detenido + DNS 192.168.10.11 en PC-Contabilidad | `setService` + `setDns` |
+| 502 | NTP incorrecto y web detenida | NTP 192.168.10.50 en el PC + web detenida | `setNtp` + `setService` |
+| 601 | VLAN equivocada y web detenida | Fa0/2 en VLAN 10 + web detenida | `setAccessVlan` + `setService` |
+| 602 | Sin ruta y DNS incorrecto | R-SEDE sin ruta + DNS 10.30.1.99 en el PC | `addStaticRoute` + `setDns` |
+| 603 | Wi-Fi con seguridad distinta y DNS incorrecto | WPA2 en red WPA3 + DNS 192.168.10.11 | `setWifiSecurity` + `setDns` |
 
 Cada una tiene 3 pistas, debrief, solución de referencia, pings iniciales y reparaciones incorrectas
 probadas en `tests/missions/missions.test.ts`.
@@ -94,7 +109,8 @@ probadas en `tests/missions/missions.test.ts`.
   dispositivo, animación de paquetes, toasts y hojas táctiles.
 - Mobile-first (~360×800): objetivos táctiles ≥ 44 px, sin teclado obligatorio, sin desbordamiento.
 - **Inicio**: rango, estrellas, XP, racha, progreso, botones Continuar / Elegir misión / Guía rápida /
-  Ajustes / cambio rápido de tema (claro u oscuro), tarjeta de instalación discreta y rejilla
+  Ajustes / cambio rápido de tema (claro u oscuro) / Logros / Práctica infinita / Modo docente, tarjeta
+  de instalación discreta y rejilla
   «Elige misión» con los 31 tickets para entrar en un toque (estrellas, «Siguiente» o «Abrir»).
   En el pie de Inicio, «ApuntesRedes» enlaza a https://sergarb1.github.io/ApuntesRedes/.
 - **Temas y estética**: oscuro (por defecto) y luminoso, con paleta y gradientes tomados de
@@ -130,10 +146,10 @@ probadas en `tests/missions/missions.test.ts`.
 
 ### Rendimiento y carga
 
-- `App.vue` carga Inicio de forma síncrona y Campaña, Juego y Resultados con `defineAsyncComponent`
-  (chunks separados).
-- Zod ya no está en el bundle del navegador: sus esquemas solo los usan `validateMission`,
-  `scripts/` y los tests. El código de la app importa tipos y guardas desde
+- `App.vue` carga Inicio de forma síncrona y Campaña, Juego, Resultados y Modo docente con
+  `defineAsyncComponent` (chunks separados).
+- Zod no está en el bundle inicial: sus esquemas solo los usan `validateMission` (importado
+  dinámicamente en Modo docente), `scripts/` y los tests. El código de la app importa tipos y guardas desde
   `src/schemas/mission-types.ts` (sin dependencias) y el guardado se valida a mano en
   `src/services/persistence/storage.ts` (`parseSaveData`).
 - Las misiones se validan en tiempo de desarrollo con `npm run validate:missions` y se importan
@@ -188,15 +204,26 @@ Si añades un componente, comprueba que se lee en ambos temas: usa tokens (`bg-p
 `var(--color-*)`). Evita hex fijos en componentes y clases de color que no tengan equivalente en
 `:root[data-theme="light"]`.
 
+## Fases 4–9 (implementadas en esta iteración)
+
+- **Fase 4**: campañas 2 (201–203, switching avanzado) y 3 (301–303, routing avanzado); nueva reparación
+  `setNativeVlan` y opción «Cambiar área OSPF».
+- **Fase 5**: servicio web (`fetchWeb`, `webReachable`, `setService` web, diagnóstico `curl`), campañas
+  4 (401–402) y 5 (501–502).
+- **Fase 6**: campaña 6 de incidencias integradas (601–603).
+- **Fase 7**: generador procedural en `src/engine/generator/variants.ts` con 5 plantillas y 5 semillas
+  probadas en `tests/unit/variants.test.ts`; «Práctica infinita» en Inicio (sin guardar progreso).
+- **Fase 8**: «Modo docente» (`src/views/TeacherView.vue`): importar/exportar misiones, examen
+  determinista sin pistas, informe JSON/CSV. Misiones propias en `localStorage`.
+- **Fase 9**: logros y estadísticas por campaña y tema en Inicio (`src/utils/progress.ts`); pistas
+  desactivadas en examen; E2E nuevos en `tests/e2e/phases.spec.ts`.
+
 ## Pendiente / próximos pasos
 
-1. **Fase 5 — Servicios**: web simulada, campañas 4 y 5.
-2. **Fase 6 — Incidencias integradas**: campaña 6.
-3. **Fase 7 — Generador procedural** de variantes usando `src/engine/core/prng.ts` y `seed`.
-4. **Fase 8 — Modo docente**: editor de misiones, examen, informes (diseño en `docs/TEACHER_MODE.md`).
-5. **Fase 9 — Pulido**: logros, estadísticas por RA, más accesibilidad, ampliación de pistas/trucos.
-6. Documentación: ampliar `docs/CURRICULUM.md` con RA y criterios oficiales reales (no inventar).
-7. Ampliar el temario si se pide: campañas 2 y 3 (switching y routing avanzado).
+1. Editor visual de misiones (hoy se importa JSON validado) y criterios de evaluación oficiales.
+2. Ampliar `docs/CURRICULUM.md` con RA y criterios reales (no inventar).
+3. Más plantillas procedurales (trunk incompleto, ruta ausente/retorno, DHCP, VLSM).
+4. Estadísticas basadas en el historial de acciones, no solo en el progreso guardado.
 
 ## Riesgos y notas
 

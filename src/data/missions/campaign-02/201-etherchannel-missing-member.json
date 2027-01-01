@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 1,
+  "id": "201",
+  "version": 1,
+  "title": "EtherChannel con un miembro sin grupo",
+  "campaign": "campaign-02",
+  "sector": "Switching avanzado",
+  "difficulty": 3,
+  "estimatedMinutes": 8,
+  "description": "Los PCs de la planta no llegan al servidor del núcleo. Los dos switches están unidos por dos enlaces que deberían formar un EtherChannel, pero uno de los puertos de SW-Acceso no está asignado a ningún grupo y el port-channel entero está suspendido.",
+  "context": "Empresa Gestoría Norte. SW-Acceso y SW-Core se unen con dos enlaces en el grupo EtherChannel 1 (Po1). En SW-Core los dos puertos están en el grupo 1, pero en SW-Acceso el puerto Fa0/23 se quedó sin grupo tras un cambio de configuración. El port-channel no reenvía tráfico hacia el núcleo.",
+  "symptoms": [
+    "PC-Planta no llega al servidor 192.168.10.10 ni a su puerta de enlace 192.168.10.1.",
+    "Los dos enlaces entre SW-Acceso y SW-Core aparecen como no disponibles.",
+    "En SW-Acceso, Fa0/24 está en el grupo EtherChannel 1 y Fa0/23 no pertenece a ningún grupo."
+  ],
+  "objectives": [
+    "Asignar al puerto Fa0/23 de SW-Acceso el mismo grupo EtherChannel que al resto de miembros.",
+    "Recuperar la conectividad entre PC-Planta y el servidor.",
+    "Recuperar la resolución del nombre archivos.local desde PC-Planta."
+  ],
+  "curriculum": {
+    "topics": ["Alta disponibilidad", "EtherChannel", "Port-channel", "Agregación de enlaces"],
+    "unitIds": ["13"],
+    "learningOutcomes": []
+  },
+  "resources": {
+    "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/13-alta-disponibilidad"
+  },
+  "hints": [
+    "El PC, el servidor y el direccionamiento IP están bien. Mira la configuración de los puertos que unen los dos switches.",
+    "EtherChannel exige el mismo grupo en los dos extremos y en todos los miembros. Si un miembro no tiene grupo, el port-channel se suspende entero.",
+    "En SW-Acceso asigna el puerto Fa0/23 al grupo EtherChannel 1, igual que Fa0/24."
+  ],
+  "nodes": [
+    {
+      "kind": "pc",
+      "id": "pc1",
+      "name": "PC-Planta",
+      "x": 34,
+      "y": 130,
+      "interfaces": [
+        { "id": "eth0", "name": "eth0", "adminUp": true, "ip": "192.168.10.30", "prefix": 24, "gateway": "192.168.10.1", "dns": "192.168.10.10" }
+      ]
+    },
+    {
+      "kind": "switch",
+      "id": "sw2",
+      "name": "SW-Acceso",
+      "x": 115,
+      "y": 130,
+      "vlans": [{ "id": 1, "name": "DEFAULT" }],
+      "ports": [
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/23", "name": "Fa0/23", "adminUp": true, "mode": "trunk", "accessVlan": null, "allowedVlans": [1], "nativeVlan": 1 },
+        { "id": "Fa0/24", "name": "Fa0/24", "adminUp": true, "mode": "trunk", "accessVlan": null, "allowedVlans": [1], "nativeVlan": 1, "channelGroup": 1 }
+      ]
+    },
+    {
+      "kind": "switch",
+      "id": "sw1",
+      "name": "SW-Core",
+      "x": 205,
+      "y": 130,
+      "vlans": [{ "id": 1, "name": "DEFAULT" }],
+      "ports": [
+        { "id": "Fa0/23", "name": "Fa0/23", "adminUp": true, "mode": "trunk", "accessVlan": null, "allowedVlans": [1], "nativeVlan": 1, "channelGroup": 1 },
+        { "id": "Fa0/24", "name": "Fa0/24", "adminUp": true, "mode": "trunk", "accessVlan": null, "allowedVlans": [1], "nativeVlan": 1, "channelGroup": 1 },
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/2", "name": "Fa0/2", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] }
+      ]
+    },
+    {
+      "kind": "server",
+      "id": "server1",
+      "name": "SRV-Archivos",
+      "x": 296,
+      "y": 55,
+      "interfaces": [
+        { "id": "eth0", "name": "eth0", "adminUp": true, "ip": "192.168.10.10", "prefix": 24, "gateway": "192.168.10.1", "dns": "192.168.10.10" }
+      ],
+      "services": {
+        "dns": { "enabled": true, "records": [{ "name": "archivos.local", "type": "A", "ip": "192.168.10.10" }] },
+        "web": { "enabled": true }
+      }
+    },
+    {
+      "kind": "router",
+      "id": "router1",
+      "name": "R-EDGE",
+      "x": 296,
+      "y": 200,
+      "interfaces": [
+        { "id": "G0/0", "name": "G0/0", "adminUp": true, "ip": "192.168.10.1", "prefix": 24, "subinterfaces": [] }
+      ],
+      "staticRoutes": []
+    }
+  ],
+  "links": [
+    { "id": "l1", "a": { "nodeId": "pc1", "interfaceId": "eth0" }, "b": { "nodeId": "sw2", "interfaceId": "Fa0/1" } },
+    { "id": "l2", "a": { "nodeId": "sw2", "interfaceId": "Fa0/23" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/23" } },
+    { "id": "l3", "a": { "nodeId": "sw2", "interfaceId": "Fa0/24" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/24" } },
+    { "id": "l4", "a": { "nodeId": "sw1", "interfaceId": "Fa0/1" }, "b": { "nodeId": "server1", "interfaceId": "eth0" } },
+    { "id": "l5", "a": { "nodeId": "sw1", "interfaceId": "Fa0/2" }, "b": { "nodeId": "router1", "interfaceId": "G0/0" } }
+  ],
+  "winConditions": {
+    "type": "all",
+    "conditions": [
+      { "type": "icmpReachable", "source": "pc1", "target": "server1" },
+      { "type": "icmpReachable", "source": "server1", "target": "pc1" },
+      { "type": "icmpReachable", "source": "pc1", "target": "router1" },
+      { "type": "dnsResolves", "client": "pc1", "name": "archivos.local", "expectedIp": "192.168.10.10" }
+    ]
+  },
+  "scoring": {
+    "threeStarsMaxMoves": 1,
+    "twoStarsMaxMoves": 3,
+    "hintPenalty": 1,
+    "xpBase": 180
+  },
+  "referenceSolution": [
+    { "type": "setEtherChannel", "nodeId": "sw2", "interfaceId": "Fa0/23", "group": 1 }
+  ],
+  "debrief": {
+    "cause": "El puerto Fa0/23 de SW-Acceso no pertenecía a ningún grupo EtherChannel, mientras que Fa0/24 y los dos puertos de SW-Core estaban en el grupo 1. El bundle entero de Po1 quedó suspendido.",
+    "why": "EtherChannel forma un port-channel lógico con todos los enlaces del mismo par de switches. Si uno de los miembros no tiene grupo o no coincide con el otro extremo, la agregación considera el bundle incompatible y suspende todos sus enlaces, no solo el mal configurado.",
+    "concept": "EtherChannel agrupa varios enlaces físicos entre dos switches en un único port-channel lógico. Todos los puertos miembros deben tener el mismo grupo en ambos extremos; un miembro sin grupo suspende el port-channel completo.",
+    "commonMistakes": [
+      "Pensar que el otro enlace del bundle seguirá pasando tráfico: el port-channel se suspende entero.",
+      "Quitar el grupo al otro miembro para dejarlos todos iguales: el bundle seguiría sin formarse.",
+      "Cambiar la IP del PC cuando el fallo está en la agregación de enlaces."
+    ]
+  }
+}

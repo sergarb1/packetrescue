@@ -18,7 +18,7 @@ const pingTarget = ref('')
 
 const node = computed(() => store.selectedNode)
 const state = computed(() => store.session?.state ?? null)
-const diagnosticOptions = computed(() => (node.value ? getDiagnosticOptions(node.value) : []))
+const diagnosticOptions = computed(() => (node.value ? getDiagnosticOptions(node.value, state.value ?? undefined) : []))
 const switchPorts = computed(() => (node.value && isSwitchNode(node.value) ? node.value.ports : []))
 const repairOptions = computed(() =>
   node.value && state.value ? buildRepairOptions(state.value, node.value, portId.value) : [],

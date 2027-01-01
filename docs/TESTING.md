@@ -56,7 +56,9 @@ arranca `vite preview` en `http://localhost:4173/packetrescue/` con viewport Pix
   reparación incorrecta que no cierra el ticket y carga offline con Service Worker activo.
 - `missions.spec.ts`: resolver desde la interfaz los tickets 102, 103, 107, 116, 120, 123, 125,
   127, 129 y 130; selector de misiones con filtros, instalación opcional, modal de pistas, trucos y
-  teoría, cambio y persistencia del tema claro/oscuro, sin desbordamiento horizontal. Guarda
+  teoría, cambio y persistencia del tema claro/oscuro, sin desbordamiento horizontal.
+- `phases.spec.ts`: tickets 401 (servicio web) y 203 (VLAN nativa), logros, práctica infinita y
+  modo docente con examen determinista sin pistas. Guarda
   capturas de verificación en `test-results/` (inicio, misiones, juego 100, pistas, trucos, teoría,
   instalación, tickets 103, 116, 129 y 130 y tema claro).
 
@@ -65,5 +67,6 @@ Las capturas y resultados de Playwright no se versionan (`test-results/`, `playw
 ## Cómo ampliar
 
 - Nueva capacidad del motor → prueba en `tests/integration/engine.test.ts` (o archivo nuevo).
-- Nueva misión → entrada en `initialFailingPings` y `wrongRepairs` de `tests/missions/missions.test.ts`.
+- Nueva misión → entrada en `initialFailingPings` (o `initialNtpFailures`/`initialWebFailures`) y
+  `wrongRepairs` de `tests/missions/missions.test.ts`.
 - Nuevo flujo de interfaz → prueba en `tests/e2e/` con selectores accesibles (rol + nombre).

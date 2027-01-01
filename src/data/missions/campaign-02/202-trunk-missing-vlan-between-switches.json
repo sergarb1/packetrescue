@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "id": "202",
+  "version": 1,
+  "title": "Trunk entre switches sin la VLAN de Ventas",
+  "campaign": "campaign-02",
+  "sector": "Switching avanzado",
+  "difficulty": 2,
+  "estimatedMinutes": 8,
+  "description": "PC-Ventas no puede comunicarse con el servidor de archivos, que está en la misma VLAN pero en otro switch. El enlace entre SW-Acceso y SW-Core es un trunk, pero no transporta la VLAN de Ventas.",
+  "context": "Empresa Gestoría Norte. SW-Acceso tiene la VLAN 20 (Ventas, 192.168.20.0/24) y su puerto Fa0/1 conecta PC-Ventas. SW-Core tiene la misma VLAN 20 y en ella está SRV-Archivos (192.168.20.10) en Fa0/1. El enlace Fa0/24 entre los dos switches es un trunk configurado solo para la VLAN 10.",
+  "symptoms": [
+    "PC-Ventas no llega al servidor 192.168.20.10 ni a su puerta de enlace 192.168.20.1.",
+    "El puerto Fa0/1 de SW-Acceso está activo y en la VLAN 20.",
+    "El trunk Fa0/24 de SW-Acceso solo permite la VLAN 10."
+  ],
+  "objectives": [
+    "Permitir el paso de la VLAN 20 por el trunk entre SW-Acceso y SW-Core.",
+    "Recuperar la conectividad entre PC-Ventas y el servidor.",
+    "Recuperar la resolución del nombre archivos.local desde PC-Ventas."
+  ],
+  "curriculum": {
+    "topics": ["Trunk", "802.1Q", "VLAN", "Switching"],
+    "unitIds": ["05", "06"],
+    "learningOutcomes": []
+  },
+  "resources": {
+    "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/06-trunking-inter-vlan"
+  },
+  "hints": [
+    "PC-Ventas está en la VLAN 20 y el servidor también. Mira qué VLANs atraviesan el enlace entre los dos switches.",
+    "Un trunk solo deja pasar las VLAN que tiene permitidas en su lista. Si la VLAN 20 no está en el trunk de SW-Acceso, sus tramas se descartan al salir hacia SW-Core.",
+    "En SW-Acceso edita las VLANs permitidas del trunk Fa0/24 y añade la VLAN 20 manteniendo la VLAN 10."
+  ],
+  "nodes": [
+    {
+      "kind": "pc",
+      "id": "pc-ventas",
+      "name": "PC-Ventas",
+      "x": 34,
+      "y": 130,
+      "interfaces": [
+        { "id": "eth0", "name": "eth0", "adminUp": true, "ip": "192.168.20.20", "prefix": 24, "gateway": "192.168.20.1", "dns": "192.168.20.10" }
+      ]
+    },
+    {
+      "kind": "switch",
+      "id": "sw2",
+      "name": "SW-Acceso",
+      "x": 130,
+      "y": 130,
+      "vlans": [
+        { "id": 1, "name": "DEFAULT" },
+        { "id": 10, "name": "ADMIN" },
+        { "id": 20, "name": "VENTAS" }
+      ],
+      "ports": [
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 20, "allowedVlans": [] },
+        { "id": "Fa0/24", "name": "Fa0/24", "adminUp": true, "mode": "trunk", "accessVlan": null, "allowedVlans": [10], "nativeVlan": 1 }
+      ]
+    },
+    {
+      "kind": "switch",
+      "id": "sw1",
+      "name": "SW-Core",
+      "x": 225,
+      "y": 130,
+      "vlans": [
+        { "id": 1, "name": "DEFAULT" },
+        { "id": 10, "name": "ADMIN" },
+        { "id": 20, "name": "VENTAS" }
+      ],
+      "ports": [
+        { "id": "Fa0/24", "name": "Fa0/24", "adminUp": true, "mode": "trunk", "accessVlan": null, "allowedVlans": [10, 20], "nativeVlan": 1 },
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 20, "allowedVlans": [] }
+      ]
+    },
+    {
+      "kind": "server",
+      "id": "server1",
+      "name": "SRV-Archivos",
+      "x": 306,
+      "y": 130,
+      "interfaces": [
+        { "id": "eth0", "name": "eth0", "adminUp": true, "ip": "192.168.20.10", "prefix": 24, "gateway": "192.168.20.1", "dns": "192.168.20.10" }
+      ],
+      "services": {
+        "dns": { "enabled": true, "records": [{ "name": "archivos.local", "type": "A", "ip": "192.168.20.10" }] },
+        "web": { "enabled": true }
+      }
+    }
+  ],
+  "links": [
+    { "id": "l1", "a": { "nodeId": "pc-ventas", "interfaceId": "eth0" }, "b": { "nodeId": "sw2", "interfaceId": "Fa0/1" } },
+    { "id": "l2", "a": { "nodeId": "sw2", "interfaceId": "Fa0/24" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/24" } },
+    { "id": "l3", "a": { "nodeId": "sw1", "interfaceId": "Fa0/1" }, "b": { "nodeId": "server1", "interfaceId": "eth0" } }
+  ],
+  "winConditions": {
+    "type": "all",
+    "conditions": [
+      { "type": "icmpReachable", "source": "pc-ventas", "target": "server1" },
+      { "type": "icmpReachable", "source": "server1", "target": "pc-ventas" },
+      { "type": "dnsResolves", "client": "pc-ventas", "name": "archivos.local", "expectedIp": "192.168.20.10" }
+    ]
+  },
+  "scoring": {
+    "threeStarsMaxMoves": 1,
+    "twoStarsMaxMoves": 3,
+    "hintPenalty": 1,
+    "xpBase": 170
+  },
+  "referenceSolution": [
+    { "type": "setTrunkAllowed", "nodeId": "sw2", "interfaceId": "Fa0/24", "allowedVlans": [10, 20] }
+  ],
+  "debrief": {
+    "cause": "El trunk Fa0/24 de SW-Acceso solo permitía la VLAN 10. El tráfico de la VLAN 20 se descartaba al intentar cruzar hacia SW-Core.",
+    "why": "PC-Ventas enviaba su petición ARP por un puerto de acceso en VLAN 20. La trama llegaba al trunk etiquetada con VLAN 20, pero SW-Acceso no la permitía en Fa0/24 y la descartaba antes de llegar a SW-Core y al servidor.",
+    "concept": "Un trunk 802.1Q transporta varias VLAN etiquetadas, pero solo las que figuran en su lista de VLANs permitidas. En un enlace entre switches hay que permitir todas las VLAN que deban cruzar.",
+    "commonMistakes": [
+      "Cambiar la VLAN de acceso de PC-Ventas cuando el fallo está en el enlace compartido.",
+      "Poner el trunk en modo acceso, lo que deja fuera todas las VLAN etiquetadas.",
+      "Olvidar permitir la VLAN 20 en uno de los dos extremos del trunk."
+    ]
+  }
+}

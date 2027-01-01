@@ -10,8 +10,10 @@ interfaz, desde Vitest y desde Node.
   acceso/trunk) y `router` (interfaces físicas o con subinterfaces 802.1Q y rutas estáticas).
 - Unidades L3 (`L3Unit`): interfaz de host, interfaz física de router o subinterfaz. Llevan IP,
   prefijo, MAC determinista, estado administrativo y etiqueta VLAN de salida (`vlanTag`).
-- `server` puede alojar servicios: `dns` (activado/desactivado y registros A), `web` (reservado),
-  `dhcp` (pool determinista) y `ntp` (servicio de hora).
+- `server` puede alojar servicios: `dns` (activado/desactivado y registros A), `web`
+  (activado/desactivado, `src/engine/services/web.ts`), `dhcp` (pool determinista) y `ntp`
+  (servicio de hora). `fetchWeb(estado, cliente, destino)` resuelve nombres por DNS, comprueba
+  conectividad de ida y vuelta y exige un servidor con servicio web activo en esa IP.
 - Puertos de switch con `channelGroup` (EtherChannel) y switch con `stack: { enabled, member }`
   (stacking). Hosts Wi-Fi con `wifiSsid`, `wifiSecurity` (`abierta`/`WPA2`/`WPA3`), `wifiChannel` y
   `wifiPower` (`baja` 15 m, `media` 30 m, `alta` 50 m; por defecto `alta`).

@@ -6,6 +6,7 @@ import { createContext } from '../simulation/context'
 import { ping } from '../simulation/ping'
 import { resolveName } from '../services/dns'
 import { syncTime } from '../services/ntp'
+import { fetchWeb } from '../services/web'
 
 export interface LeafResult {
   condition: WinCondition
@@ -46,6 +47,8 @@ export function describeCondition(state: NetworkState, condition: WinCondition):
       return `${nodeName(state, condition.client)} resuelve el nombre "${condition.name}" por DNS`
     case 'ntpSynced':
       return `${nodeName(state, condition.client)} sincroniza su reloj con un servidor NTP`
+    case 'webReachable':
+      return `${nodeName(state, condition.client)} carga la web "${condition.target}" por HTTP`
     case 'interfaceUp':
       return `La interfaz ${condition.interfaceId} de ${nodeName(state, condition.nodeId)} está activa`
     case 'addressWithinSubnet':
@@ -125,6 +128,15 @@ function evaluateLeaf(state: NetworkState, condition: WinCondition): LeafEval {
       const ctx = createContext(freshState(state))
       const sync = syncTime(ctx, condition.client)
       if (!sync.ok) return { satisfied: false, detail: sync.failure?.reasonMessage }
+      return { satisfied: true }
+    }
+    case 'webReachable': {
+      const client = getNode(state, condition.client)
+      if (!client || !isHostNode(client)) {
+        return { satisfied: false, detail: `Cliente desconocido: ${condition.client}` }
+      }
+      const web = fetchWeb(freshState(state), condition.client, condition.target)
+      if (!web.ok) return { satisfied: false, detail: web.failure?.reasonMessage }
       return { satisfied: true }
     }
     case 'interfaceUp': {

@@ -47,7 +47,7 @@
       "id": "07",
       "title": "Servicios de red: DHCP, DNS y NTP",
       "url": "https://sergarb1.github.io/ApuntesRedes/07-servicios-red",
-      "topics": ["DHCP", "DNS", "NTP"]
+      "topics": ["DHCP", "DNS", "NTP", "Web (HTTP)"]
     },
     {
       "id": "08",
@@ -105,7 +105,7 @@
       "unitIds": ["05"],
       "topics": ["VLAN", "Puertos de acceso", "Dominios de difusión"],
       "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/05-switching",
-      "relatedMissionIds": ["100", "103", "106", "108"],
+      "relatedMissionIds": ["100", "103", "106", "108", "601"],
       "learningOutcomes": [],
       "evaluationCriteria": []
     },
@@ -116,7 +116,7 @@
       "unitIds": ["06"],
       "topics": ["802.1Q", "Trunk", "Subinterfaces", "Router-on-a-stick"],
       "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/06-trunking-inter-vlan",
-      "relatedMissionIds": ["110", "112", "113"],
+      "relatedMissionIds": ["110", "112", "113", "202", "203"],
       "learningOutcomes": [],
       "evaluationCriteria": []
     },
@@ -127,7 +127,7 @@
       "unitIds": ["07"],
       "topics": ["Servidor DNS", "Registros A", "Resolución de nombres"],
       "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/07-servicios-red",
-      "relatedMissionIds": ["101", "102", "103", "104", "114"],
+      "relatedMissionIds": ["101", "102", "103", "104", "114", "501", "602", "603"],
       "learningOutcomes": [],
       "evaluationCriteria": []
     },
@@ -138,7 +138,7 @@
       "unitIds": ["07"],
       "topics": ["DHCP", "Concesión de direcciones", "Servidor DHCP", "Pool"],
       "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/07-servicios-red",
-      "relatedMissionIds": ["123"],
+      "relatedMissionIds": ["123", "501"],
       "learningOutcomes": [],
       "evaluationCriteria": []
     },
@@ -149,7 +149,18 @@
       "unitIds": ["07"],
       "topics": ["NTP", "Servidor NTP", "Reloj"],
       "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/07-servicios-red",
-      "relatedMissionIds": ["124"],
+      "relatedMissionIds": ["124", "502"],
+      "learningOutcomes": [],
+      "evaluationCriteria": []
+    },
+    {
+      "id": "servicio-web",
+      "title": "Servicio web (HTTP)",
+      "module": "Redes locales (borrador)",
+      "unitIds": ["07"],
+      "topics": ["Servicio web", "HTTP", "Servidor web", "DNS"],
+      "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/07-servicios-red",
+      "relatedMissionIds": ["401", "402", "501", "502", "601", "602", "603"],
       "learningOutcomes": [],
       "evaluationCriteria": []
     },
@@ -160,7 +171,7 @@
       "unitIds": ["08"],
       "topics": ["Rutas estáticas", "Ruta por defecto", "Tabla de rutas"],
       "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/08-enrutamiento-estatico",
-      "relatedMissionIds": ["109", "111"],
+      "relatedMissionIds": ["109", "111", "301", "302", "602"],
       "learningOutcomes": [],
       "evaluationCriteria": []
     },
@@ -171,7 +182,7 @@
       "unitIds": ["09"],
       "topics": ["OSPF", "Vecinos", "Áreas"],
       "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/09-ospf",
-      "relatedMissionIds": ["116"],
+      "relatedMissionIds": ["116", "303"],
       "learningOutcomes": [],
       "evaluationCriteria": []
     },
@@ -204,7 +215,7 @@
       "unitIds": ["13"],
       "topics": ["HSRP", "IP virtual", "STP", "Redundancia"],
       "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/13-alta-disponibilidad",
-      "relatedMissionIds": ["119", "122", "125", "126"],
+      "relatedMissionIds": ["119", "122", "125", "126", "201"],
       "learningOutcomes": [],
       "evaluationCriteria": []
     },
@@ -226,7 +237,7 @@
       "unitIds": ["12"],
       "topics": ["Wi-Fi", "802.11", "SSID", "WLAN", "Cobertura", "Interferencia"],
       "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/12-redes-inalambricas",
-      "relatedMissionIds": ["121", "127", "128", "129", "130"],
+      "relatedMissionIds": ["121", "127", "128", "129", "130", "603"],
       "learningOutcomes": [],
       "evaluationCriteria": []
     }

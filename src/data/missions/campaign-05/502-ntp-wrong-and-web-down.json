@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "id": "502",
+  "version": 1,
+  "title": "Hora sin sincronizar y portal web caído",
+  "campaign": "campaign-05",
+  "sector": "Servicios de red",
+  "difficulty": 3,
+  "estimatedMinutes": 10,
+  "description": "PC-Tesoría muestra dos problemas a la vez: su reloj no se sincroniza con el servidor y el portal interno no carga. Los dos fallos están en servicios distintos.",
+  "context": "Empresa Gestoría Norte. PC-Tesoría (192.168.10.20/24) usa SRV-Intranet (192.168.10.10) como DNS, servidor NTP y servidor web del portal portal.local. El PC tiene configurado como servidor NTP 192.168.10.50, una IP que no existe, y el servicio web del servidor está detenido. El DNS y el servicio NTP del servidor sí están activos.",
+  "symptoms": [
+    "La hora de PC-Tesoría no coincide con la del servidor y la comprobación NTP falla.",
+    "El nombre portal.local se resuelve a 192.168.10.10, pero la web no carga.",
+    "PC-Tesoría llega a SRV-Intranet por IP sin problemas."
+  ],
+  "objectives": [
+    "Apuntar PC-Tesoría al servidor NTP correcto.",
+    "Activar el servicio web de SRV-Intranet.",
+    "Conseguir que PC-Tesoría sincronice la hora y cargue portal.local."
+  ],
+  "curriculum": {
+    "topics": ["NTP", "Servicio web", "HTTP", "Servicios de red", "Incidencias múltiples"],
+    "unitIds": ["07", "12"],
+    "learningOutcomes": []
+  },
+  "resources": {
+    "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/07-servicios-red"
+  },
+  "hints": [
+    "Son dos fallos independientes: uno está en la configuración del PC y otro en el servidor.",
+    "Para NTP, el PC debe apuntar a la IP de un servidor con servicio NTP activo. Para la web, el servidor debe tener el servicio web activo.",
+    "Cambia el servidor NTP de PC-Tesoría a 192.168.10.10 y activa el servicio web en SRV-Intranet."
+  ],
+  "nodes": [
+    {
+      "kind": "pc",
+      "id": "pc1",
+      "name": "PC-Tesoría",
+      "x": 34,
+      "y": 130,
+      "interfaces": [
+        { "id": "eth0", "name": "eth0", "adminUp": true, "ip": "192.168.10.20", "prefix": 24, "gateway": "192.168.10.1", "dns": "192.168.10.10", "ntp": "192.168.10.50" }
+      ]
+    },
+    {
+      "kind": "switch",
+      "id": "sw1",
+      "name": "SW-Oficina",
+      "x": 150,
+      "y": 130,
+      "vlans": [{ "id": 1, "name": "DEFAULT" }],
+      "ports": [
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/2", "name": "Fa0/2", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/3", "name": "Fa0/3", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] }
+      ]
+    },
+    {
+      "kind": "server",
+      "id": "server1",
+      "name": "SRV-Intranet",
+      "x": 300,
+      "y": 60,
+      "interfaces": [
+        { "id": "eth0", "name": "eth0", "adminUp": true, "ip": "192.168.10.10", "prefix": 24, "gateway": "192.168.10.1", "dns": "192.168.10.10", "ntp": "192.168.10.10" }
+      ],
+      "services": {
+        "dns": { "enabled": true, "records": [{ "name": "portal.local", "type": "A", "ip": "192.168.10.10" }] },
+        "web": { "enabled": false },
+        "ntp": { "enabled": true }
+      }
+    },
+    {
+      "kind": "router",
+      "id": "router1",
+      "name": "R-EDGE",
+      "x": 300,
+      "y": 194,
+      "interfaces": [
+        { "id": "G0/0", "name": "G0/0", "adminUp": true, "ip": "192.168.10.1", "prefix": 24, "subinterfaces": [] }
+      ],
+      "staticRoutes": []
+    }
+  ],
+  "links": [
+    { "id": "l1", "a": { "nodeId": "pc1", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/1" } },
+    { "id": "l2", "a": { "nodeId": "sw1", "interfaceId": "Fa0/2" }, "b": { "nodeId": "server1", "interfaceId": "eth0" } },
+    { "id": "l3", "a": { "nodeId": "sw1", "interfaceId": "Fa0/3" }, "b": { "nodeId": "router1", "interfaceId": "G0/0" } }
+  ],
+  "winConditions": {
+    "type": "all",
+    "conditions": [
+      { "type": "ntpSynced", "client": "pc1" },
+      { "type": "webReachable", "client": "pc1", "target": "portal.local" },
+      { "type": "icmpReachable", "source": "pc1", "target": "server1" }
+    ]
+  },
+  "scoring": {
+    "threeStarsMaxMoves": 2,
+    "twoStarsMaxMoves": 4,
+    "hintPenalty": 1,
+    "xpBase": 220
+  },
+  "referenceSolution": [
+    { "type": "setNtp", "nodeId": "pc1", "interfaceId": "eth0", "ntp": "192.168.10.10" },
+    { "type": "setService", "nodeId": "server1", "service": "web", "enabled": true }
+  ],
+  "debrief": {
+    "cause": "PC-Tesoría tenía configurado el servidor NTP 192.168.10.50, que no existe, y el servicio web de SRV-Intranet estaba detenido.",
+    "why": "La petición NTP del PC se enviaba a una IP inexistente y nunca obtenía respuesta. La web fallaba por otro motivo: el DNS resolvía bien, pero el servidor no atendía HTTP porque el servicio web estaba detenido.",
+    "concept": "NTP y HTTP son servicios independientes. NTP necesita que el cliente apunte a la IP de un servidor con servicio NTP activo; una web necesita DNS, conectividad y servicio web activo. Un mismo equipo puede tener varios fallos a la vez.",
+    "commonMistakes": [
+      "Cambiar el DNS cuando el nombre ya se resolvía correctamente.",
+      "Activar el servicio NTP del servidor si ya estaba activo: el fallo estaba en la IP configurada en el PC.",
+      "Arreglar solo uno de los dos síntomas."
+    ]
+  }
+}

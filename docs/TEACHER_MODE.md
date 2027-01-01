@@ -1,6 +1,6 @@
 # Modo profesor, examen y evaluación
 
-**Estado: no implementado en esta fase (fases 4–9).** Esta página describe el diseño previsto para
+**Estado: implementado en la vista «Modo docente» (`src/views/TeacherView.vue`).** Esta página describe el diseño para
 que las siguientes iteraciones mantengan la misma arquitectura.
 
 ## Principios
@@ -12,7 +12,22 @@ que las siguientes iteraciones mantengan la misma arquitectura.
 - El modo profesor no modifica el motor: usa las mismas misiones JSON, el mismo validador y las
   mismas condiciones de victoria.
 
-## Piezas previstas
+## Piezas implementadas (versión actual)
+
+- **Importar/exportar misiones**: pegar JSON o elegir archivo en «Modo docente». La validación
+  (`validateMission` con Zod) se carga de forma diferida para no incluir Zod en el bundle inicial.
+  Las misiones válidas se guardan en `localStorage` (`packet-rescue:custom-missions`) y se pueden
+  jugar o eliminar. La exportación descarga todas las misiones (integradas y personalizadas).
+- **Examen determinista**: semilla + número de misiones + campaña; el orden se baraja con
+  `shuffle(createPrng(normalizeSeed(seed)))`. Durante el examen las pistas están desactivadas y no
+  se guarda progreso; se encadenan las misiones y se exporta la configuración en JSON o CSV.
+- **Informe de progreso**: exportación del progreso guardado en JSON o CSV.
+- **Generador de variantes**: cinco plantillas procedurales (gateway, máscara, DNS, IP duplicada y
+  VLAN) con direccionamiento variable; cada variante se valida en tests con `validateMission`.
+- **Logros y estadísticas**: evaluación determinista a partir del progreso guardado (logros por
+  tickets, estrellas, racha y campañas) y estadísticas por campaña y tema.
+
+## Piezas previstas para iteraciones futuras
 
 ### Editor de misiones
 - Crear y duplicar misiones; editar metadatos, campaña, dificultad, pistas, debrief y apuntes.
@@ -48,4 +63,4 @@ que las siguientes iteraciones mantengan la misma arquitectura.
   del historial de acciones, no solo del resultado.
 - Evolución por resultado de aprendizaje y errores frecuentes.
 
-Cuando se implemente, actualizar este documento y el README con el estado real.
+Al ampliar estas piezas, actualizar este documento, el README y `docs/HANDOFF.md`.

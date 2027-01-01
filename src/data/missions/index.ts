@@ -30,6 +30,19 @@ import wifiSecurityMismatch from './campaign-01/127-wifi-security-mismatch.json'
 import wifiWrongChannel from './campaign-01/128-wifi-wrong-channel.json'
 import wifiOutOfCoverage from './campaign-01/129-wifi-out-of-coverage.json'
 import wifiInterference from './campaign-01/130-wifi-interference.json'
+import etherChannelMissingMember from './campaign-02/201-etherchannel-missing-member.json'
+import trunkMissingVlan from './campaign-02/202-trunk-missing-vlan-between-switches.json'
+import trunkNativeVlan from './campaign-02/203-trunk-native-vlan-mismatch.json'
+import missingReturnRoute from './campaign-03/301-missing-return-route.json'
+import unreachableNextHop from './campaign-03/302-unreachable-next-hop.json'
+import ospfAreaMismatch from './campaign-03/303-ospf-area-mismatch.json'
+import webServiceDown from './campaign-04/401-web-service-down.json'
+import webServerInterfaceDown from './campaign-04/402-web-server-interface-down.json'
+import dhcpDownWrongDns from './campaign-05/501-dhcp-down-and-wrong-dns.json'
+import ntpWrongWebDown from './campaign-05/502-ntp-wrong-and-web-down.json'
+import vlanWrongWebDown from './campaign-06/601-vlan-wrong-and-web-down.json'
+import missingRouteWrongDns from './campaign-06/602-missing-route-and-wrong-dns.json'
+import wifiSecurityWrongDns from './campaign-06/603-wifi-security-mismatch-and-wrong-dns.json'
 
 /**
  * Índice de misiones. Cada misión vive en su propio archivo JSON dentro de
@@ -69,6 +82,19 @@ const rawMissions: Mission[] = [
   wifiWrongChannel as unknown as Mission,
   wifiOutOfCoverage as unknown as Mission,
   wifiInterference as unknown as Mission,
+  etherChannelMissingMember as unknown as Mission,
+  trunkMissingVlan as unknown as Mission,
+  trunkNativeVlan as unknown as Mission,
+  missingReturnRoute as unknown as Mission,
+  unreachableNextHop as unknown as Mission,
+  ospfAreaMismatch as unknown as Mission,
+  webServiceDown as unknown as Mission,
+  webServerInterfaceDown as unknown as Mission,
+  dhcpDownWrongDns as unknown as Mission,
+  ntpWrongWebDown as unknown as Mission,
+  vlanWrongWebDown as unknown as Mission,
+  missingRouteWrongDns as unknown as Mission,
+  wifiSecurityWrongDns as unknown as Mission,
 ]
 
 export const missions: Mission[] = rawMissions

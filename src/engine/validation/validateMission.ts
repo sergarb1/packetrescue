@@ -60,6 +60,18 @@ function checkConditionReferences(mission: Mission, errors: string[]): void {
         }
         return
       }
+      case 'webReachable': {
+        if (!nodeIds.has(cond.client)) {
+          errors.push(`winConditions: el cliente web "${cond.client}" no existe.`)
+        } else if (!mission.nodes.some((n) => n.id === cond.client && (n.kind === 'pc' || n.kind === 'server'))) {
+          errors.push(`winConditions: el cliente web "${cond.client}" no es un equipo cliente.`)
+        }
+        const isNode = nodeIds.has(cond.target)
+        if (!isNode && !isValidIpv4(cond.target) && !/^[A-Za-z0-9][A-Za-z0-9.-]*$/.test(cond.target)) {
+          errors.push(`winConditions: el destino web "${cond.target}" no es un nodo, una IP ni un nombre válido.`)
+        }
+        return
+      }
       case 'interfaceUp':
       case 'addressWithinSubnet': {
         if (!nodeIds.has(cond.nodeId)) {

@@ -6,12 +6,18 @@ import { getMission } from '@/data/missions'
 import TricksPanel from '@/components/guides/TricksPanel.vue'
 import UiIcon from '@/components/common/UiIcon.vue'
 import { useInstall } from '@/composables/useInstall'
+import { GENERATOR_TEMPLATES } from '@/engine/generator/variants'
+import { computeCampaignStats, computeTopicStats, evaluateAchievements, summaryCounts } from '@/utils/progress'
 
 const store = useGameStore()
 const { canInstall, installed, installApp } = useInstall()
 const showSettings = ref(false)
 const showGuide = ref(false)
 const showInstall = ref(false)
+const showAchievements = ref(false)
+const showPractice = ref(false)
+const practiceTemplate = ref(GENERATOR_TEMPLATES[0]?.id ?? 'gateway')
+const practiceSeed = ref('1')
 const confirmReset = ref(false)
 const importMessage = ref<string | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
@@ -53,6 +59,17 @@ const quickMissions = computed<QuickMission[]>(() => {
 
 function openQuickMission(item: QuickMission): void {
   store.startMission(item.id)
+}
+
+const achievements = computed(() => evaluateAchievements(store.save))
+const achievementCounts = computed(() => summaryCounts(store.save))
+const campaignStats = computed(() => computeCampaignStats(store.save))
+const topicStats = computed(() => computeTopicStats(store.save).slice(0, 8))
+
+function startPractice(): void {
+  if (store.startPractice(practiceTemplate.value, practiceSeed.value.trim() || '1')) {
+    showPractice.value = false
+  }
 }
 
 async function handleInstall(): Promise<void> {
@@ -228,6 +245,21 @@ const settingRows: { key: 'sound' | 'haptics' | 'animations'; label: string; des
           {{ store.save.settings.theme === 'dark' ? 'Tema claro' : 'Tema oscuro' }}
         </button>
       </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" class="btn btn-ghost min-h-12" @click="showAchievements = true">
+          <UiIcon name="star-filled" :size="17" class="text-warn" />
+          Logros
+          <span class="font-mono text-[10px] text-slate-400">{{ achievementCounts.unlocked }}/{{ achievementCounts.total }}</span>
+        </button>
+        <button type="button" class="btn btn-ghost min-h-12" @click="showPractice = true">
+          <UiIcon name="spark" :size="17" />
+          Práctica infinita
+        </button>
+      </div>
+      <button type="button" class="btn btn-ghost min-h-12 w-full" @click="store.goTeacher()">
+        <UiIcon name="guide" :size="17" />
+        Modo docente
+      </button>
     </nav>
 
     <section class="surface mt-4 p-3" aria-label="Elegir misión rápidamente">
@@ -485,6 +517,131 @@ const settingRows: { key: 'sound' | 'haptics' | 'animations'; label: string; des
             <p class="px-1 text-[11px] leading-snug text-slate-400">
               Ventajas de instalar: se abre desde tu inicio y a pantalla completa. No hace falta para jugar.
             </p>
+          </div>
+        </div>
+      </div>
+    </Transition>
+
+    <Transition name="fade">
+      <div
+        v-if="showPractice"
+        class="overlay fixed inset-0 z-40 flex items-end justify-center sm:items-center"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="practice-title"
+        @click.self="showPractice = false"
+      >
+        <div class="flex max-h-[86dvh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl border border-line/70 bg-panel sm:rounded-2xl">
+          <div class="mx-auto mt-2 h-1 w-10 rounded-full bg-line2 sm:hidden"></div>
+          <header class="flex items-center justify-between gap-2 px-4 py-2.5">
+            <div class="min-w-0">
+              <h2 id="practice-title" class="font-display text-base font-semibold text-slate-50">Práctica infinita</h2>
+              <p class="text-xs text-slate-400">Variantes procedurales: misma semilla, mismo ticket</p>
+            </div>
+            <button
+              type="button"
+              class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-300 hover:bg-panel2"
+              aria-label="Cerrar práctica"
+              @click="showPractice = false"
+            >
+              <UiIcon name="close" :size="20" />
+            </button>
+          </header>
+          <div class="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 pb-5 pt-1">
+            <p class="lesson">La práctica procedural no guarda progreso ni estrellas: sirve para entrenar el diagnóstico con tickets nuevos.</p>
+            <label class="block text-xs text-slate-300">
+              Tipo de incidencia
+              <select
+                v-model="practiceTemplate"
+                class="mt-1 min-h-11 w-full rounded-xl border border-line/60 bg-panel2 px-2 text-sm text-slate-100"
+                aria-label="Plantilla de práctica"
+              >
+                <option v-for="t in GENERATOR_TEMPLATES" :key="t.id" :value="t.id">{{ t.label }}</option>
+              </select>
+            </label>
+            <label class="block text-xs text-slate-300">
+              Semilla
+              <input
+                v-model="practiceSeed"
+                type="text"
+                class="mt-1 min-h-11 w-full rounded-xl border border-line/60 bg-panel2 px-3 text-sm text-slate-100"
+                aria-label="Semilla de práctica"
+              />
+            </label>
+            <button type="button" class="btn btn-primary min-h-12 w-full text-base" @click="startPractice">
+              <UiIcon name="play" :size="18" /> Empezar práctica
+            </button>
+          </div>
+        </div>
+      </div>
+    </Transition>
+
+    <Transition name="fade">
+      <div
+        v-if="showAchievements"
+        class="overlay fixed inset-0 z-40 flex items-end justify-center sm:items-center"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="achievements-title"
+        @click.self="showAchievements = false"
+      >
+        <div class="flex max-h-[86dvh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl border border-line/70 bg-panel sm:rounded-2xl">
+          <div class="mx-auto mt-2 h-1 w-10 rounded-full bg-line2 sm:hidden"></div>
+          <header class="flex items-center justify-between gap-2 px-4 py-2.5">
+            <div class="min-w-0">
+              <h2 id="achievements-title" class="font-display text-base font-semibold text-slate-50">Logros y progreso</h2>
+              <p class="text-xs text-slate-400">{{ achievementCounts.unlocked }} de {{ achievementCounts.total }} logros desbloqueados</p>
+            </div>
+            <button
+              type="button"
+              class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-300 hover:bg-panel2"
+              aria-label="Cerrar logros"
+              @click="showAchievements = false"
+            >
+              <UiIcon name="close" :size="20" />
+            </button>
+          </header>
+          <div class="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 pb-5 pt-1">
+            <section aria-label="Logros">
+              <h3 class="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Logros</h3>
+              <ul class="space-y-2">
+                <li
+                  v-for="a in achievements"
+                  :key="a.id"
+                  class="surface-2 flex items-start gap-2.5 p-2.5"
+                  :class="a.unlocked ? '' : 'opacity-70'"
+                >
+                  <UiIcon :name="a.unlocked ? 'star-filled' : 'star'" :size="16" :class="a.unlocked ? 'mt-0.5 shrink-0 text-warn' : 'mt-0.5 shrink-0 text-slate-500'" />
+                  <div class="min-w-0 flex-1">
+                    <p class="text-sm font-semibold text-slate-100">{{ a.title }}</p>
+                    <p class="text-xs text-slate-400">{{ a.description }}</p>
+                  </div>
+                  <span class="shrink-0 font-mono text-[11px]" :class="a.unlocked ? 'text-ok' : 'text-slate-500'">{{ a.progress }}</span>
+                </li>
+              </ul>
+            </section>
+            <section aria-label="Estadísticas por campaña">
+              <h3 class="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Por campaña</h3>
+              <ul class="space-y-2">
+                <li v-for="c in campaignStats" :key="c.id" class="surface-2 p-2.5">
+                  <div class="flex items-center justify-between gap-2 text-xs">
+                    <span class="min-w-0 truncate text-slate-100">{{ c.title }}</span>
+                    <span class="shrink-0 font-mono text-slate-400">{{ c.completed }}/{{ c.total }} · {{ c.stars }}/{{ c.maxStars }} ★</span>
+                  </div>
+                  <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-panel">
+                    <div class="h-full rounded-full bg-accent" :style="{ width: c.percent + '%' }"></div>
+                  </div>
+                </li>
+              </ul>
+            </section>
+            <section v-if="topicStats.length" aria-label="Estadísticas por tema">
+              <h3 class="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Por tema</h3>
+              <ul class="flex flex-wrap gap-1.5">
+                <li v-for="t in topicStats" :key="t.topic" class="chip bg-panel2 text-[11px] text-slate-300">
+                  {{ t.topic }} <span class="font-mono text-slate-500">{{ t.completed }}/{{ t.total }}</span>
+                </li>
+              </ul>
+            </section>
           </div>
         </div>
       </div>

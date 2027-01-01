@@ -22,6 +22,8 @@ export function lessonForRepair(repair: Repair): string {
       return 'Un enlace entre switches o hacia un router con subinterfaces necesita un trunk que transporte varias VLAN etiquetadas.'
     case 'setTrunkAllowed':
       return 'Un trunk solo deja pasar las VLAN que aparecen en su lista de VLANs permitidas.'
+    case 'setNativeVlan':
+      return 'Los dos extremos de un trunk deben usar la misma VLAN nativa: las tramas sin etiqueta se asignan a esa VLAN al entrar.'
     case 'addStaticRoute':
       return 'Un router solo reenvía a redes que conoce: la ruta estática indica red de destino, máscara y un siguiente salto alcanzable.'
     case 'removeStaticRoute':
@@ -41,7 +43,7 @@ export function lessonForRepair(repair: Repair): string {
     case 'setStp':
       return 'STP bloquea puertos para evitar bucles en enlaces redundantes. Un puerto bloqueado no reenvía tráfico hasta que pasa a forwarding.'
     case 'setService':
-      return 'Los servicios de red (DHCP, DNS, NTP) deben estar activos en el servidor. Si el servicio está detenido, los clientes no reciben respuesta aunque el equipo sea alcanzable.'
+      return 'Los servicios de red (DHCP, DNS, NTP, web) deben estar activos en el servidor. Si el servicio está detenido, los clientes no reciben respuesta aunque el equipo sea alcanzable.'
     case 'setNtp':
       return 'NTP sincroniza el reloj del equipo con un servidor de hora. El cliente debe apuntar a un servidor NTP accesible que tenga el servicio activo.'
     case 'setWifiSecurity':
@@ -94,6 +96,11 @@ const THEORY: { match: RegExp; title: string; text: string }[] = [
     match: /trunk|802\.1q|router-on-a-stick/i,
     title: 'Trunks 802.1Q',
     text: 'Un trunk transporta varias VLAN con etiquetas 802.1Q. Solo deja pasar las VLAN incluidas en su lista de VLANs permitidas.',
+  },
+  {
+    match: /web|http|servidor web|servicio web/i,
+    title: 'Servicio web (HTTP)',
+    text: 'Un servidor web atiende peticiones HTTP en su IP. Para cargar una web por nombre, el cliente necesita DNS, conectividad IP y el servicio web activo en el servidor.',
   },
   {
     match: /dhcp|concesión|servicio dhcp/i,
@@ -225,6 +232,10 @@ const STARTER_TIPS: { match: RegExp; text: string }[] = [
   {
     match: /stacking|pila de switches|apilamiento/i,
     text: 'Comprueba el estado de stacking de los dos switches y el estado de su enlace de stack.',
+  },
+  {
+    match: /web|http|servidor web|servicio web/i,
+    text: 'Prueba la web por IP y por nombre, y mira en el servidor si el servicio web está activo.',
   },
   {
     match: /dhcp|concesión|servicio dhcp/i,

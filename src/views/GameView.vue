@@ -48,6 +48,7 @@ watch(
 )
 
 function openHints(tab: 'hints' | 'tricks' | 'theory' = 'hints'): void {
+  if (session.value?.mode === 'exam') return
   hintTab.value = tab
   showHints.value = true
 }
@@ -88,7 +89,9 @@ function onFinished(): void {
           <UiIcon name="back" :size="22" />
         </button>
         <div class="min-w-0 flex-1">
-          <p class="font-mono text-[11px] font-semibold leading-tight text-accent">Ticket #{{ mission.id }}</p>
+          <p class="font-mono text-[11px] font-semibold leading-tight text-accent">
+            Ticket #{{ mission.id }}<span v-if="session.mode === 'exam'" class="text-warn"> · Examen</span><span v-else-if="session.mode === 'practice'" class="text-warn"> · Práctica</span>
+          </p>
           <h1 class="truncate text-base font-semibold leading-tight text-slate-50">{{ mission.title }}</h1>
         </div>
         <div class="flex shrink-0 items-center gap-1">
@@ -108,6 +111,7 @@ function onFinished(): void {
             Mov. {{ session.moves }}
           </span>
           <button
+            v-if="session.mode !== 'exam'"
             type="button"
             class="relative flex h-11 w-11 items-center justify-center rounded-xl border border-line/50 bg-panel/60 text-slate-200 active:border-accent"
             aria-label="Abrir pistas"

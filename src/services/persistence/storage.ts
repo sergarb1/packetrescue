@@ -34,6 +34,7 @@ export interface SaveData {
 }
 
 const STORAGE_KEY = 'packet-rescue:save'
+const CUSTOM_MISSIONS_KEY = 'packet-rescue:custom-missions'
 
 export function defaultSettings(): Settings {
   return { sound: true, haptics: true, animations: true, theme: 'dark' }
@@ -145,5 +146,38 @@ export function parseProgress(text: string): SaveData | null {
     return parseSaveData(parsed)
   } catch {
     return null
+  }
+}
+
+/**
+ * Misiones personalizadas del modo docente. Se guardan como JSON sin validar
+ * con Zod en el navegador; la validación completa se hace al importarlas.
+ */
+export function loadCustomMissions(): unknown[] {
+  try {
+    const raw = localStorage.getItem(CUSTOM_MISSIONS_KEY)
+    if (!raw) return []
+    const parsed: unknown = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return []
+    return parsed.filter(
+      (item): item is Record<string, unknown> =>
+        typeof item === 'object' &&
+        item !== null &&
+        typeof (item as Record<string, unknown>).id === 'string' &&
+        typeof (item as Record<string, unknown>).title === 'string' &&
+        Array.isArray((item as Record<string, unknown>).nodes) &&
+        Array.isArray((item as Record<string, unknown>).links),
+    )
+  } catch {
+    return []
+  }
+}
+
+export function persistCustomMissions(missions: unknown[]): boolean {
+  try {
+    localStorage.setItem(CUSTOM_MISSIONS_KEY, JSON.stringify(missions))
+    return true
+  } catch {
+    return false
   }
 }

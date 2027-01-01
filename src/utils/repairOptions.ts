@@ -283,6 +283,21 @@ export function buildRepairOptions(state: NetworkState, node: MissionNode, switc
           },
         })
       }
+      const web = node.services?.web
+      if (web) {
+        options.push({
+          key: 'svc-web',
+          label: `${web.enabled ? 'Detener' : 'Activar'} servicio web`,
+          hint: web.enabled ? 'Estado: activo' : 'Estado: detenido',
+          sheet: {
+            kind: 'confirm',
+            title: `${web.enabled ? 'Detener' : 'Activar'} servicio web`,
+            message: `El servicio web de ${node.name} quedará ${web.enabled ? 'detenido' : 'activo'}.`,
+            danger: web.enabled,
+            make: () => ({ type: 'setService', nodeId: node.id, service: 'web', enabled: !web.enabled }),
+          },
+        })
+      }
     }
     return [...linkOptions, ...options]
   }
@@ -333,6 +348,21 @@ export function buildRepairOptions(state: NetworkState, node: MissionNode, switc
           current: port.allowedVlans,
           candidates: vlans,
           make: (values) => ({ type: 'setTrunkAllowed', nodeId: node.id, interfaceId: port.id, allowedVlans: values }),
+        },
+      })
+      const nativeCurrent = String(port.nativeVlan ?? 1)
+      options.push({
+        key: 'native-vlan',
+        label: 'Cambiar VLAN nativa del trunk',
+        hint: `Actual: VLAN ${nativeCurrent}`,
+        sheet: {
+          kind: 'option',
+          title: `VLAN nativa · ${port.name}`,
+          subtitle: node.name,
+          prompt: 'Selecciona la VLAN nativa del trunk (igual en los dos extremos):',
+          current: nativeCurrent,
+          candidates: vlans.map((vlan) => ({ value: String(vlan.id), label: `VLAN ${vlan.id}${vlan.name ? ` · ${vlan.name}` : ''}` })),
+          make: (value) => ({ type: 'setNativeVlan', nodeId: node.id, interfaceId: port.id, nativeVlan: Number(value) }),
         },
       })
     }
@@ -557,6 +587,24 @@ export function buildRepairOptions(state: NetworkState, node: MissionNode, switc
           message: `OSPF quedará ${node.ospf.enabled ? 'desactivado' : `activado en el área ${area}`} en ${node.name}.`,
           danger: node.ospf.enabled,
           make: () => ({ type: 'setOspf', nodeId: node.id, enabled: !node.ospf?.enabled, area }),
+        },
+      })
+      options.push({
+        key: 'ospf-area',
+        label: `Cambiar área OSPF de ${node.name}`,
+        hint: `Actual: área ${area}`,
+        sheet: {
+          kind: 'option',
+          title: `Área OSPF · ${node.name}`,
+          subtitle: node.name,
+          prompt: 'Selecciona el área OSPF (los vecinos deben estar en la misma área):',
+          current: String(area),
+          candidates: [
+            { value: '0', label: 'Área 0' },
+            { value: '1', label: 'Área 1' },
+            { value: '2', label: 'Área 2' },
+          ],
+          make: (value) => ({ type: 'setOspf', nodeId: node.id, enabled: node.ospf?.enabled ?? true, area: Number(value) }),
         },
       })
     }

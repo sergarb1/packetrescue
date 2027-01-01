@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 1,
+  "id": "501",
+  "version": 1,
+  "title": "Dos incidencias: DHCP detenido y DNS mal puesto",
+  "campaign": "campaign-05",
+  "sector": "Servicios de red",
+  "difficulty": 3,
+  "estimatedMinutes": 10,
+  "description": "En la oficina hay dos equipos con problemas distintos: PC-Nueva no consigue dirección IP y PC-Contabilidad no resuelve nombres. Los dos fallos afectan a servicios de red y hay que localizarlos por separado.",
+  "context": "Empresa Gestoría Norte. La red es 192.168.10.0/24 y SRV-Intranet (192.168.10.10) aloja DHCP, DNS y web. PC-Nueva está configurado como cliente DHCP, pero el servicio DHCP del servidor está detenido. PC-Contabilidad tiene IP fija, pero su servidor DNS está configurado como 192.168.10.11, una dirección que no existe.",
+  "symptoms": [
+    "PC-Nueva no tiene dirección IP.",
+    "PC-Contabilidad tiene IP y llega a SRV-Intranet por IP, pero no resuelve intranet.local.",
+    "SRV-Intranet tiene el DNS y el servicio web activos; el DHCP aparece detenido."
+  ],
+  "objectives": [
+    "Recuperar la concesión DHCP para PC-Nueva.",
+    "Corregir el servidor DNS de PC-Contabilidad.",
+    "Conseguir que ambos equipos resuelvan intranet.local y lleguen al servidor."
+  ],
+  "curriculum": {
+    "topics": ["DHCP", "DNS", "Servicios de red", "Diagnóstico de red", "Incidencias múltiples"],
+    "unitIds": ["07", "12"],
+    "learningOutcomes": []
+  },
+  "resources": {
+    "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/07-servicios-red"
+  },
+  "hints": [
+    "Son dos fallos diferentes: diagnostica cada PC por separado antes de tocar nada.",
+    "PC-Nueva no tiene IP: mira el servicio DHCP del servidor. PC-Contabilidad sí tiene IP, pero su DNS apunta a una dirección inexistente.",
+    "Activa el servicio DHCP en SRV-Intranet y cambia el DNS de PC-Contabilidad a 192.168.10.10."
+  ],
+  "nodes": [
+    {
+      "kind": "pc",
+      "id": "pc-dhcp",
+      "name": "PC-Nueva",
+      "x": 34,
+      "y": 60,
+      "interfaces": [
+        { "id": "eth0", "name": "eth0", "adminUp": true, "ip": "0.0.0.0", "prefix": 24, "gateway": "0.0.0.0", "dhcp": true }
+      ]
+    },
+    {
+      "kind": "pc",
+      "id": "pc-cont",
+      "name": "PC-Contabilidad",
+      "x": 34,
+      "y": 200,
+      "interfaces": [
+        { "id": "eth0", "name": "eth0", "adminUp": true, "ip": "192.168.10.21", "prefix": 24, "gateway": "192.168.10.1", "dns": "192.168.10.11" }
+      ]
+    },
+    {
+      "kind": "switch",
+      "id": "sw1",
+      "name": "SW-Oficina",
+      "x": 150,
+      "y": 130,
+      "vlans": [{ "id": 1, "name": "DEFAULT" }],
+      "ports": [
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/2", "name": "Fa0/2", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/3", "name": "Fa0/3", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/4", "name": "Fa0/4", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] }
+      ]
+    },
+    {
+      "kind": "server",
+      "id": "server1",
+      "name": "SRV-Intranet",
+      "x": 300,
+      "y": 66,
+      "interfaces": [
+        { "id": "eth0", "name": "eth0", "adminUp": true, "ip": "192.168.10.10", "prefix": 24, "gateway": "192.168.10.1", "dns": "192.168.10.10" }
+      ],
+      "services": {
+        "dns": { "enabled": true, "records": [{ "name": "intranet.local", "type": "A", "ip": "192.168.10.10" }] },
+        "web": { "enabled": true },
+        "dhcp": {
+          "enabled": false,
+          "poolStart": "192.168.10.100",
+          "poolEnd": "192.168.10.110",
+          "prefix": 24,
+          "gateway": "192.168.10.1",
+          "dns": "192.168.10.10"
+        }
+      }
+    },
+    {
+      "kind": "router",
+      "id": "router1",
+      "name": "R-EDGE",
+      "x": 300,
+      "y": 194,
+      "interfaces": [
+        { "id": "G0/0", "name": "G0/0", "adminUp": true, "ip": "192.168.10.1", "prefix": 24, "subinterfaces": [] }
+      ],
+      "staticRoutes": []
+    }
+  ],
+  "links": [
+    { "id": "l1", "a": { "nodeId": "pc-dhcp", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/1" } },
+    { "id": "l2", "a": { "nodeId": "pc-cont", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/2" } },
+    { "id": "l3", "a": { "nodeId": "sw1", "interfaceId": "Fa0/3" }, "b": { "nodeId": "server1", "interfaceId": "eth0" } },
+    { "id": "l4", "a": { "nodeId": "sw1", "interfaceId": "Fa0/4" }, "b": { "nodeId": "router1", "interfaceId": "G0/0" } }
+  ],
+  "winConditions": {
+    "type": "all",
+    "conditions": [
+      { "type": "icmpReachable", "source": "pc-dhcp", "target": "server1" },
+      { "type": "icmpReachable", "source": "server1", "target": "pc-dhcp" },
+      { "type": "dnsResolves", "client": "pc-dhcp", "name": "intranet.local", "expectedIp": "192.168.10.10" },
+      { "type": "dnsResolves", "client": "pc-cont", "name": "intranet.local", "expectedIp": "192.168.10.10" },
+      { "type": "webReachable", "client": "pc-cont", "target": "intranet.local" }
+    ]
+  },
+  "scoring": {
+    "threeStarsMaxMoves": 2,
+    "twoStarsMaxMoves": 4,
+    "hintPenalty": 1,
+    "xpBase": 220
+  },
+  "referenceSolution": [
+    { "type": "setService", "nodeId": "server1", "service": "dhcp", "enabled": true },
+    { "type": "setDns", "nodeId": "pc-cont", "interfaceId": "eth0", "dns": "192.168.10.10" }
+  ],
+  "debrief": {
+    "cause": "Había dos causas independientes: el servicio DHCP de SRV-Intranet estaba detenido (PC-Nueva no obtenía IP) y PC-Contabilidad usaba el DNS 192.168.10.11, que no existe, en lugar de 192.168.10.10.",
+    "why": "PC-Nueva no podía ni empezar a comunicarse sin IP. PC-Contabilidad sí tenía IP, pero enviaba sus consultas DNS a una dirección inexistente, así que no resolvía nombres aunque llegara al servidor por IP.",
+    "concept": "Una incidencia puede tener varias causas en equipos distintos. Hay que diagnosticar cada síntoma por separado: un cliente DHCP sin IP apunta al servicio DHCP; un cliente con IP que no resuelve nombres apunta a su configuración DNS.",
+    "commonMistakes": [
+      "Poner una IP fija a PC-Nueva en lugar de reactivar el DHCP del servidor.",
+      "Cambiar el DNS del servidor cuando el servidor ya tenía el correcto.",
+      "Buscar una sola causa para los dos síntomas."
+    ]
+  }
+}

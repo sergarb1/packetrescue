@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "id": "402",
+  "version": 1,
+  "title": "Servidor web con la interfaz desactivada",
+  "campaign": "campaign-04",
+  "sector": "Servicios de red",
+  "difficulty": 2,
+  "estimatedMinutes": 6,
+  "description": "Nadie en la oficina puede abrir el portal interno. El servidor web tiene todo el software activo, pero su interfaz de red está desactivada administrativamente.",
+  "context": "Empresa Gestoría Norte. SRV-Web (192.168.10.10) aloja el DNS y el portal portal.local. El switch SW-Oficina y el PC de Recepción funcionan con normalidad, pero SRV-Web no responde a ningún tráfico.",
+  "symptoms": [
+    "PC-Recepción no llega a la puerta de enlace 192.168.10.1 ni a SRV-Web.",
+    "El puerto Fa0/2 del switch está activo.",
+    "La interfaz eth0 de SRV-Web figura como desactivada administrativamente."
+  ],
+  "objectives": [
+    "Activar la interfaz de red de SRV-Web.",
+    "Recuperar la conectividad entre PC-Recepción y el servidor.",
+    "Recuperar la carga de portal.local desde PC-Recepción."
+  ],
+  "curriculum": {
+    "topics": ["Servicio web", "HTTP", "Interfaz de red", "Servicios de red"],
+    "unitIds": ["07"],
+    "learningOutcomes": []
+  },
+  "resources": {
+    "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/07-servicios-red"
+  },
+  "hints": [
+    "El fallo no está en el servicio web ni en el DNS. Comprueba el estado de la interfaz de red del servidor.",
+    "Una interfaz desactivada administrativamente (down) no envía ni recibe tramas, aunque el cable y el switch estén bien.",
+    "Selecciona SRV-Web, abre eth0 y actívala."
+  ],
+  "nodes": [
+    {
+      "kind": "pc",
+      "id": "pc1",
+      "name": "PC-Recepción",
+      "x": 34,
+      "y": 130,
+      "interfaces": [
+        { "id": "eth0", "name": "eth0", "adminUp": true, "ip": "192.168.10.20", "prefix": 24, "gateway": "192.168.10.1", "dns": "192.168.10.10" }
+      ]
+    },
+    {
+      "kind": "switch",
+      "id": "sw1",
+      "name": "SW-Oficina",
+      "x": 150,
+      "y": 130,
+      "vlans": [{ "id": 1, "name": "DEFAULT" }],
+      "ports": [
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/2", "name": "Fa0/2", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/3", "name": "Fa0/3", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] }
+      ]
+    },
+    {
+      "kind": "server",
+      "id": "server1",
+      "name": "SRV-Web",
+      "x": 290,
+      "y": 60,
+      "interfaces": [
+        { "id": "eth0", "name": "eth0", "adminUp": false, "ip": "192.168.10.10", "prefix": 24, "gateway": "192.168.10.1", "dns": "192.168.10.10" }
+      ],
+      "services": {
+        "dns": { "enabled": true, "records": [{ "name": "portal.local", "type": "A", "ip": "192.168.10.10" }] },
+        "web": { "enabled": true }
+      }
+    },
+    {
+      "kind": "router",
+      "id": "router1",
+      "name": "R-EDGE",
+      "x": 290,
+      "y": 200,
+      "interfaces": [
+        { "id": "G0/0", "name": "G0/0", "adminUp": true, "ip": "192.168.10.1", "prefix": 24, "subinterfaces": [] }
+      ],
+      "staticRoutes": []
+    }
+  ],
+  "links": [
+    { "id": "l1", "a": { "nodeId": "pc1", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/1" } },
+    { "id": "l2", "a": { "nodeId": "sw1", "interfaceId": "Fa0/2" }, "b": { "nodeId": "server1", "interfaceId": "eth0" } },
+    { "id": "l3", "a": { "nodeId": "sw1", "interfaceId": "Fa0/3" }, "b": { "nodeId": "router1", "interfaceId": "G0/0" } }
+  ],
+  "winConditions": {
+    "type": "all",
+    "conditions": [
+      { "type": "icmpReachable", "source": "pc1", "target": "router1" },
+      { "type": "icmpReachable", "source": "pc1", "target": "server1" },
+      { "type": "icmpReachable", "source": "server1", "target": "pc1" },
+      { "type": "webReachable", "client": "pc1", "target": "portal.local" }
+    ]
+  },
+  "scoring": {
+    "threeStarsMaxMoves": 1,
+    "twoStarsMaxMoves": 3,
+    "hintPenalty": 1,
+    "xpBase": 160
+  },
+  "referenceSolution": [
+    { "type": "setAdmin", "nodeId": "server1", "interfaceId": "eth0", "up": true }
+  ],
+  "debrief": {
+    "cause": "La interfaz eth0 de SRV-Web estaba desactivada administrativamente. Aunque el cable, el switch y los servicios estaban bien, el servidor no enviaba ni recibía tráfico.",
+    "why": "Una interfaz en estado administrativo down descarta el tráfico antes de procesarlo. El PC no recibía respuesta ARP del servidor, así que tampoco podía resolver el nombre por DNS ni abrir la web.",
+    "concept": "Antes de revisar servicios o aplicaciones hay que confirmar que la interfaz física está activa. Una interfaz desactivada administrativamente inutiliza todos los servicios del equipo.",
+    "commonMistakes": [
+      "Revisar el servicio web cuando el servidor ni siquiera responde a ARP.",
+      "Cambiar la IP del PC o del servidor sin comprobar el estado de las interfaces.",
+      "Pensar que el puerto del switch debe cambiarse de VLAN."
+    ]
+  }
+}

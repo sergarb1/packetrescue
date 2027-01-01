@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 test('ticket 100: diagnosticar, reparar, cerrar y conservar el progreso', async ({ page }) => {
   await page.goto('./')
   await expect(page.getByRole('heading', { name: 'PACKET RESCUE' })).toBeVisible()
-  await expect(page.getByText('0/31 misiones')).toBeVisible()
+  await expect(page.getByText('0/44 misiones')).toBeVisible()
 
   await page.getByRole('button', { name: 'Comenzar campaña' }).click()
   await expect(page.getByRole('heading', { name: 'Ticket #100' })).toBeVisible()
@@ -52,7 +52,7 @@ test('ticket 100: diagnosticar, reparar, cerrar y conservar el progreso', async 
   // El progreso sobrevive a una recarga
   await page.reload()
   await expect(page.getByRole('heading', { name: 'PACKET RESCUE' })).toBeVisible()
-  await expect(page.getByText('1/31 misiones')).toBeVisible()
+  await expect(page.getByText('1/44 misiones')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Continuar campaña' })).toBeVisible()
 })
 

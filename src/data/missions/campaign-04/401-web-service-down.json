@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "id": "401",
+  "version": 1,
+  "title": "El portal web no responde: servicio detenido",
+  "campaign": "campaign-04",
+  "sector": "Servicios de red",
+  "difficulty": 2,
+  "estimatedMinutes": 6,
+  "description": "PC-Publicidad no puede abrir el portal interno. El equipo llega al servidor y el DNS resuelve el nombre, pero la página no carga.",
+  "context": "Empresa Gestoría Norte. PC-Publicidad (192.168.10.20/24) usa SRV-Web (192.168.10.10) como DNS y como servidor web del portal portal.local. La red está operativa y el nombre se resuelve a la IP correcta, pero la petición HTTP no obtiene respuesta.",
+  "symptoms": [
+    "PC-Publicidad llega al servidor 192.168.10.10 con ping.",
+    "El nombre portal.local se resuelve a 192.168.10.10.",
+    "Al probar la web por HTTP aparece un error porque el servicio no responde."
+  ],
+  "objectives": [
+    "Conseguir que el servidor SRV-Web atienda peticiones HTTP.",
+    "Recuperar la carga de portal.local desde PC-Publicidad.",
+    "Mantener la conectividad IP y el DNS que ya funcionan."
+  ],
+  "curriculum": {
+    "topics": ["Servicio web", "HTTP", "Servicios de red", "Servidor web"],
+    "unitIds": ["07"],
+    "learningOutcomes": []
+  },
+  "resources": {
+    "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/07-servicios-red"
+  },
+  "hints": [
+    "El ping funciona y el DNS resuelve el nombre. El problema está más arriba: mira el servicio web del servidor.",
+    "Un servidor puede tener el servicio web instalado pero detenido. En ese caso rechaza o no atiende las peticiones HTTP.",
+    "Selecciona SRV-Web, revisa sus servicios y activa el servicio web."
+  ],
+  "nodes": [
+    {
+      "kind": "pc",
+      "id": "pc1",
+      "name": "PC-Publicidad",
+      "x": 34,
+      "y": 130,
+      "interfaces": [
+        { "id": "eth0", "name": "eth0", "adminUp": true, "ip": "192.168.10.20", "prefix": 24, "gateway": "192.168.10.1", "dns": "192.168.10.10" }
+      ]
+    },
+    {
+      "kind": "switch",
+      "id": "sw1",
+      "name": "SW-Oficina",
+      "x": 150,
+      "y": 130,
+      "vlans": [{ "id": 1, "name": "DEFAULT" }],
+      "ports": [
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/2", "name": "Fa0/2", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/3", "name": "Fa0/3", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] }
+      ]
+    },
+    {
+      "kind": "server",
+      "id": "server1",
+      "name": "SRV-Web",
+      "x": 290,
+      "y": 60,
+      "interfaces": [
+        { "id": "eth0", "name": "eth0", "adminUp": true, "ip": "192.168.10.10", "prefix": 24, "gateway": "192.168.10.1", "dns": "192.168.10.10" }
+      ],
+      "services": {
+        "dns": { "enabled": true, "records": [{ "name": "portal.local", "type": "A", "ip": "192.168.10.10" }] },
+        "web": { "enabled": false }
+      }
+    },
+    {
+      "kind": "router",
+      "id": "router1",
+      "name": "R-EDGE",
+      "x": 290,
+      "y": 200,
+      "interfaces": [
+        { "id": "G0/0", "name": "G0/0", "adminUp": true, "ip": "192.168.10.1", "prefix": 24, "subinterfaces": [] }
+      ],
+      "staticRoutes": []
+    }
+  ],
+  "links": [
+    { "id": "l1", "a": { "nodeId": "pc1", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/1" } },
+    { "id": "l2", "a": { "nodeId": "sw1", "interfaceId": "Fa0/2" }, "b": { "nodeId": "server1", "interfaceId": "eth0" } },
+    { "id": "l3", "a": { "nodeId": "sw1", "interfaceId": "Fa0/3" }, "b": { "nodeId": "router1", "interfaceId": "G0/0" } }
+  ],
+  "winConditions": {
+    "type": "all",
+    "conditions": [
+      { "type": "icmpReachable", "source": "pc1", "target": "server1" },
+      { "type": "icmpReachable", "source": "server1", "target": "pc1" },
+      { "type": "dnsResolves", "client": "pc1", "name": "portal.local", "expectedIp": "192.168.10.10" },
+      { "type": "webReachable", "client": "pc1", "target": "portal.local" }
+    ]
+  },
+  "scoring": {
+    "threeStarsMaxMoves": 1,
+    "twoStarsMaxMoves": 3,
+    "hintPenalty": 1,
+    "xpBase": 160
+  },
+  "referenceSolution": [
+    { "type": "setService", "nodeId": "server1", "service": "web", "enabled": true }
+  ],
+  "debrief": {
+    "cause": "El servicio web de SRV-Web estaba detenido, así que el servidor no atendía las peticiones HTTP del portal.",
+    "why": "La conectividad IP y el DNS funcionaban, pero una página web necesita además un proceso servidor escuchando en el puerto HTTP. Con el servicio detenido, la conexión no obtiene respuesta aunque el equipo sea alcanzable.",
+    "concept": "Un servicio web debe estar instalado y activo en el servidor para atender peticiones HTTP en su IP. Para abrir una web por nombre, el cliente necesita DNS, conectividad IP y el servicio web activo.",
+    "commonMistakes": [
+      "Cambiar la IP del servidor cuando la conectividad era correcta.",
+      "Tocar el DNS si el nombre ya se resolvía a la IP correcta.",
+      "Probar por nombre sin comprobar si el fallo también ocurre por IP."
+    ]
+  }
+}

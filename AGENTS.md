@@ -131,10 +131,10 @@ npm run build
   `LICENSE`. Mantén el texto de la licencia y el aviso en README/package.json.
 - Si se publica una versión modificada como servicio en red, debe ofrecerse el código fuente bajo AGPL v3.
 
-## 7. Fases pendientes (4–9)
+## 7. Fases 4–9 (implementadas)
 
-Fase 4: conmutación y routing avanzado (campañas 2 y 3). Fase 5: servicios (DHCP, web; campañas 4 y 5).
-Fase 6: incidencias integradas (campaña 6). Fase 7: generador procedural de variantes.
-Fase 8: herramientas docentes (editor, examen, evaluación, informes). Fase 9: pulido, accesibilidad,
-estadísticas por RA, PWA y despliegue. Los diseños previstos y el estado detallado están en `docs/`
-y en `docs/HANDOFF.md`.
+Fases 4–6: campañas 2–6 (switching y routing avanzado, servicio web, servicios combinados e
+incidencias integradas). Fase 7: generador procedural en `src/engine/generator/variants.ts`
+(práctica infinita). Fase 8: modo docente con importar/exportar misiones, examen determinista e
+informes. Fase 9: logros y estadísticas por campaña y tema. El estado detallado y los siguientes
+pasos están en `docs/HANDOFF.md` y `docs/TEACHER_MODE.md`.

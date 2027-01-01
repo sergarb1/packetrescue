@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "id": "303",
+  "version": 1,
+  "title": "Vecinos OSPF en áreas distintas",
+  "campaign": "campaign-03",
+  "sector": "Routing avanzado",
+  "difficulty": 3,
+  "estimatedMinutes": 9,
+  "description": "PC-Sede no llega al servidor de datos aunque los dos routers tienen OSPF activo. Cada router anuncia sus redes en un área OSPF diferente, así que no forman vecindad y no intercambian rutas.",
+  "context": "Empresa Gestoría Norte. R-SEDE y R-DATACENTER están unidos por el enlace 10.20.1.0/24. Ambos tienen OSPF activo, pero R-SEDE pertenece al área 0 y R-DATACENTER al área 1. Una interfaz solo forma vecindad OSPF con otra del mismo área.",
+  "symptoms": [
+    "PC-Sede no llega al servidor 10.30.1.10.",
+    "R-SEDE ve a R-DATACENTER como vecino OSPF con estado MISMATCH.",
+    "Ningún router aprende las redes del otro por OSPF."
+  ],
+  "objectives": [
+    "Hacer que los dos routers OSPF estén en la misma área.",
+    "Recuperar la conectividad entre PC-Sede y el servidor.",
+    "Recuperar la resolución del nombre datos.local desde PC-Sede."
+  ],
+  "curriculum": {
+    "topics": ["OSPF", "Áreas OSPF", "Vecinos OSPF", "Routing"],
+    "unitIds": ["10"],
+    "learningOutcomes": []
+  },
+  "resources": {
+    "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/10-ospf"
+  },
+  "hints": [
+    "Los dos routers tienen OSPF activo y el enlace está bien. Mira el estado de la vecindad OSPF: MISMATCH significa que algo no coincide.",
+    "Dos routers solo forman vecindad OSPF si sus interfaces están en la misma área. Aquí R-SEDE usa el área 0 y R-DATACENTER el área 1.",
+    "Cambia el área OSPF de R-DATACENTER al área 0 para que coincida con R-SEDE."
+  ],
+  "nodes": [
+    {
+      "kind": "pc",
+      "id": "pc1",
+      "name": "PC-Sede",
+      "x": 34,
+      "y": 130,
+      "interfaces": [
+        { "id": "eth0", "name": "eth0", "adminUp": true, "ip": "10.10.1.10", "prefix": 24, "gateway": "10.10.1.1", "dns": "10.30.1.10" }
+      ]
+    },
+    {
+      "kind": "router",
+      "id": "r1",
+      "name": "R-SEDE",
+      "x": 130,
+      "y": 130,
+      "interfaces": [
+        { "id": "G0/0", "name": "G0/0", "adminUp": true, "ip": "10.10.1.1", "prefix": 24, "subinterfaces": [] },
+        { "id": "G0/1", "name": "G0/1", "adminUp": true, "ip": "10.20.1.1", "prefix": 24, "subinterfaces": [] }
+      ],
+      "ospf": { "enabled": true, "area": 0 },
+      "staticRoutes": []
+    },
+    {
+      "kind": "router",
+      "id": "r2",
+      "name": "R-DATACENTER",
+      "x": 225,
+      "y": 130,
+      "interfaces": [
+        { "id": "G0/0", "name": "G0/0", "adminUp": true, "ip": "10.20.1.2", "prefix": 24, "subinterfaces": [] },
+        { "id": "G0/1", "name": "G0/1", "adminUp": true, "ip": "10.30.1.1", "prefix": 24, "subinterfaces": [] }
+      ],
+      "ospf": { "enabled": true, "area": 1 },
+      "staticRoutes": []
+    },
+    {
+      "kind": "server",
+      "id": "server1",
+      "name": "SRV-Datos",
+      "x": 306,
+      "y": 130,
+      "interfaces": [
+        { "id": "eth0", "name": "eth0", "adminUp": true, "ip": "10.30.1.10", "prefix": 24, "gateway": "10.30.1.1", "dns": "10.30.1.10" }
+      ],
+      "services": {
+        "dns": { "enabled": true, "records": [{ "name": "datos.local", "type": "A", "ip": "10.30.1.10" }] },
+        "web": { "enabled": true }
+      }
+    }
+  ],
+  "links": [
+    { "id": "l1", "a": { "nodeId": "pc1", "interfaceId": "eth0" }, "b": { "nodeId": "r1", "interfaceId": "G0/0" } },
+    { "id": "l2", "a": { "nodeId": "r1", "interfaceId": "G0/1" }, "b": { "nodeId": "r2", "interfaceId": "G0/0" } },
+    { "id": "l3", "a": { "nodeId": "r2", "interfaceId": "G0/1" }, "b": { "nodeId": "server1", "interfaceId": "eth0" } }
+  ],
+  "winConditions": {
+    "type": "all",
+    "conditions": [
+      { "type": "icmpReachable", "source": "pc1", "target": "server1" },
+      { "type": "icmpReachable", "source": "server1", "target": "pc1" },
+      { "type": "dnsResolves", "client": "pc1", "name": "datos.local", "expectedIp": "10.30.1.10" }
+    ]
+  },
+  "scoring": {
+    "threeStarsMaxMoves": 1,
+    "twoStarsMaxMoves": 3,
+    "hintPenalty": 1,
+    "xpBase": 200
+  },
+  "referenceSolution": [
+    { "type": "setOspf", "nodeId": "r2", "enabled": true, "area": 0 }
+  ],
+  "debrief": {
+    "cause": "R-SEDE anunciaba sus redes en el área OSPF 0 y R-DATACENTER en el área 1. Al no coincidir el área, la vecindad quedaba en estado MISMATCH y no se intercambiaban rutas.",
+    "why": "OSPF solo forma vecindad entre interfaces que comparten área. Aunque el enlace IP entre los routers era correcto, el desajuste de área impedía que se sincronizara la base de datos de rutas, así que R-SEDE no aprendía la red 10.30.1.0/24.",
+    "concept": "OSPF forma vecindades entre routers conectados que comparten área. Un desajuste de área deja la vecindad en MISMATCH y los routers no intercambian rutas; hay que alinear el área en ambos extremos.",
+    "commonMistakes": [
+      "Desactivar OSPF en un router: los routers seguirían sin intercambiar rutas.",
+      "Añadir una ruta estática cuando el fallo es de configuración de OSPF.",
+      "Cambiar el área a un tercer valor distinto del que usa el vecino."
+    ]
+  }
+}

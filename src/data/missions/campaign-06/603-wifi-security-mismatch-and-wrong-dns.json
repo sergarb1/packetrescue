@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "id": "603",
+  "version": 1,
+  "title": "Wi-Fi con seguridad distinta y DNS mal configurado",
+  "campaign": "campaign-06",
+  "sector": "Incidencias integradas",
+  "difficulty": 4,
+  "estimatedMinutes": 12,
+  "description": "PC-Móvil no puede abrir el portal interno. Primero falla la asociación Wi-Fi porque el tipo de seguridad no coincide con el del punto de acceso; además, cuando se conecte, su DNS apunta a una dirección inexistente.",
+  "context": "Empresa Gestoría Norte. El punto de acceso de SW-Oficina emite la red «Oficina-WiFi» con seguridad WPA3 y canal 6. PC-Móvil está configurado con el SSID correcto, pero con seguridad WPA2 y DNS 192.168.10.11. SRV-Intranet (192.168.10.10) aloja el DNS con el registro portal.local y el servicio web.",
+  "symptoms": [
+    "PC-Móvil no completa la asociación con la red «Oficina-WiFi».",
+    "El diagnóstico Wi-Fi indica que la seguridad no coincide.",
+    "La configuración IP de PC-Móvil muestra el DNS 192.168.10.11 en lugar de 192.168.10.10."
+  ],
+  "objectives": [
+    "Ajustar la seguridad Wi-Fi de PC-Móvil para que coincida con el punto de acceso.",
+    "Corregir el servidor DNS de PC-Móvil.",
+    "Conseguir que PC-Móvil resuelva y cargue portal.local."
+  ],
+  "curriculum": {
+    "topics": ["Wi-Fi", "Seguridad WLAN", "DNS", "Servicios de red", "Incidencias múltiples"],
+    "unitIds": ["11", "07", "12"],
+    "learningOutcomes": []
+  },
+  "resources": {
+    "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/11-wifi"
+  },
+  "hints": [
+    "Hay un fallo de capa 2 (asociación Wi-Fi) y otro de configuración IP (DNS). Empieza por el Wi-Fi.",
+    "PC-Móvil usa WPA2 y el punto de acceso exige WPA3. Cuando coincidan, el PC obtendrá capa 2, pero el DNS seguirá mal.",
+    "Cambia la seguridad de PC-Móvil a WPA3 y su DNS a 192.168.10.10."
+  ],
+  "nodes": [
+    {
+      "kind": "pc",
+      "id": "pc-movil",
+      "name": "PC-Móvil",
+      "x": 34,
+      "y": 150,
+      "interfaces": [
+        { "id": "eth0", "name": "wlan0", "adminUp": true, "ip": "192.168.10.20", "prefix": 24, "gateway": "192.168.10.1", "dns": "192.168.10.11", "wifiSsid": "Oficina-WiFi", "wifiSecurity": "WPA2" }
+      ]
+    },
+    {
+      "kind": "switch",
+      "id": "sw1",
+      "name": "SW-Oficina",
+      "x": 160,
+      "y": 130,
+      "vlans": [{ "id": 1, "name": "DEFAULT" }],
+      "ports": [
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/2", "name": "Fa0/2", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/3", "name": "Fa0/3", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] }
+      ]
+    },
+    {
+      "kind": "server",
+      "id": "server1",
+      "name": "SRV-Intranet",
+      "x": 300,
+      "y": 60,
+      "interfaces": [
+        { "id": "eth0", "name": "eth0", "adminUp": true, "ip": "192.168.10.10", "prefix": 24, "gateway": "192.168.10.1", "dns": "192.168.10.10" }
+      ],
+      "services": {
+        "dns": { "enabled": true, "records": [{ "name": "portal.local", "type": "A", "ip": "192.168.10.10" }] },
+        "web": { "enabled": true }
+      }
+    },
+    {
+      "kind": "router",
+      "id": "router1",
+      "name": "R-EDGE",
+      "x": 300,
+      "y": 194,
+      "interfaces": [
+        { "id": "G0/0", "name": "G0/0", "adminUp": true, "ip": "192.168.10.1", "prefix": 24, "subinterfaces": [] }
+      ],
+      "staticRoutes": []
+    }
+  ],
+  "links": [
+    { "id": "l1", "a": { "nodeId": "pc-movil", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/1" }, "wireless": { "ssid": "Oficina-WiFi", "security": "WPA3", "channel": 6 } },
+    { "id": "l2", "a": { "nodeId": "sw1", "interfaceId": "Fa0/2" }, "b": { "nodeId": "server1", "interfaceId": "eth0" } },
+    { "id": "l3", "a": { "nodeId": "sw1", "interfaceId": "Fa0/3" }, "b": { "nodeId": "router1", "interfaceId": "G0/0" } }
+  ],
+  "winConditions": {
+    "type": "all",
+    "conditions": [
+      { "type": "icmpReachable", "source": "pc-movil", "target": "router1" },
+      { "type": "icmpReachable", "source": "pc-movil", "target": "server1" },
+      { "type": "dnsResolves", "client": "pc-movil", "name": "portal.local", "expectedIp": "192.168.10.10" },
+      { "type": "webReachable", "client": "pc-movil", "target": "portal.local" }
+    ]
+  },
+  "scoring": {
+    "threeStarsMaxMoves": 2,
+    "twoStarsMaxMoves": 5,
+    "hintPenalty": 1,
+    "xpBase": 240
+  },
+  "referenceSolution": [
+    { "type": "setWifiSecurity", "nodeId": "pc-movil", "interfaceId": "eth0", "security": "WPA3" },
+    { "type": "setDns", "nodeId": "pc-movil", "interfaceId": "eth0", "dns": "192.168.10.10" }
+  ],
+  "debrief": {
+    "cause": "PC-Móvil estaba configurado con seguridad WPA2 en una red WPA3, por lo que no se asociaba. Además, su DNS era 192.168.10.11, una dirección inexistente.",
+    "why": "El desajuste de seguridad impedía la asociación Wi-Fi y, con ella, toda comunicación IP. Al corregirlo, el PC obtuvo capa 2 y pudo hacer ping, pero seguía sin resolver nombres porque enviaba las consultas DNS a una IP que no existe.",
+    "concept": "En una incidencia integrada hay que resolver primero la capa más baja (Wi-Fi/switch), luego la IP (direccionamiento y rutas) y por último los servicios (DNS, web). Cada corrección debe comprobarse con diagnósticos.",
+    "commonMistakes": [
+      "Corregir el DNS antes de que el PC tenga capa 2: el cambio no se puede probar.",
+      "Cambiar el SSID del PC cuando el SSID ya era correcto.",
+      "Cambiar la seguridad del punto de acceso en lugar de la del cliente."
+    ]
+  }
+}

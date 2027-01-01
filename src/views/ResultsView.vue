@@ -19,6 +19,8 @@ function formatTime(total: number): string {
       <span class="chip border border-ok/30 bg-ok/10 text-green-300">
         <UiIcon name="check" :size="13" /> Ticket #{{ result.missionId }} resuelto
       </span>
+      <span v-if="result.mode === 'exam'" class="chip ml-1 border border-warn/40 bg-warn/10 text-amber-200">Examen</span>
+      <span v-else-if="result.mode === 'practice'" class="chip ml-1 border border-line/60 bg-panel2 text-slate-300">Práctica</span>
       <h1 class="mt-3 font-display text-3xl font-bold leading-none tracking-tight text-slate-50">¡Ticket resuelto!</h1>
       <p class="mt-2 text-sm text-slate-300">Ticket #{{ result.missionId }} · {{ result.title }}</p>
       <div class="mt-4 flex items-center justify-center gap-1.5" :aria-label="`${result.stars} de 3 estrellas`">
@@ -108,8 +110,13 @@ function formatTime(total: number): string {
     </a>
 
     <div class="mt-4 space-y-2.5">
-      <button v-if="result.nextMissionId" type="button" class="btn btn-primary min-h-12 w-full py-3 text-base" @click="store.nextMission()">
-        Siguiente misión
+      <button
+        v-if="result.nextMissionId || result.mode === 'exam'"
+        type="button"
+        class="btn btn-primary min-h-12 w-full py-3 text-base"
+        @click="store.nextMission()"
+      >
+        {{ result.mode === 'exam' ? (result.nextMissionId ? 'Siguiente misión del examen' : 'Terminar examen') : 'Siguiente misión' }}
         <UiIcon name="chevron-right" :size="18" />
       </button>
       <button type="button" class="btn btn-ghost min-h-12 w-full" @click="store.retryMission()">

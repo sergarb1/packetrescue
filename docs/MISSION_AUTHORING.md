@@ -71,6 +71,8 @@ opciones táctiles automáticamente a partir del estado; no hay campo de texto.
 
 - `icmpReachable(source, target)`: `target` puede ser un nodo (se usa su primera IP), una IP o un nombre.
 - `dnsResolves(client, name, expectedIp?)`.
+- `ntpSynced(client)` y `webReachable(client, target)` (target puede ser nombre o IP; usa DNS,
+  conectividad y servicio web activo).
 - `interfaceUp(nodeId, interfaceId)`, `addressWithinSubnet(nodeId, interfaceId)`, `noDuplicateAddresses`.
 - `all`, `any`, `not` para combinar.
 

@@ -161,6 +161,23 @@ function applyInner(
       return { ok: true, message: `VLANs permitidas en ${port.name} de ${node.name}: ${unique.join(', ') || 'ninguna'}.` }
     }
 
+    case 'setNativeVlan': {
+      if (!isSwitchNode(node)) return { ok: false, message: 'Solo un switch puede cambiar la VLAN nativa de un trunk.' }
+      const port = node.ports.find((p) => p.id === repair.interfaceId)
+      if (!port) return { ok: false, message: `No existe el puerto ${repair.interfaceId} en ${node.name}.` }
+      if (port.mode !== 'trunk') {
+        return { ok: false, message: `El puerto ${port.name} de ${node.name} no está en modo trunk.` }
+      }
+      if (!node.vlans.some((v) => v.id === repair.nativeVlan)) {
+        return { ok: false, message: `La VLAN ${repair.nativeVlan} no existe en ${node.name}.` }
+      }
+      port.nativeVlan = repair.nativeVlan
+      return {
+        ok: true,
+        message: `VLAN nativa de ${port.name} de ${node.name} cambiada a VLAN ${repair.nativeVlan}.`,
+      }
+    }
+
     case 'addStaticRoute': {
       if (node.kind !== 'router') return { ok: false, message: 'Solo un router puede tener rutas estáticas.' }
       const existing = node.staticRoutes.find(
@@ -257,6 +274,14 @@ function applyInner(
         return {
           ok: true,
           message: `Servicio DHCP ${repair.enabled ? 'activado' : 'detenido'} en ${node.name}.`,
+        }
+      }
+      if (repair.service === 'web') {
+        if (!services?.web) return { ok: false, message: `${node.name} no tiene servicio web configurado.` }
+        services.web.enabled = repair.enabled
+        return {
+          ok: true,
+          message: `Servicio web ${repair.enabled ? 'activado' : 'detenido'} en ${node.name}.`,
         }
       }
       if (!services?.ntp) return { ok: false, message: `${node.name} no tiene servicio NTP configurado.` }
@@ -386,6 +411,8 @@ export function describeRepair(state: NetworkState, repair: Repair): string {
       return `${node.name}: puerto ${repair.interfaceId} → modo ${repair.mode}`
     case 'setTrunkAllowed':
       return `${node.name}: trunk ${repair.interfaceId} → VLANs ${repair.allowedVlans.join(', ') || 'ninguna'}`
+    case 'setNativeVlan':
+      return `${node.name}: trunk ${repair.interfaceId} → VLAN nativa ${repair.nativeVlan}`
     case 'addStaticRoute':
       return `${node.name}: ruta estática ${repair.network}/${repair.prefix} vía ${repair.nextHop}`
     case 'removeStaticRoute':

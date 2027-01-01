@@ -8,6 +8,7 @@ import { evaluateWinConditions, satisfiesCondition } from '../../src/engine/vali
 import { ping } from '../../src/engine/simulation/ping'
 import { createContext } from '../../src/engine/simulation/context'
 import { syncTime } from '../../src/engine/services/ntp'
+import { fetchWeb } from '../../src/engine/services/web'
 import type { Mission, Repair } from '../../src/schemas/mission'
 
 const MISSIONS_DIR = join(process.cwd(), 'src', 'data', 'missions')
@@ -66,11 +67,28 @@ const initialFailingPings: Record<string, { source: string; target: string; code
   '128': { source: 'pc-movil', target: '192.168.10.10', code: 'arpNoReply' },
   '129': { source: 'pc-movil', target: '192.168.10.10', code: 'arpNoReply' },
   '130': { source: 'pc-movil', target: '192.168.10.10', code: 'arpNoReply' },
+  '201': { source: 'pc1', target: '192.168.10.10', code: 'arpNoReply' },
+  '202': { source: 'pc-ventas', target: '192.168.20.10', code: 'arpNoReply' },
+  '203': { source: 'pc1', target: '192.168.10.10', code: 'arpNoReply' },
+  '301': { source: 'pc1', target: '10.30.1.10', code: 'replyPathFailed' },
+  '302': { source: 'pc1', target: '10.30.1.10', code: 'arpNoReply' },
+  '303': { source: 'pc1', target: '10.30.1.10', code: 'noRoute' },
+  '402': { source: 'pc1', target: '192.168.10.10', code: 'arpNoReply' },
+  '501': { source: 'pc-dhcp', target: '192.168.10.10', code: 'dhcpNoAddress' },
+  '601': { source: 'pc1', target: '192.168.10.10', code: 'arpNoReply' },
+  '602': { source: 'pc1', target: '10.30.1.10', code: 'noRoute' },
+  '603': { source: 'pc-movil', target: '192.168.10.10', code: 'arpNoReply' },
+}
+
+/** Misiones cuyo primer fallo es una petición web (HTTP). */
+const initialWebFailures: Record<string, { client: string; target: string; code: string }> = {
+  '401': { client: 'pc1', target: 'portal.local', code: 'webServiceDown' },
 }
 
 /** Misiones cuyo fallo inicial no es un ping sino un servicio (NTP). */
 const initialNtpFailures: Record<string, { client: string; code: string }> = {
   '124': { client: 'pc-recepcion', code: 'ntpUnreachable' },
+  '502': { client: 'pc1', code: 'ntpUnreachable' },
 }
 
 /** Reparaciones incorrectas que NO deben resolver la misión. */
@@ -231,6 +249,69 @@ const wrongRepairs: Record<string, Repair[]> = {
     { type: 'setWifiChannel', nodeId: 'pc-movil', interfaceId: 'eth0', channel: 6 },
     { type: 'setWifiSecurity', nodeId: 'pc-movil', interfaceId: 'eth0', security: 'WPA3' },
   ],
+  '201': [
+    { type: 'setEtherChannel', nodeId: 'sw2', interfaceId: 'Fa0/24', group: null },
+    { type: 'setEtherChannel', nodeId: 'sw2', interfaceId: 'Fa0/23', group: 2 },
+    { type: 'setAdmin', nodeId: 'sw2', interfaceId: 'Fa0/1', up: false },
+  ],
+  '202': [
+    { type: 'setTrunkAllowed', nodeId: 'sw2', interfaceId: 'Fa0/24', allowedVlans: [1] },
+    { type: 'setPortMode', nodeId: 'sw2', interfaceId: 'Fa0/24', mode: 'access' },
+    { type: 'setAccessVlan', nodeId: 'sw2', interfaceId: 'Fa0/1', vlan: 10 },
+  ],
+  '203': [
+    { type: 'setNativeVlan', nodeId: 'sw1', interfaceId: 'Fa0/24', nativeVlan: 99 },
+    { type: 'setTrunkAllowed', nodeId: 'sw1', interfaceId: 'Fa0/24', allowedVlans: [99] },
+    { type: 'setNativeVlan', nodeId: 'sw2', interfaceId: 'Fa0/24', nativeVlan: 1 },
+  ],
+  '301': [
+    { type: 'addStaticRoute', nodeId: 'r1', network: '10.30.1.0', prefix: 24, nextHop: '10.20.1.1' },
+    { type: 'addStaticRoute', nodeId: 'r2', network: '10.10.1.0', prefix: 24, nextHop: '10.30.1.10' },
+  ],
+  '302': [
+    { type: 'addStaticRoute', nodeId: 'r1', network: '10.30.1.0', prefix: 24, nextHop: '10.20.1.250' },
+    { type: 'addStaticRoute', nodeId: 'r2', network: '10.10.1.0', prefix: 24, nextHop: '10.20.1.99' },
+  ],
+  '303': [
+    { type: 'setOspf', nodeId: 'r2', enabled: false, area: 1 },
+    { type: 'setOspf', nodeId: 'r2', enabled: true, area: 2 },
+    { type: 'setOspf', nodeId: 'r1', enabled: false, area: 0 },
+  ],
+  '401': [
+    { type: 'setService', nodeId: 'server1', service: 'web', enabled: false },
+    { type: 'setAdmin', nodeId: 'sw1', interfaceId: 'Fa0/2', up: false },
+    { type: 'setIp', nodeId: 'pc1', interfaceId: 'eth0', ip: '192.168.10.21' },
+  ],
+  '402': [
+    { type: 'setService', nodeId: 'server1', service: 'web', enabled: false },
+    { type: 'setAdmin', nodeId: 'sw1', interfaceId: 'Fa0/2', up: false },
+    { type: 'setIp', nodeId: 'pc1', interfaceId: 'eth0', ip: '192.168.10.21' },
+  ],
+  '501': [
+    { type: 'setService', nodeId: 'server1', service: 'dhcp', enabled: true },
+    { type: 'setDns', nodeId: 'pc-cont', interfaceId: 'eth0', dns: '10.0.0.1' },
+    { type: 'setService', nodeId: 'server1', service: 'web', enabled: false },
+  ],
+  '502': [
+    { type: 'setNtp', nodeId: 'pc1', interfaceId: 'eth0', ntp: '192.168.10.10' },
+    { type: 'setService', nodeId: 'server1', service: 'web', enabled: true },
+    { type: 'setService', nodeId: 'server1', service: 'ntp', enabled: false },
+  ],
+  '601': [
+    { type: 'setAccessVlan', nodeId: 'sw1', interfaceId: 'Fa0/2', vlan: 1 },
+    { type: 'setService', nodeId: 'server1', service: 'web', enabled: true },
+    { type: 'setAccessVlan', nodeId: 'sw1', interfaceId: 'Fa0/2', vlan: 10 },
+  ],
+  '602': [
+    { type: 'addStaticRoute', nodeId: 'r1', network: '10.30.1.0', prefix: 24, nextHop: '10.20.1.2' },
+    { type: 'setDns', nodeId: 'pc1', interfaceId: 'eth0', dns: '10.30.1.10' },
+    { type: 'addStaticRoute', nodeId: 'r1', network: '10.30.1.0', prefix: 24, nextHop: '10.20.1.99' },
+  ],
+  '603': [
+    { type: 'setWifiSecurity', nodeId: 'pc-movil', interfaceId: 'eth0', security: 'WPA3' },
+    { type: 'setDns', nodeId: 'pc-movil', interfaceId: 'eth0', dns: '192.168.10.10' },
+    { type: 'setWifiSecurity', nodeId: 'pc-movil', interfaceId: 'eth0', security: 'abierta' },
+  ],
 }
 
 describe('Misiones: carga y validación', () => {
@@ -262,7 +343,8 @@ describe('Misiones: carga y validación', () => {
         expect(evaluateWinConditions(state, mission.winConditions).satisfied).toBe(false)
         const failing = initialFailingPings[id]
         const ntpFailing = initialNtpFailures[id]
-        expect(failing ?? ntpFailing, `Falta la prueba inicial esperada para la misión ${id}`).toBeDefined()
+        const webFailing = initialWebFailures[id]
+        expect(failing ?? ntpFailing ?? webFailing, `Falta la prueba inicial esperada para la misión ${id}`).toBeDefined()
         if (failing) {
           const res = ping(freshState(state), failing.source, failing.target)
           expect(res.success).toBe(false)
@@ -272,6 +354,10 @@ describe('Misiones: carga y validación', () => {
           const res = syncTime(ctx, ntpFailing.client)
           expect(res.ok).toBe(false)
           expect(res.failure?.reasonCode).toBe(ntpFailing.code)
+        } else if (webFailing) {
+          const res = fetchWeb(freshState(state), webFailing.client, webFailing.target)
+          expect(res.ok).toBe(false)
+          expect(res.failure?.reasonCode).toBe(webFailing.code)
         }
       })
 

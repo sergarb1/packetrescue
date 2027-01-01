@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "id": "601",
+  "version": 1,
+  "title": "VLAN equivocada en el servidor y web detenida",
+  "campaign": "campaign-06",
+  "sector": "Incidencias integradas",
+  "difficulty": 3,
+  "estimatedMinutes": 10,
+  "description": "PC-Oficina no puede abrir el portal interno. El puerto del servidor está en la VLAN equivocada y, además, el servicio web está detenido. Hay que resolver los dos fallos.",
+  "context": "Empresa Gestoría Norte. La red de la oficina es la VLAN 1 (192.168.10.0/24). El puerto Fa0/2 de SW-Oficina, que conecta SRV-Web (192.168.10.10), se movió por error a la VLAN 10 (Invitados). Además, el servicio web de SRV-Web está detenido. El DNS del servidor tiene el registro portal.local al .10.",
+  "symptoms": [
+    "PC-Oficina no llega a SRV-Web por ping.",
+    "El puerto Fa0/2 de SW-Oficina está en la VLAN 10 y SRV-Web no tiene esa VLAN.",
+    "Al seleccionar SRV-Web, su servicio web aparece detenido."
+  ],
+  "objectives": [
+    "Devolver el puerto Fa0/2 de SW-Oficina a la VLAN de la oficina.",
+    "Activar el servicio web de SRV-Web.",
+    "Conseguir que PC-Oficina resuelva y cargue portal.local."
+  ],
+  "curriculum": {
+    "topics": ["VLAN", "Switching", "Servicio web", "Servicios de red", "Incidencias múltiples"],
+    "unitIds": ["05", "07", "12"],
+    "learningOutcomes": []
+  },
+  "resources": {
+    "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/05-vlans"
+  },
+  "hints": [
+    "Hay dos capas implicadas: primero comprueba la VLAN del puerto del servidor y después el servicio web.",
+    "PC-Oficina y SRV-Web deben estar en la misma VLAN para comunicarse a nivel 2. Cuando vuelvan a verse, la web seguirá fallando si el servicio está detenido.",
+    "Cambia Fa0/2 de SW-Oficina a la VLAN 1 y activa el servicio web en SRV-Web."
+  ],
+  "nodes": [
+    {
+      "kind": "pc",
+      "id": "pc1",
+      "name": "PC-Oficina",
+      "x": 34,
+      "y": 130,
+      "interfaces": [
+        { "id": "eth0", "name": "eth0", "adminUp": true, "ip": "192.168.10.20", "prefix": 24, "gateway": "192.168.10.1", "dns": "192.168.10.10" }
+      ]
+    },
+    {
+      "kind": "switch",
+      "id": "sw1",
+      "name": "SW-Oficina",
+      "x": 150,
+      "y": 130,
+      "vlans": [
+        { "id": 1, "name": "DEFAULT" },
+        { "id": 10, "name": "INVITADOS" }
+      ],
+      "ports": [
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/2", "name": "Fa0/2", "adminUp": true, "mode": "access", "accessVlan": 10, "allowedVlans": [] },
+        { "id": "Fa0/3", "name": "Fa0/3", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] }
+      ]
+    },
+    {
+      "kind": "server",
+      "id": "server1",
+      "name": "SRV-Web",
+      "x": 290,
+      "y": 60,
+      "interfaces": [
+        { "id": "eth0", "name": "eth0", "adminUp": true, "ip": "192.168.10.10", "prefix": 24, "gateway": "192.168.10.1", "dns": "192.168.10.10" }
+      ],
+      "services": {
+        "dns": { "enabled": true, "records": [{ "name": "portal.local", "type": "A", "ip": "192.168.10.10" }] },
+        "web": { "enabled": false }
+      }
+    },
+    {
+      "kind": "router",
+      "id": "router1",
+      "name": "R-EDGE",
+      "x": 290,
+      "y": 200,
+      "interfaces": [
+        { "id": "G0/0", "name": "G0/0", "adminUp": true, "ip": "192.168.10.1", "prefix": 24, "subinterfaces": [] }
+      ],
+      "staticRoutes": []
+    }
+  ],
+  "links": [
+    { "id": "l1", "a": { "nodeId": "pc1", "interfaceId": "eth0" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/1" } },
+    { "id": "l2", "a": { "nodeId": "sw1", "interfaceId": "Fa0/2" }, "b": { "nodeId": "server1", "interfaceId": "eth0" } },
+    { "id": "l3", "a": { "nodeId": "sw1", "interfaceId": "Fa0/3" }, "b": { "nodeId": "router1", "interfaceId": "G0/0" } }
+  ],
+  "winConditions": {
+    "type": "all",
+    "conditions": [
+      { "type": "icmpReachable", "source": "pc1", "target": "router1" },
+      { "type": "icmpReachable", "source": "pc1", "target": "server1" },
+      { "type": "icmpReachable", "source": "server1", "target": "pc1" },
+      { "type": "webReachable", "client": "pc1", "target": "portal.local" }
+    ]
+  },
+  "scoring": {
+    "threeStarsMaxMoves": 2,
+    "twoStarsMaxMoves": 4,
+    "hintPenalty": 1,
+    "xpBase": 220
+  },
+  "referenceSolution": [
+    { "type": "setAccessVlan", "nodeId": "sw1", "interfaceId": "Fa0/2", "vlan": 1 },
+    { "type": "setService", "nodeId": "server1", "service": "web", "enabled": true }
+  ],
+  "debrief": {
+    "cause": "Había dos fallos en capas distintas: el puerto Fa0/2 de SW-Oficina estaba en la VLAN 10 en lugar de la VLAN 1, así que PC-Oficina y SRV-Web no compartían dominio de difusión; y el servicio web del servidor estaba detenido.",
+    "why": "Mientras el servidor estuvo en la VLAN 10, el PC no obtenía respuesta ARP ni podía resolver el nombre. Al corregir la VLAN, la conectividad IP y el DNS volvieron, pero la web seguía sin cargar porque el servicio HTTP no estaba activo.",
+    "concept": "Las incidencias integradas combinan varias capas. Hay que corregirlas en orden: primero la conectividad (VLAN, IP, rutas), después los servicios (DNS, web, NTP) y comprobar cada avance con diagnósticos.",
+    "commonMistakes": [
+      "Activar el servicio web y dejar el puerto en la VLAN 10: el PC seguiría sin llegar al servidor.",
+      "Mover el PC a la VLAN 10 en lugar de devolver el servidor a la VLAN 1.",
+      "Dar la incidencia por resuelta tras arreglar solo la VLAN."
+    ]
+  }
+}

@@ -6,6 +6,7 @@ import { listRoutes, ospfNeighbors } from '../routing/routing'
 import type { RouterNode, ServerNode, SwitchNode } from '../../schemas/mission-types'
 import { resolveDhcpLease } from '../services/dhcp'
 import { syncTime } from '../services/ntp'
+import { fetchWeb } from '../services/web'
 import { createContext } from '../simulation/context'
 import { switchEtherChannelGroups, wifiInterferingChannels, wifiPowerRangeM } from '../ethernet/l2'
 
@@ -19,7 +20,7 @@ export interface DiagnosticOutput {
   text: string
 }
 
-export function getDiagnosticOptions(node: MissionNode): DiagnosticOption[] {
+export function getDiagnosticOptions(node: MissionNode, state?: NetworkState): DiagnosticOption[] {
   if (isHostNode(node)) {
     const options: DiagnosticOption[] = [
       { id: 'ipconfig', label: 'Ver configuración IP' },
@@ -28,6 +29,8 @@ export function getDiagnosticOptions(node: MissionNode): DiagnosticOption[] {
       { id: 'time', label: 'Ver hora y NTP' },
     ]
     if (node.kind === 'server') options.push({ id: 'services', label: 'Ver servicios' })
+    const hasWeb = !!state?.nodes.some((n) => n.kind === 'server' && n.services?.web !== undefined)
+    if (hasWeb) options.push({ id: 'web', label: 'Probar web (HTTP)' })
     return options
   }
   if (isSwitchNode(node)) {
@@ -123,6 +126,39 @@ function hostTime(state: NetworkState, node: MissionNode): DiagnosticOutput {
     lines.push(`Causa: ${sync.failure?.reasonMessage ?? 'sin respuesta del servidor NTP'}`)
   }
   return { command: '$ timedatectl', text: lines.join('\n') }
+}
+
+function hostWeb(state: NetworkState, node: MissionNode): DiagnosticOutput {
+  if (!isHostNode(node)) return { command: '$ curl', text: '' }
+  const webServers = state.nodes.filter((n) => n.kind === 'server' && n.services?.web !== undefined)
+  if (webServers.length === 0) return { command: '$ curl', text: '(sin servidor web en la topología)' }
+  let target: string | undefined
+  for (const server of webServers) {
+    if (server.kind !== 'server') continue
+    const ip = server.interfaces[0]?.ip
+    if (!ip) continue
+    const record = state.nodes
+      .filter((n) => n.kind === 'server')
+      .flatMap((n) => (n.kind === 'server' ? (n.services?.dns?.records ?? []) : []))
+      .find((r) => r.ip === ip)
+    if (record) {
+      target = record.name
+      break
+    }
+    target = ip
+    break
+  }
+  if (!target) return { command: '$ curl', text: '(sin servidor web en la topología)' }
+  const result = fetchWeb(state, node.id, target)
+  const lines = [`$ curl http://${target}`, '']
+  if (result.ok) {
+    lines.push('HTTP/1.1 200 OK')
+    lines.push(`Servidor: ${result.serverName} (${result.ip})`)
+    lines.push(`Contenido: página de inicio de ${target}.`)
+  } else {
+    lines.push(`ERROR: ${result.failure?.reasonMessage ?? 'no se pudo cargar la web.'}`)
+  }
+  return { command: `$ curl http://${target}`, text: lines.join('\n') }
 }
 
 function serverServices(node: MissionNode): DiagnosticOutput {
@@ -427,6 +463,7 @@ export function runDiagnostic(state: NetworkState, nodeId: string, diagnosticId:
     if (diagnosticId === 'arp') return hostArp(state, nodeId)
     if (diagnosticId === 'time') return hostTime(state, node)
     if (diagnosticId === 'services') return serverServices(node)
+    if (diagnosticId === 'web') return hostWeb(state, node)
   }
   if (isSwitchNode(node)) {
     if (diagnosticId === 'vlans') return switchVlans(node)

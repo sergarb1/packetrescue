@@ -39,7 +39,8 @@ Locales de ASIR).
 
 1. Incorpora los RA y criterios reales en `catalog.json` y en las misiones (`learningOutcomes`).
 2. Mantén las URLs de apuntes en un único lugar por unidad.
-3. Cuando existan estadísticas por resultado de aprendizaje (fase 9), calcularlas a partir de las
-   evidencias de las misiones y no de haber completado una misión sin más.
+3. Las estadísticas actuales por tema/campaña (`src/utils/progress.ts`) usan las misiones
+   completadas y su catálogo; para calcularlas por resultado de aprendizaje habrá que usar las
+   evidencias de las misiones y no solo haberlas completado.
 
 Los enlaces de apuntes son opcionales: si una unidad no tiene URL verificada, deja la cadena vacía.

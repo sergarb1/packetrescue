@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "id": "302",
+  "version": 1,
+  "title": "Siguiente salto inalcanzable en la ruta estática",
+  "campaign": "campaign-03",
+  "sector": "Routing avanzado",
+  "difficulty": 2,
+  "estimatedMinutes": 8,
+  "description": "PC-Sede no llega al servidor de la otra sede. R-SEDE tiene una ruta estática hacia la red de destino, pero apunta a una dirección que no existe en el enlace entre los routers.",
+  "context": "Empresa Gestoría Norte. Tras cambiar el direccionamiento del enlace entre R-SEDE y R-DATACENTER, la ruta estática de R-SEDE hacia 10.30.1.0/24 sigue apuntando a la IP antigua 10.20.1.99. La interfaz de R-DATACENTER en ese enlace es ahora 10.20.1.2.",
+  "symptoms": [
+    "PC-Sede no llega al servidor 10.30.1.10.",
+    "PC-Sede sí llega a su puerta de enlace 10.10.1.1.",
+    "R-SEDE muestra una ruta hacia 10.30.1.0/24 con siguiente salto 10.20.1.99, que no responde."
+  ],
+  "objectives": [
+    "Corregir el siguiente salto de la ruta estática de R-SEDE hacia 10.30.1.0/24.",
+    "Recuperar la conectividad entre PC-Sede y el servidor.",
+    "Recuperar la resolución del nombre datos.local desde PC-Sede."
+  ],
+  "curriculum": {
+    "topics": ["Enrutamiento estático", "Siguiente salto", "Enrutamiento entre routers", "Routing"],
+    "unitIds": ["08", "09"],
+    "learningOutcomes": []
+  },
+  "resources": {
+    "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/08-enrutamiento-ip"
+  },
+  "hints": [
+    "La ruta existe, pero el router dice que el siguiente salto no es alcanzable. Compara la IP de la ruta con la del router vecino.",
+    "El siguiente salto de una ruta estática debe ser una IP de una red directamente conectada al router y que pertenezca al vecino.",
+    "En R-SEDE cambia el siguiente salto de 10.20.1.99 a 10.20.1.2, que es la interfaz G0/0 de R-DATACENTER."
+  ],
+  "nodes": [
+    {
+      "kind": "pc",
+      "id": "pc1",
+      "name": "PC-Sede",
+      "x": 34,
+      "y": 130,
+      "interfaces": [
+        { "id": "eth0", "name": "eth0", "adminUp": true, "ip": "10.10.1.10", "prefix": 24, "gateway": "10.10.1.1", "dns": "10.30.1.10" }
+      ]
+    },
+    {
+      "kind": "router",
+      "id": "r1",
+      "name": "R-SEDE",
+      "x": 130,
+      "y": 130,
+      "interfaces": [
+        { "id": "G0/0", "name": "G0/0", "adminUp": true, "ip": "10.10.1.1", "prefix": 24, "subinterfaces": [] },
+        { "id": "G0/1", "name": "G0/1", "adminUp": true, "ip": "10.20.1.1", "prefix": 24, "subinterfaces": [] }
+      ],
+      "staticRoutes": [
+        { "id": "r-302a", "network": "10.30.1.0", "prefix": 24, "nextHop": "10.20.1.99" }
+      ]
+    },
+    {
+      "kind": "router",
+      "id": "r2",
+      "name": "R-DATACENTER",
+      "x": 225,
+      "y": 130,
+      "interfaces": [
+        { "id": "G0/0", "name": "G0/0", "adminUp": true, "ip": "10.20.1.2", "prefix": 24, "subinterfaces": [] },
+        { "id": "G0/1", "name": "G0/1", "adminUp": true, "ip": "10.30.1.1", "prefix": 24, "subinterfaces": [] }
+      ],
+      "staticRoutes": [
+        { "id": "r-302b", "network": "10.10.1.0", "prefix": 24, "nextHop": "10.20.1.1" }
+      ]
+    },
+    {
+      "kind": "server",
+      "id": "server1",
+      "name": "SRV-Datos",
+      "x": 306,
+      "y": 130,
+      "interfaces": [
+        { "id": "eth0", "name": "eth0", "adminUp": true, "ip": "10.30.1.10", "prefix": 24, "gateway": "10.30.1.1", "dns": "10.30.1.10" }
+      ],
+      "services": {
+        "dns": { "enabled": true, "records": [{ "name": "datos.local", "type": "A", "ip": "10.30.1.10" }] },
+        "web": { "enabled": true }
+      }
+    }
+  ],
+  "links": [
+    { "id": "l1", "a": { "nodeId": "pc1", "interfaceId": "eth0" }, "b": { "nodeId": "r1", "interfaceId": "G0/0" } },
+    { "id": "l2", "a": { "nodeId": "r1", "interfaceId": "G0/1" }, "b": { "nodeId": "r2", "interfaceId": "G0/0" } },
+    { "id": "l3", "a": { "nodeId": "r2", "interfaceId": "G0/1" }, "b": { "nodeId": "server1", "interfaceId": "eth0" } }
+  ],
+  "winConditions": {
+    "type": "all",
+    "conditions": [
+      { "type": "icmpReachable", "source": "pc1", "target": "server1" },
+      { "type": "icmpReachable", "source": "server1", "target": "pc1" },
+      { "type": "dnsResolves", "client": "pc1", "name": "datos.local", "expectedIp": "10.30.1.10" }
+    ]
+  },
+  "scoring": {
+    "threeStarsMaxMoves": 2,
+    "twoStarsMaxMoves": 4,
+    "hintPenalty": 1,
+    "xpBase": 170
+  },
+  "referenceSolution": [
+    { "type": "removeStaticRoute", "nodeId": "r1", "routeId": "r-302a" },
+    { "type": "addStaticRoute", "nodeId": "r1", "network": "10.30.1.0", "prefix": 24, "nextHop": "10.20.1.2" }
+  ],
+  "debrief": {
+    "cause": "La ruta estática de R-SEDE hacia 10.30.1.0/24 apuntaba al siguiente salto 10.20.1.99, una IP que no existe en el enlace 10.20.1.0/24. R-DATACENTER escucha en 10.20.1.2.",
+    "why": "R-SEDE consultaba su tabla, encontraba la ruta hacia 10.30.1.0/24, pero al resolver el siguiente salto veía que 10.20.1.99 no está en ninguna red directamente conectada. El paquete se descartaba antes de salir.",
+    "concept": "El siguiente salto de una ruta estática debe ser la IP de un vecino en una red directamente conectada al router. Si se cambia el direccionamiento del enlace, hay que actualizar también las rutas que apuntan a él.",
+    "commonMistakes": [
+      "Añadir otra ruta con el mismo destino en lugar de corregir el siguiente salto.",
+      "Poner como siguiente salto la IP del propio router o la del servidor final.",
+      "Tocar la ruta de retorno de R-DATACENTER, que ya era correcta."
+    ]
+  }
+}

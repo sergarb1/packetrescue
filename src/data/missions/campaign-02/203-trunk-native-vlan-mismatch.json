@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 1,
+  "id": "203",
+  "version": 1,
+  "title": "VLAN nativa incoherente en el trunk",
+  "campaign": "campaign-02",
+  "sector": "Switching avanzado",
+  "difficulty": 2,
+  "estimatedMinutes": 7,
+  "description": "PC-Oficina no llega al servidor de archivos ni a su puerta de enlace. Los dos switches están unidos por un trunk correcto en modo y VLANs permitidas, pero la VLAN nativa de un extremo no coincide con la del otro.",
+  "context": "Empresa Gestoría Norte. SW-Acceso y SW-Core están unidos por el trunk Fa0/24. La VLAN 1 es la VLAN nativa en SW-Acceso, pero en SW-Core alguien cambió la VLAN nativa del trunk a la VLAN 99. Las tramas sin etiqueta que salen de SW-Acceso se asignan a la VLAN 99 al entrar en SW-Core, donde no están permitidas.",
+  "symptoms": [
+    "PC-Oficina no llega al servidor 192.168.10.10 ni a su puerta de enlace 192.168.10.1.",
+    "El puerto de PC-Oficina está activo y en la VLAN 1.",
+    "El trunk Fa0/24 de SW-Core tiene la VLAN nativa 99 y solo permite la VLAN 1."
+  ],
+  "objectives": [
+    "Igualar la VLAN nativa del trunk de SW-Core con la de SW-Acceso.",
+    "Recuperar la conectividad entre PC-Oficina y el servidor.",
+    "Recuperar la resolución del nombre archivos.local desde PC-Oficina."
+  ],
+  "curriculum": {
+    "topics": ["Trunk", "802.1Q", "VLAN nativa", "Switching"],
+    "unitIds": ["05", "06"],
+    "learningOutcomes": []
+  },
+  "resources": {
+    "apuntesUrl": "https://sergarb1.github.io/ApuntesRedes/06-trunking-inter-vlan"
+  },
+  "hints": [
+    "El PC y el servidor están en la VLAN 1. Revisa la configuración de los trunks que unen los dos switches, no solo las VLANs permitidas.",
+    "En un trunk 802.1Q, las tramas sin etiqueta pertenecen a la VLAN nativa. Esa VLAN debe ser la misma en los dos extremos; si no, el tráfico se asigna a una VLAN equivocada.",
+    "En SW-Core cambia la VLAN nativa del trunk Fa0/24 de la VLAN 99 a la VLAN 1."
+  ],
+  "nodes": [
+    {
+      "kind": "pc",
+      "id": "pc1",
+      "name": "PC-Oficina",
+      "x": 34,
+      "y": 130,
+      "interfaces": [
+        { "id": "eth0", "name": "eth0", "adminUp": true, "ip": "192.168.10.20", "prefix": 24, "gateway": "192.168.10.1", "dns": "192.168.10.10" }
+      ]
+    },
+    {
+      "kind": "switch",
+      "id": "sw2",
+      "name": "SW-Acceso",
+      "x": 130,
+      "y": 130,
+      "vlans": [{ "id": 1, "name": "DEFAULT" }],
+      "ports": [
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/24", "name": "Fa0/24", "adminUp": true, "mode": "trunk", "accessVlan": null, "allowedVlans": [1], "nativeVlan": 1 }
+      ]
+    },
+    {
+      "kind": "switch",
+      "id": "sw1",
+      "name": "SW-Core",
+      "x": 225,
+      "y": 130,
+      "vlans": [
+        { "id": 1, "name": "DEFAULT" },
+        { "id": 99, "name": "NATIVA-ERROR" }
+      ],
+      "ports": [
+        { "id": "Fa0/24", "name": "Fa0/24", "adminUp": true, "mode": "trunk", "accessVlan": null, "allowedVlans": [1], "nativeVlan": 99 },
+        { "id": "Fa0/1", "name": "Fa0/1", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] },
+        { "id": "Fa0/2", "name": "Fa0/2", "adminUp": true, "mode": "access", "accessVlan": 1, "allowedVlans": [] }
+      ]
+    },
+    {
+      "kind": "server",
+      "id": "server1",
+      "name": "SRV-Archivos",
+      "x": 306,
+      "y": 55,
+      "interfaces": [
+        { "id": "eth0", "name": "eth0", "adminUp": true, "ip": "192.168.10.10", "prefix": 24, "gateway": "192.168.10.1", "dns": "192.168.10.10" }
+      ],
+      "services": {
+        "dns": { "enabled": true, "records": [{ "name": "archivos.local", "type": "A", "ip": "192.168.10.10" }] },
+        "web": { "enabled": true }
+      }
+    },
+    {
+      "kind": "router",
+      "id": "router1",
+      "name": "R-EDGE",
+      "x": 306,
+      "y": 200,
+      "interfaces": [
+        { "id": "G0/0", "name": "G0/0", "adminUp": true, "ip": "192.168.10.1", "prefix": 24, "subinterfaces": [] }
+      ],
+      "staticRoutes": []
+    }
+  ],
+  "links": [
+    { "id": "l1", "a": { "nodeId": "pc1", "interfaceId": "eth0" }, "b": { "nodeId": "sw2", "interfaceId": "Fa0/1" } },
+    { "id": "l2", "a": { "nodeId": "sw2", "interfaceId": "Fa0/24" }, "b": { "nodeId": "sw1", "interfaceId": "Fa0/24" } },
+    { "id": "l3", "a": { "nodeId": "sw1", "interfaceId": "Fa0/1" }, "b": { "nodeId": "server1", "interfaceId": "eth0" } },
+    { "id": "l4", "a": { "nodeId": "sw1", "interfaceId": "Fa0/2" }, "b": { "nodeId": "router1", "interfaceId": "G0/0" } }
+  ],
+  "winConditions": {
+    "type": "all",
+    "conditions": [
+      { "type": "icmpReachable", "source": "pc1", "target": "server1" },
+      { "type": "icmpReachable", "source": "server1", "target": "pc1" },
+      { "type": "icmpReachable", "source": "pc1", "target": "router1" },
+      { "type": "dnsResolves", "client": "pc1", "name": "archivos.local", "expectedIp": "192.168.10.10" }
+    ]
+  },
+  "scoring": {
+    "threeStarsMaxMoves": 1,
+    "twoStarsMaxMoves": 3,
+    "hintPenalty": 1,
+    "xpBase": 170
+  },
+  "referenceSolution": [
+    { "type": "setNativeVlan", "nodeId": "sw1", "interfaceId": "Fa0/24", "nativeVlan": 1 }
+  ],
+  "debrief": {
+    "cause": "El trunk Fa0/24 de SW-Core tenía la VLAN nativa 99, mientras que SW-Acceso enviaba el tráfico de la VLAN 1 sin etiqueta (su VLAN nativa es la 1). Al entrar en SW-Core, esas tramas se asignaban a la VLAN 99 y se descartaban.",
+    "why": "En un trunk 802.1Q, las tramas sin etiqueta se asignan a la VLAN nativa del puerto de entrada. Con VLAN nativas distintas en cada extremo, el tráfico de la VLAN 1 llega a SW-Core como si fuera de la VLAN 99, que además no está permitida en el trunk.",
+    "concept": "La VLAN nativa de un trunk transporta el tráfico sin etiquetar. Ambos extremos deben usar la misma VLAN nativa; si no coinciden, ese tráfico acaba en una VLAN equivocada y se pierde.",
+    "commonMistakes": [
+      "Añadir la VLAN 99 a las VLANs permitidas en lugar de igualar la VLAN nativa.",
+      "Cambiar la VLAN nativa del otro extremo a 99, dejando el desajuste en el sentido contrario.",
+      "Confundir la VLAN nativa con la VLAN de acceso del PC."
+    ]
+  }
+}
